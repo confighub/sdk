@@ -58,6 +58,10 @@
       "Type": {
         "dataType": "string"
       },
+      "UpstreamSpaceIDs": {
+        "dataType": "[]uuid",
+        "references": "Space"
+      },
       "UserID": {
         "dataType": "uuid",
         "references": "User"

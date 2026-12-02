@@ -61,7 +61,7 @@ Examples:
   cub changeorder update my-changeorder --where-space-field "-" --space-filter "-"
 
   # Ask for reviews: of alice where the change stands in the staging stage, and of bob in the
-  # change order's own space. Asking again re-requests a review
+  # spaces the change comes from. Asking again re-requests a review
   cub changeorder update my-changeorder --request-review staging:alice,bob
 
   # Withdraw a review request

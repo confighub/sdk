@@ -23,9 +23,9 @@ among the change order's InScopeSpaceIDs -- so one workflow resolves to differen
 different change orders. That is what lets a workflow be cloned into another component's Space and
 give it the same shape of rollout, which "cub changeworkflow create" does in bulk mode.
 
-The component plays no part in which Spaces a stage selects. The Component named by the ComponentID
-of the change order's Space decides only which workflows it may be promoted under, with its
-AllowedChangeWorkflowIDs and RequireChangeWorkflow.
+The component plays no part in which Spaces a stage selects. The Component of each Space a change
+order takes its change from or is headed for decides only which workflows it may be promoted under,
+with its AllowedChangeWorkflowIDs and RequireChangeWorkflow.
 
 "cub changeorder create --change-workflow" names the workflow a change order is promoted under.
 

@@ -193,6 +193,9 @@ func displayExtendedChangeOrderDetails(extendedChangeOrder *goclientnew.Extended
 	} else if changeorderDetails.SpaceFilterID != nil {
 		view.Append([]string{"Space Filter ID", changeorderDetails.SpaceFilterID.String()})
 	}
+	if len(changeorderDetails.OriginSpaceIDs) > 0 {
+		view.Append([]string{"Origins", changeorderSpaceSlugs(changeorderDetails.OriginSpaceIDs)})
+	}
 	view.Append([]string{"In-Scope Spaces", changeorderSpaceSlugs(changeorderDetails.InScopeSpaceIDs)})
 	view.Append([]string{"Resolved Spaces", changeorderSpaceSlugs(changeorderDetails.ResolvedSpaceIDs)})
 	view.Append([]string{"Released Spaces", changeorderReleasedSpaces(changeorderDetails)})
@@ -268,8 +271,8 @@ func skippedUnitsSummary(skipped map[string]string) string {
 	lines := make([]string, 0, len(skipped))
 	for unitID, reason := range skipped {
 		name := unitID
-		// Looked up by id across the organization: a fan-out change order's skipped units are its
-		// sources, outside its own space.
+		// Looked up by id across the organization: a change order's skipped units are in its
+		// origins, which need not be the space it resides in.
 		if unit, err := resolveUnit(unitID, "", "UnitID,Slug"); err == nil && unit != nil {
 			name = unit.Unit.Slug
 		}
@@ -304,14 +307,28 @@ func changeorderReleasedSpaces(changeorder *goclientnew.ChangeOrder) string {
 func changeorderSpaceSlugs(spaceIDs []uuid.UUID) string {
 	slugs := make([]string, 0, len(spaceIDs))
 	for _, spaceID := range spaceIDs {
-		space, err := resolveSpace(spaceID.String(), "SpaceID,Slug")
-		if err != nil || space == nil {
-			slugs = append(slugs, spaceID.String())
-			continue
-		}
-		slugs = append(slugs, space.Space.Slug)
+		slugs = append(slugs, changeorderSpaceSlug(spaceID))
 	}
 	// By name: the server answers in ID order, which is stable but says nothing.
 	sort.Strings(slugs)
 	return strings.Join(slugs, ", ")
+}
+
+// changeorderSpaceSlug is a Space's slug, or its ID when it cannot be read.
+func changeorderSpaceSlug(spaceID uuid.UUID) string {
+	space, err := resolveSpace(spaceID.String(), "SpaceID,Slug")
+	if err != nil || space == nil {
+		return spaceID.String()
+	}
+	return space.Space.Slug
+}
+
+// changeorderUnitSlug is the slug of a Unit anywhere in the organization, since a change order's
+// origins need not be the space it resides in, or its ID when it cannot be read.
+func changeorderUnitSlug(unitID uuid.UUID) string {
+	unit, err := resolveUnit(unitID.String(), "", "UnitID,Slug")
+	if err != nil || unit == nil {
+		return unitID.String()
+	}
+	return unit.Unit.Slug
 }

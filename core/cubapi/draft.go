@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
@@ -220,6 +221,10 @@ type DraftChangeSetSpec struct {
 // Space when it does not exist yet, and records it on the draft Space. It is opened on no Unit:
 // the original's Units are locked only once the draft lands. The boolean reports whether it
 // was created.
+//
+// The ChangeSet is created governed by the ChangeWorkflow DraftChangeWorkflow chooses, so that
+// one the original's Component would refuse is refused now, before anything is created, rather
+// than when landing opens it on the original's Units.
 func EnsureDraftChangeSet(ctx context.Context, c *Client, draft *goclientnew.Space, spec DraftChangeSetSpec) (*goclientnew.ChangeSet, bool, error) {
 	originalID, err := DraftOriginal(draft)
 	if err != nil {
@@ -229,6 +234,11 @@ func EnsureDraftChangeSet(ctx context.Context, c *Client, draft *goclientnew.Spa
 	if err != nil || existing != nil {
 		return existing, false, err
 	}
+	workflowID, err := DraftChangeWorkflow(ctx, c, originalID, spec.ChangeWorkflowID)
+	if err != nil {
+		return nil, false, err
+	}
+	spec.ChangeWorkflowID = workflowID
 	name := draft.Labels[LabelDraft]
 	description := spec.Description
 	if description == "" {
@@ -259,6 +269,90 @@ func EnsureDraftChangeSet(ctx context.Context, c *Client, draft *goclientnew.Spa
 	}
 	draft.Annotations[AnnotationDraftChangeSetID] = created.ChangeSetID.String()
 	return created, true, nil
+}
+
+// DraftChangeWorkflow chooses the ChangeWorkflow to govern the ChangeSet a draft of the Space
+// originalID lands in, nil for none, holding it to the ChangeWorkflow policy of the Component the
+// original is a Variant of, which the server applies when the ChangeSet is opened on the
+// original's Units:
+//
+//   - given, when not nil, which the Component has to allow;
+//   - otherwise the one ChangeSet workflow, a workflow with no Stages, the Component allows, when
+//     it allows exactly one;
+//   - otherwise none, which a Component that requires a workflow refuses.
+func DraftChangeWorkflow(ctx context.Context, c *Client, originalID goclientnew.UUID, given *goclientnew.UUID) (*goclientnew.UUID, error) {
+	originalRes, err := c.API.GetSpaceWithResponse(ctx, originalID, &goclientnew.GetSpaceParams{})
+	if IsAPIError(err, originalRes) {
+		return nil, InterpretErrorGeneric(err, originalRes)
+	}
+	original := originalRes.JSON200.Space
+	if original.ComponentID == nil {
+		return given, nil
+	}
+	componentRes, err := c.API.GetComponentWithResponse(ctx, *original.ComponentID, &goclientnew.GetComponentParams{})
+	if IsAPIError(err, componentRes) {
+		return nil, fmt.Errorf("reading the component of space %s: %w", original.Slug, InterpretErrorGeneric(err, componentRes))
+	}
+	component := componentRes.JSON200.Component
+	allowed := component.AllowedChangeWorkflowIDs
+	if given != nil && (len(allowed) == 0 || slices.Contains(allowed, *given)) {
+		return given, nil
+	}
+	if given == nil && len(allowed) == 0 {
+		if component.RequireChangeWorkflow {
+			return nil, fmt.Errorf("component %s requires a ChangeWorkflow", component.Slug)
+		}
+		return nil, nil
+	}
+
+	// The ChangeSet workflows among those the Component allows: one with Stages governs a
+	// ChangeOrder, and a ChangeSet refuses it. The one given is read too, to name it.
+	ids := slices.Clone(allowed)
+	if given != nil {
+		ids = append(ids, *given)
+	}
+	workflows, err := ListChangeWorkflows(ctx, c, Where{}.In("ChangeWorkflowID", ids),
+		ListOpts{Select: "ChangeWorkflowID,Slug,SpaceID,Stages", Include: "SpaceID", OrderBy: "Slug"})
+	if err != nil {
+		return nil, fmt.Errorf("reading the ChangeWorkflows component %s allows: %w", component.Slug, err)
+	}
+	givenName := ""
+	if given != nil {
+		givenName = given.String()
+	}
+	var candidates []goclientnew.UUID
+	var names []string
+	for _, w := range workflows {
+		if w.ChangeWorkflow == nil {
+			continue
+		}
+		name := w.ChangeWorkflow.Slug
+		if w.Space != nil {
+			name = w.Space.Slug + "/" + name
+		}
+		if given != nil && w.ChangeWorkflow.ChangeWorkflowID == *given {
+			givenName = name
+		}
+		if len(w.ChangeWorkflow.Stages) > 0 || !slices.Contains(allowed, w.ChangeWorkflow.ChangeWorkflowID) {
+			continue
+		}
+		candidates = append(candidates, w.ChangeWorkflow.ChangeWorkflowID)
+		names = append(names, name)
+	}
+	allows := "and allows only ChangeWorkflows with stages, which cannot govern a change set"
+	if len(names) > 0 {
+		allows = "and allows " + strings.Join(names, ", ") + " for a change set"
+	}
+	if given != nil {
+		return nil, fmt.Errorf("ChangeWorkflow %s is not allowed by component %s, %s", givenName, component.Slug, allows)
+	}
+	if len(candidates) == 1 {
+		return &candidates[0], nil
+	}
+	if component.RequireChangeWorkflow {
+		return nil, fmt.Errorf("component %s requires a ChangeWorkflow, %s", component.Slug, allows)
+	}
+	return nil, nil
 }
 
 // DraftUnit is one Unit of a draft, paired with the Unit it was cloned from.
@@ -338,6 +432,10 @@ type DraftLandSpec struct {
 	// ForceReason closes the ChangeSet although its ChangeWorkflow's gates do not hold,
 	// recording the reason on it.
 	ForceReason string
+	// Await, when set, is called with the original Units landing wrote, before the ChangeSet is
+	// closed, to wait for the Triggers and Links that follow: what they write is part of what the
+	// close's gates read, and once the ChangeSet is closed it is outside the change.
+	Await func(units []*goclientnew.Unit) error
 	// DryRun reports what landing would do and changes nothing.
 	DryRun bool
 }
@@ -366,9 +464,10 @@ type DraftLandResult struct {
 }
 
 // LandDraft brings the draft's changes home: it opens the draft's ChangeSet in the original
-// Space on the original Units the draft changed, resolves their syncback Links in it -- which
+// Space on the original Units landing would change, by a dry run of their syncback Links
+// (draftLanding), resolves those Links in it -- which
 // replays each draft Revision as a Revision of the original Unit, "Replayed revision N of
-// <draft-space>/<unit>" -- and closes the ChangeSet. When the ChangeSet closes, the draft Space
+// <draft-space>/<unit>" -- and, after spec.Await, closes the ChangeSet. When the ChangeSet closes, the draft Space
 // is archived, with its syncback Links, as the record of the change.
 //
 // A ChangeSet whose ChangeWorkflow's gates do not hold stays open on the original Units with
@@ -387,23 +486,36 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 		return nil, err
 	}
 	result := &DraftLandResult{}
-	var originals []goclientnew.UUID
+	var pending []goclientnew.UUID
 	for _, u := range units {
 		switch {
 		case u.Link == nil:
 			result.Unlinked = append(result.Unlinked, u.Draft.Slug)
 		case u.Pending:
-			originals = append(originals, u.Link.FromUnitID)
+			pending = append(pending, u.Link.FromUnitID)
 		}
 	}
 
-	// A draft that changed nothing, and has landed nothing in its ChangeSet yet, has nothing to
+	existing, err := DraftChangeSet(ctx, c, draft)
+	if err != nil {
+		return nil, err
+	}
+	// What each Unit would bring home is what a dry run of its syncback says, not whether the
+	// clone has Revisions the Link has not merged: those include whatever setting the clone up
+	// wrote, edits since undone, guards that stay with the clone, and changes the original's
+	// guards withhold, none of which changes the original.
+	landing, err := draftLanding(ctx, c, draft, pending, existing)
+	if err != nil {
+		return nil, err
+	}
+	// A Unit whose change would be withheld whole is landed along with the rest, so that what
+	// withholds it is recorded on the original Unit as a conflict, as for any merge.
+	originals := append(slices.Clone(landing.landable), landing.withheldIDs...)
+
+	// A draft that changes nothing, and has landed nothing in its ChangeSet yet, has nothing to
 	// land: a ChangeSet opened on no Unit cannot be closed, since closing takes Units out of it.
-	if len(originals) == 0 {
-		existing, err := DraftChangeSet(ctx, c, draft)
-		if err != nil {
-			return nil, err
-		}
+	// Nor does one all of whose change would be withheld, which is refused naming why.
+	if len(landing.landable) == 0 {
 		holds := false
 		if existing != nil {
 			if holds, err = changeSetHoldsUnits(ctx, c, existing); err != nil {
@@ -411,6 +523,10 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 			}
 		}
 		if !holds {
+			if len(landing.withheld) > 0 {
+				return nil, fmt.Errorf("draft %s has no changes to land: the original units would withhold all of what it changes (%s); change the draft or what withholds it, or abandon it",
+					draft.Slug, strings.Join(landing.withheld, "; "))
+			}
 			return nil, fmt.Errorf("draft %s has no changes to land; change its units first, or abandon it", draft.Slug)
 		}
 	}
@@ -434,8 +550,12 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 				return result, fmt.Errorf("change set %s was not opened on the units draft %s changes: %w", cs.Slug, draft.Slug, err)
 			}
 		}
-		result.Landed, err = resolveSyncBackLinks(ctx, c, draft, originals, cs, spec.DryRun)
-		if err != nil {
+		if spec.DryRun {
+			// The dry run that chose them already says what landing them would do.
+			for _, unitID := range originals {
+				result.Landed = append(result.Landed, landing.responses[unitID])
+			}
+		} else if result.Landed, err = resolveSyncBackLinks(ctx, c, draft, originals, cs, false); err != nil {
 			return result, err
 		}
 		for _, r := range result.Landed {
@@ -448,6 +568,17 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 		return result, nil
 	}
 
+	if spec.Await != nil {
+		var written []*goclientnew.Unit
+		for _, r := range result.Landed {
+			if r.Unit != nil {
+				written = append(written, r.Unit)
+			}
+		}
+		if err := spec.Await(written); err != nil {
+			return result, fmt.Errorf("draft %s landed in change set %s, which was not closed: %w", draft.Slug, cs.Slug, err)
+		}
+	}
 	if err := closeDraftChangeSet(ctx, c, cs, spec.ForceReason, result); err != nil {
 		return result, err
 	}
@@ -459,6 +590,97 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 	}
 	result.Archived = true
 	return result, nil
+}
+
+// draftLandingResult is what a dry run of a draft's syncback says landing would do.
+type draftLandingResult struct {
+	// landable are the original Units landing would change: their data, or the guards a merge
+	// carries, which are the inherited ones.
+	landable []goclientnew.UUID
+	// withheldIDs are the original Units landing would leave as they are because it would
+	// withhold all of what the draft changed in them, and withheld names them, with why, for a
+	// refusal: <unit>: <reason> at <path>, ....
+	withheldIDs []goclientnew.UUID
+	withheld    []string
+	// responses are the dry run's, by original UnitID.
+	responses map[goclientnew.UUID]goclientnew.UnitCreateOrUpdateResponse
+}
+
+// draftLanding resolves, as a dry run, the syncback Links of the original Units named, in the
+// draft's ChangeSet cs when it exists, and says which of them landing would change.
+func draftLanding(ctx context.Context, c *Client, draft *goclientnew.Space, originals []goclientnew.UUID,
+	cs *goclientnew.ChangeSet) (*draftLandingResult, error) {
+	result := &draftLandingResult{responses: map[goclientnew.UUID]goclientnew.UnitCreateOrUpdateResponse{}}
+	if len(originals) == 0 {
+		return result, nil
+	}
+	current, err := ListUnits(ctx, c, NewWhere("").In("UnitID", originals),
+		ListOpts{Select: "UnitID,Slug,DataHash,PathAnnotations"})
+	if err != nil {
+		return nil, err
+	}
+	before := map[goclientnew.UUID]*goclientnew.Unit{}
+	for _, u := range current {
+		if u.Unit != nil {
+			before[u.Unit.UnitID] = u.Unit
+		}
+	}
+	responses, err := resolveSyncBackLinks(ctx, c, draft, originals, cs, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range responses {
+		if r.Error != nil {
+			return nil, fmt.Errorf("draft %s cannot land in %s: %s", draft.Slug, unitName(r), r.Error.Message)
+		}
+		if r.Unit == nil {
+			continue
+		}
+		result.responses[r.Unit.UnitID] = r
+		original := before[r.Unit.UnitID]
+		if original == nil || landingChanges(original, r.Unit) {
+			result.landable = append(result.landable, r.Unit.UnitID)
+			continue
+		}
+		if r.Conflicts != nil && len(*r.Conflicts) > 0 {
+			var why []string
+			for _, conflict := range *r.Conflicts {
+				reason := string(conflict.Reason)
+				if conflict.Path != "" {
+					reason += " at " + conflict.Path
+				}
+				if !slices.Contains(why, reason) {
+					why = append(why, reason)
+				}
+			}
+			slices.Sort(why)
+			result.withheldIDs = append(result.withheldIDs, r.Unit.UnitID)
+			result.withheld = append(result.withheld, r.Unit.Slug+": "+strings.Join(why, ", "))
+		}
+	}
+	slices.Sort(result.withheld)
+	return result, nil
+}
+
+// landingChanges reports whether a Unit as landing would leave it differs from the Unit as it is:
+// its data, or its path annotations, which hold the guards.
+func landingChanges(before, after *goclientnew.Unit) bool {
+	if before.DataHash != after.DataHash {
+		return true
+	}
+	return !samePathAnnotations(before.PathAnnotations, after.PathAnnotations)
+}
+
+func samePathAnnotations(a, b *goclientnew.PathAnnotationList) bool {
+	if a == nil || len(*a) == 0 {
+		return b == nil || len(*b) == 0
+	}
+	if b == nil {
+		return false
+	}
+	aj, aErr := json.Marshal(a)
+	bj, bErr := json.Marshal(b)
+	return aErr == nil && bErr == nil && bytes.Equal(aj, bj)
 }
 
 func unitName(r goclientnew.UnitCreateOrUpdateResponse) string {

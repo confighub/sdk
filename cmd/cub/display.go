@@ -360,98 +360,73 @@ func displayYAML(entity any) {
 	tprintRaw(string(outBytes))
 }
 
-// displayResponseErrorDetails displays detailed information for a single ResponseError
-func displayResponseErrorDetails(respError *goclientnew.ResponseError) {
-	table := detailView()
-
-	table.Append([]string{"Message:", respError.Message})
-	table.Append([]string{"Status:", fmt.Sprintf("%d", respError.Status)})
-
-	if respError.Type != "" {
-		table.Append([]string{"Type:", respError.Type})
-	}
-
-	if respError.ErrorMetadata != nil {
-		if respError.ErrorMetadata.EntityType != "" {
-			table.Append([]string{"Entity Type:", respError.ErrorMetadata.EntityType})
-		}
-		if respError.ErrorMetadata.EntityID != "" {
-			table.Append([]string{"Entity ID:", respError.ErrorMetadata.EntityID})
-		}
-	}
-
-	if len(respError.Details) > 0 {
-		table.Append([]string{"Details:", strings.Join(respError.Details, "; ")})
-	}
-
-	table.Render()
-}
-
 // displayBulkFailure prints why one entity of a bulk operation failed: which entity, the message,
 // and the error's items, one to a line.
 func displayBulkFailure(operationName, entityName string, respError *goclientnew.ResponseError) {
-	name := ""
-	if respError.ErrorMetadata != nil {
-		name = respError.ErrorMetadata.EntitySlug
+	for _, line := range bulkFailureLines(operationName, entityName, "", respError) {
+		tprintRaw(line)
+	}
+}
+
+// bulkFailureLines says why one entity of a bulk operation failed, as displayBulkFailure prints
+// it. The entity is named by the slug its error gives. responseName, the entity as the response
+// names it, is for an error that names none: an entity a bulk create could not create has no ID
+// for its error to carry. The error's ID is the last resort.
+//
+// The error can be about an entity of another type than the operation's, as one built without
+// the entity carries the entity of the error it wraps. That entity is not the one that failed,
+// so the line names the operation's entity from the response, and the error's with its type.
+func bulkFailureLines(operationName, entityName, responseName string, respError *goclientnew.ResponseError) []string {
+	metadata := respError.ErrorMetadata
+	if metadata == nil {
+		metadata = &goclientnew.ErrorMetadata{}
+	}
+	mentioned := func(s string) bool { return s != "" && strings.Contains(respError.Message, s) }
+	errorEntity := metadata.EntitySlug
+	if errorEntity == "" {
+		errorEntity = metadata.EntityID
+	}
+	message := respError.Message
+	name := responseName
+	if metadata.EntityType == "" || sameEntityType(metadata.EntityType, entityName) {
+		if metadata.EntitySlug != "" {
+			name = metadata.EntitySlug
+		}
 		if name == "" {
-			name = respError.ErrorMetadata.EntityID
+			name = metadata.EntityID
 		}
+	} else if errorEntity != "" && !mentioned(errorEntity) {
+		message = fmt.Sprintf("%s %s: %s", metadata.EntityType, errorEntity, message)
 	}
-	if name != "" && strings.Contains(respError.Message, name) {
+
+	var lines []string
+	switch {
+	case mentioned(name):
 		// The message already says which entity, as a refused delete's does.
-		fmt.Println(respError.Message)
-	} else {
-		fmt.Printf("Failed to %s %s %s: %s\n", operationName, entityName, name, respError.Message)
+		lines = append(lines, message)
+	case name != "":
+		lines = append(lines, fmt.Sprintf("Failed to %s %s %s: %s", operationName, entityName, name, message))
+	default:
+		lines = append(lines, fmt.Sprintf("Failed to %s %s: %s", operationName, entityName, message))
 	}
-	if respError.ErrorMetadata != nil {
-		for _, item := range respError.ErrorMetadata.Items {
-			fmt.Printf("  %s: %s\n", item.Item, item.Description)
+	for _, item := range metadata.Items {
+		lines = append(lines, fmt.Sprintf("  %s: %s", item.Item, item.Description))
+	}
+	if verboseErrors {
+		for _, detail := range respError.Details {
+			lines = append(lines, "  "+detail)
 		}
 	}
+	return lines
+}
+
+// sameEntityType says whether an error's EntityType ("ReviewComment") is the entity a command
+// names ("review comment").
+func sameEntityType(entityType, entityName string) bool {
+	return strings.EqualFold(entityType, strings.ReplaceAll(entityName, " ", ""))
 }
 
 var verboseErrors = os.Getenv("CONFIGHUB_DEBUG") == "errors"
-
-// displayResponseErrorTable displays a table of multiple ResponseErrors
-func displayResponseErrorTable(errors []*goclientnew.ResponseError) {
-	table := tableView()
-	if !noheader {
-		table.SetHeader([]string{"Entity Type", "Entity ID", "Status", "Message"})
-	}
-
-	for _, respError := range errors {
-		entityType := ""
-		entityID := ""
-
-		if respError.ErrorMetadata != nil {
-			entityType = respError.ErrorMetadata.EntityType
-			entityID = respError.ErrorMetadata.EntityID
-		}
-
-		// If no entity metadata, show "unknown"
-		if entityType == "" {
-			entityType = "unknown"
-		}
-		if entityID == "" {
-			entityID = "unknown"
-		}
-
-		table.Append([]string{
-			entityType,
-			entityID,
-			fmt.Sprintf("%d", respError.Status),
-			respError.Message,
-		})
-	}
-
-	table.Render()
-
-	if verboseErrors {
-		for _, respError := range errors {
-			displayResponseErrorDetails(respError)
-		}
-	}
-}
 
 type ModelConstraint interface {
 	goclientnew.Link |
@@ -638,7 +613,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 
 	successCount := 0
 	failureCount := 0
-	var failedErrors []*goclientnew.ResponseError
+	var failureLines []string
 	var successMessages []string
 
 	for _, resp := range *responses {
@@ -649,7 +624,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 			}
 		} else {
 			failureCount++
-			failedErrors = append(failedErrors, resp.Error)
+			failureLines = append(failureLines, bulkFailureLines(operationName, entityName, "", resp.Error)...)
 		}
 	}
 
@@ -668,8 +643,8 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 
 		// Why each failed, which the counts below cannot say: a delete another entity still
 		// references names that entity in the error's items.
-		for _, respError := range failedErrors {
-			displayBulkFailure(operationName, entityName, respError)
+		for _, line := range failureLines {
+			tprintRaw(line)
 		}
 
 		// Display summary
@@ -727,13 +702,13 @@ func displayBulkGenericCreateOrUpdateResults[T any](
 	successCount := 0
 	failureCount := 0
 	var successNames []string
-	var failedErrors []*goclientnew.ResponseError
+	var failureLines []string
 
 	for i := range *responses {
 		resp := &(*responses)[i]
 		if err := getError(resp); err != nil {
 			failureCount++
-			failedErrors = append(failedErrors, err)
+			failureLines = append(failureLines, bulkFailureLines(operationName, entityName, getName(resp), err)...)
 		} else {
 			successCount++
 			if verbose {
@@ -761,10 +736,12 @@ func displayBulkGenericCreateOrUpdateResults[T any](
 			}
 		}
 
-		// Display failed entities if any
-		if len(failedErrors) > 0 {
-			fmt.Printf("\nFailed to %s %ss:\n", operationName, entityName)
-			displayResponseErrorTable(failedErrors)
+		// Why each failed, which the counts below cannot say, with the error's items.
+		if len(failureLines) > 0 {
+			tprintRaw("")
+			for _, line := range failureLines {
+				tprintRaw(line)
+			}
 		}
 
 		// Display summary

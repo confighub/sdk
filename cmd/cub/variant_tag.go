@@ -6,6 +6,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/confighub/sdk/core/cubapi"
@@ -29,7 +30,7 @@ var variantTagCmd = &cobra.Command{
 	Long: getCommandHelp(`Add a tag to a revision of each unit in one or more variant spaces, move it, or remove it.
 
 The spaces are the variant named as an argument, or those --where-space selects, or those
---change-order names -- its own space and the spaces it is headed for -- narrowed to one
+--change-order names -- its origins and the spaces it is headed for -- narrowed to one
 stage of its change workflow with --stage. These combine as an intersection. --where
 narrows the units further.
 
@@ -186,7 +187,13 @@ func variantTagCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	var changeOrderSpaceIDs []uuid.UUID
 	if changeOrder != nil {
-		changeOrderSpaceIDs = append([]uuid.UUID{changeOrder.SpaceID}, changeOrder.InScopeSpaceIDs...)
+		origins := changeOrder.OriginSpaceIDs
+		if len(origins) == 0 {
+			// A server that does not report Origins takes the change from the Space the change
+			// order resides in.
+			origins = []uuid.UUID{changeOrder.SpaceID}
+		}
+		changeOrderSpaceIDs = append(slices.Clone(origins), changeOrder.InScopeSpaceIDs...)
 	}
 	unitWhere := variantTagUnitWhere(where, spaceID, whereSpaceIDs, changeOrderSpaceIDs)
 
@@ -206,7 +213,7 @@ func variantTagCmdRun(cmd *cobra.Command, args []string) error {
 
 // variantTagUnitWhere is the unit selection a variant tag sends alongside the request's Space
 // selection: --where, narrowed to the spaces cub can name itself -- the variant or --space, those
-// --where-space lists, and the change order's own space and the spaces it is headed for.
+// --where-space lists, and the change order's origins and the spaces it is headed for.
 func variantTagUnitWhere(userWhere, spaceID string, whereSpaceIDs, changeOrderSpaceIDs []uuid.UUID) string {
 	clauses := []string{}
 	if userWhere != "" {

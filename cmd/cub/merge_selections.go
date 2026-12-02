@@ -58,12 +58,20 @@ func displayMergeSelections(unit string, selections []goclientnew.MergeSelection
 				held.RevisionNum, reason)
 		}
 		for _, here := range selection.AlreadyHere {
-			how := "under the same change order"
-			if here.Kind == goclientnew.MergeAlreadyHereKindResolve {
-				how = fmt.Sprintf("resolving the same source unit at revision %d or later", here.SourceRevisionNum)
+			passed := fmt.Sprintf("  revision %d is already here", here.RevisionNum)
+			switch here.Kind {
+			case goclientnew.MergeAlreadyHereKindMerge:
+				tprint("%s: it was merged from the unit's revision %d", passed, here.DownstreamRevisionNum)
+			case goclientnew.MergeAlreadyHereKindResolve:
+				tprint("%s: the unit's revision %d made the same change, resolving the same source unit at revision %d or later",
+					passed, here.DownstreamRevisionNum, here.SourceRevisionNum)
+			case goclientnew.MergeAlreadyHereKindChangeOrder:
+				tprint("%s: the unit's revision %d made the same change, under the same change order",
+					passed, here.DownstreamRevisionNum)
+			default:
+				// A kind from a newer server.
+				tprint("%s: the unit's revision %d has it (%s)", passed, here.DownstreamRevisionNum, here.Kind)
 			}
-			tprint("  revision %d is already here: the unit's revision %d made the same change, %s",
-				here.RevisionNum, here.DownstreamRevisionNum, how)
 		}
 		for _, overlap := range selection.Overlaps {
 			what := "it as a whole"

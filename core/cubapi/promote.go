@@ -5,9 +5,12 @@ package cubapi
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/cockroachdb/errors"
+	"github.com/google/uuid"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
@@ -36,12 +39,150 @@ func (e *PromoteRefusedError) FailedGates() []string {
 	return failed
 }
 
+// Error names each Stage refused and, under it, what holds it, one line per reason with the
+// Variants that share it listed beneath.
 func (e *PromoteRefusedError) Error() string {
-	failed := e.FailedGates()
-	if len(failed) == 0 {
+	var refusals []string
+	if e.Result != nil {
+		for i := range e.Result.Stages {
+			stage := &e.Result.Stages[i]
+			lines := DescribeFailedGates(stage)
+			if len(lines) == 0 {
+				continue
+			}
+			refusal := fmt.Sprintf("unable to promote to stage '%s'", stage.Name)
+			// A single reason follows the Stage on its line, with any Variants under it.
+			reasons := 0
+			for _, line := range lines {
+				if !strings.HasPrefix(line, "  ") {
+					reasons++
+				}
+			}
+			if reasons == 1 {
+				refusals = append(refusals, refusal+": "+strings.Join(lines, "\n"))
+				continue
+			}
+			refusals = append(refusals, refusal+":\n  "+strings.Join(lines, "\n  "))
+		}
+	}
+	if len(refusals) == 0 {
 		return "the promotion was refused by its gates"
 	}
-	return strings.Join(failed, "; ")
+	return strings.Join(refusals, "\n")
+}
+
+// gateReasonPhrases are what a Stage's failed gates say of the Variants, singular and plural, for
+// the reasons whose message differs between Variants only in the Variant it names. Gates with one
+// of these reasons are listed together under one line.
+var gateReasonPhrases = map[string][2]string{
+	"NotPromoted":     {"has not taken the change order", "have not taken the change order"},
+	"NotReleased":     {"has taken the change order but has not released it", "have taken the change order but have not released it"},
+	"NoRelease":       {"has not published a release carrying the change order", "have not published a release carrying the change order"},
+	"NoReleaseTarget": {"has no ReleaseTargetID, so its health cannot be determined", "have no ReleaseTargetID, so their health cannot be determined"},
+}
+
+// DescribeFailedGates describes the gates of a Stage that do not hold, one line per reason. The
+// Variants that share a reason are listed on the lines indented under it, those of one Component
+// on one line, as <component>/<variant>. A gate whose reason is particular to its Variant is a
+// line of its own, its message. A Variant that has not released the change is not also said to
+// have published no release carrying it, which is the same thing.
+func DescribeFailedGates(stage *goclientnew.PromoteStageResult) []string {
+	notReleased := map[string]bool{}
+	for _, gate := range stage.Gates {
+		if !gate.Satisfied && gate.Reason == "NotReleased" {
+			notReleased[gateSpaceKey(gate)] = true
+		}
+	}
+
+	type group struct {
+		reason   string
+		variants []string
+	}
+	// Each line is a group of Variants or, with a nil group, a message.
+	type line struct {
+		group   *group
+		message string
+	}
+	var lines []line
+	groups := map[string]*group{}
+	for _, gate := range stage.Gates {
+		if gate.Satisfied {
+			continue
+		}
+		if gate.Reason == "NoRelease" && notReleased[gateSpaceKey(gate)] {
+			continue
+		}
+		variant := gate.Variant
+		if variant == "" {
+			variant = gate.SpaceSlug
+		}
+		if _, grouped := gateReasonPhrases[gate.Reason]; !grouped || variant == "" {
+			message := strings.TrimPrefix(gate.Message, fmt.Sprintf("unable to promote to stage '%s', ", stage.Name))
+			lines = append(lines, line{message: message})
+			continue
+		}
+		g := groups[gate.Reason]
+		if g == nil {
+			g = &group{reason: gate.Reason}
+			groups[gate.Reason] = g
+			lines = append(lines, line{group: g})
+		}
+		if !slices.Contains(g.variants, variant) {
+			g.variants = append(g.variants, variant)
+		}
+	}
+
+	in := ""
+	if stage.PreviousStage != "" {
+		in = " in " + stage.PreviousStage
+	}
+	var described []string
+	for _, l := range lines {
+		if l.group == nil {
+			described = append(described, l.message)
+			continue
+		}
+		phrases := gateReasonPhrases[l.group.reason]
+		if len(l.group.variants) == 1 {
+			described = append(described, fmt.Sprintf("Variant '%s'%s %s", l.group.variants[0], in, phrases[0]))
+			continue
+		}
+		described = append(described, fmt.Sprintf("%d variants%s %s:", len(l.group.variants), in, phrases[1]))
+		for _, names := range variantsByComponent(l.group.variants) {
+			described = append(described, "  "+strings.Join(names, ", "))
+		}
+	}
+	return described
+}
+
+// gateSpaceKey identifies the Space a gate was evaluated for.
+func gateSpaceKey(gate goclientnew.PromoteGateResult) string {
+	if gate.SpaceID != uuid.Nil {
+		return gate.SpaceID.String()
+	}
+	return gate.SpaceSlug
+}
+
+// variantsByComponent splits <component>/<variant> names by Component, in the order each
+// Component is first named. Names without a Component are together.
+func variantsByComponent(variants []string) [][]string {
+	var order []string
+	byComponent := map[string][]string{}
+	for _, variant := range variants {
+		component, _, found := strings.Cut(variant, "/")
+		if !found {
+			component = ""
+		}
+		if _, seen := byComponent[component]; !seen {
+			order = append(order, component)
+		}
+		byComponent[component] = append(byComponent[component], variant)
+	}
+	split := make([][]string, 0, len(order))
+	for _, component := range order {
+		split = append(split, byComponent[component])
+	}
+	return split
 }
 
 // Promote asks the server to promote changes into the downstream variants a request selects. The

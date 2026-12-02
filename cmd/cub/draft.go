@@ -134,6 +134,10 @@ links of other drafts, are not copied.
 A draft that has landed keeps its change set, draft-<name>, in the original space, as the record
 of the change, so its name cannot be used for another draft of that space.
 
+A change order of the original space's changes that is not told where it is headed is headed for
+the draft too, like any clone. Leave drafts out by their labels: create it with --component and
+--where-space-field "Labels.Stage != 'Draft'", or with the stages it is meant for.
+
 Examples:
 `+"```"+`
   # Draft a change to the deployment of acme-base.
@@ -485,7 +489,10 @@ changed when it lands.
 
 --change-workflow governs the change set with a ChangeWorkflow, whose Final prerequisites gate
 closing it, which is the last step of landing. When the original space is a variant of a
-Component that requires one, the change set needs one the Component allows.
+Component that lists the ChangeWorkflows it allows, the one given has to be among them, and
+without --change-workflow the change set is governed by the one workflow with no stages among
+them, when there is exactly one. A Component that requires a ChangeWorkflow refuses a change
+set without one, before it is created.
 
 Proposing again changes the review requests: --request-review asks another reviewer, or
 re-requests a review already asked for, and --withdraw-review-request withdraws one. The
@@ -597,22 +604,33 @@ var draftLandCmd = &cobra.Command{
 and close the change set.
 
 Landing opens the draft's change set (created now, as draft-<name>, if the draft was not
-proposed) on the original units the draft changed, and resolves their syncback links in it.
+proposed, with its ChangeWorkflow chosen as "cub draft propose" chooses it) on the original
+units landing would change, and resolves their syncback links in it. Which those are is what a
+dry run of the syncback says: an edit the draft undid, and a guard set with --guard, which stays
+with the clone, change nothing there, while a guard set with --inherited-guard lands. A unit all
+of whose change the original would withhold, by its guards say, lands along with the rest, so
+that what withholds it is recorded on the original unit as a conflict.
 Each draft revision becomes a revision of its original unit, described as "Replayed revision N
-of <draft-space>/<unit>", so the original's history says where the change came from. Units the
-draft did not change are left alone and not locked. Units created in the draft have no original
-to land in, and are reported. A draft that changed nothing is refused, and its change set is not
-created: abandon it instead.
+of <draft-space>/<unit>", so the original's history says where the change came from. Units
+landing would not change are left alone and not locked. Units created in the draft have no
+original to land in, and are reported. A draft that would change nothing is refused, naming what
+would withhold its change when that is why, and its change set is not created: abandon it
+instead.
 
 Landing is a merge: when the original changed the same paths since the draft was created, the
 draft's change to them can be withheld, and is recorded as a conflict on the original unit,
 where "cub unit conflicts" shows it.
 
-The change set is then closed, which ends the change and makes it ready to release or promote.
+The change set is closed once the triggers and links that follow have run, which --wait=false does
+not wait for. Closing ends the change and makes it ready to release or promote.
 A change set its ChangeWorkflow governs closes only when the workflow's Final prerequisites hold,
 and the gates are printed either way. If they do not hold, the change stays in the open change
 set on the original units, the draft is kept, and the command fails; land again once they hold,
-which also brings over anything changed in the draft since. --force-reason closes it although
+which also brings over anything changed in the draft since. An approval of the draft's units
+("cub variant approve") counts on each original unit whose content landed as it was approved, if
+whoever gave it was permitted to approve in the original space; only units that landed with other content need
+approving there. The authors, whose own approvals do not count, are those who changed the draft,
+not whoever lands it. --force-reason closes it although
 they do not hold, as "cub variant changeset close --force-reason" does.
 
 Once the change set has closed, the draft space is archived with everything in it, its syncback
@@ -631,6 +649,7 @@ Examples:
 func init() {
 	addStandardDisplayFlags(draftLandCmd)
 	enableDryRunFlag(draftLandCmd)
+	enableWaitFlag(draftLandCmd)
 	draftLandCmd.Flags().StringVar(&draftLandArgs.description, "description", "", "description of the change set, when the draft was not proposed and landing creates it")
 	draftLandCmd.Flags().StringVar(&draftLandArgs.changeWorkflow, "change-workflow", "", "ChangeWorkflow to govern the change set, when the draft was not proposed and landing creates it")
 	draftLandCmd.Flags().StringVar(&draftLandArgs.forceReason, "force-reason", "", "close the change set although its ChangeWorkflow's gates do not hold, recording this reason on it")
@@ -659,6 +678,7 @@ func draftLandCmdRun(cmd *cobra.Command, args []string) error {
 	result, err := cubapi.LandDraft(ctx, cubClient, draft, cubapi.DraftLandSpec{
 		ChangeSet:   spec,
 		ForceReason: draftLandArgs.forceReason,
+		Await:       awaitLandedUnits,
 		DryRun:      dryRun,
 	})
 	if result != nil {
@@ -672,6 +692,18 @@ func draftLandCmdRun(cmd *cobra.Command, args []string) error {
 			draft.Slug, originalSlug, result.ChangeSet.Slug, result.CloseError)
 	}
 	return nil
+}
+
+// awaitLandedUnits waits for the Triggers and Links that follow what landing wrote.
+func awaitLandedUnits(units []*goclientnew.Unit) error {
+	if !wait {
+		return nil
+	}
+	awaited := make([]unitToAwait, 0, len(units))
+	for _, unit := range units {
+		awaited = append(awaited, unitToAwait{unitID: unit.UnitID, spaceID: unit.SpaceID})
+	}
+	return awaitUnitsTriggers(awaited)
 }
 
 func reportDraftLanding(draft *goclientnew.Space, originalSlug string, result *cubapi.DraftLandResult) {

@@ -87,8 +87,8 @@ also requires Use on the ChangeOrder.
 A publish is refused when a bundled Unit has outstanding ValidationErrors on the
 Revision it would bundle, or when a Revision --revision names is part of a ChangeSet
 that has not closed or is not where the ChangeSet ended. It is also refused when the Component
-requires a ChangeWorkflow and the Release is not of a ChangeOrder that has one (for
-a ChangeOrder, the Component of the ChangeOrder's Space). --dry-run reports why.
+requires a ChangeWorkflow and the Release is not of a ChangeOrder that has one. --dry-run
+reports why.
 
 Release triggers -- triggers with the Release event, selected by the Space or by its
 release Target -- check what the Release bundles as a whole: each runs its validating

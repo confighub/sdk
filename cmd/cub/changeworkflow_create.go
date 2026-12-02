@@ -56,7 +56,7 @@ The gates a stage can declare are:
 
 --prerequisites is one set of gates, given to every stage after the first and to the final stage.
 A stage's gates are its entry gates: they are checked over the stage before it, and the first
-stage's over the space the change order was created in, where the change already is -- which is
+stage's over the change order's origins, where the change already is -- which is
 why the flag leaves the first stage without them. The final stage's are what the last stage must
 satisfy for the rollout to read as completed, which no promotion can gate because no hop is left.
 A rollout whose stages gate differently from one another sets each stage's gates with
@@ -223,7 +223,7 @@ func init() {
 	changeworkflowCreateCmd.Flags().BoolVar(&changeworkflowCreateArgs.stagePerSpace, "stage-per-space", false, "make a stage for each Space an UpgradeUnit change order created in --space would propagate into, ordered so that each comes after the Spaces it takes from, bases before test Spaces before production; --component and --where-space-field narrow which Spaces")
 	changeworkflowCreateCmd.Flags().BoolVar(&changeworkflowCreateArgs.allowOnComponent, "allow-on-component", false, "add the workflow to the allowed ChangeWorkflows of the Component --component, or --variant <component>/<variant>, names. A Component that allows none allows any, so the first it allows becomes the only one")
 	changeworkflowCreateCmd.Flags().StringVar(&changeworkflowCreateArgs.whereSpaceField, "where-space-field", "", "where expression over Spaces narrowing which get a stage with --stage-per-space, ANDed with --component, as on \"cub changeorder create\"")
-	changeworkflowCreateCmd.Flags().StringSliceVar(&changeworkflowCreateArgs.prerequisites, "prerequisites", nil, "gates given to every stage after the first and to the final stage (can be repeated or comma-separated): "+strings.Join(knownPrerequisites, ", ")+". A stage's gates are checked over every Space of the stage before it, and the first stage's over the change order's own space, which is why the first stage is not given them. A custom prerequisite is declared with --custom-prerequisite and gated on by name")
+	changeworkflowCreateCmd.Flags().StringSliceVar(&changeworkflowCreateArgs.prerequisites, "prerequisites", nil, "gates given to every stage after the first and to the final stage (can be repeated or comma-separated): "+strings.Join(knownPrerequisites, ", ")+". A stage's gates are checked over every Space of the stage before it, and the first stage's over the change order's origins, which is why the first stage is not given them. A custom prerequisite is declared with --custom-prerequisite and gated on by name")
 
 	// Bulk create specific flags
 	changeworkflowCreateCmd.Flags().StringSliceVar(&changeworkflowCreateArgs.changeworkflowSlugs, "changeworkflow", []string{}, "target specific change workflows by slug or UUID for bulk create (can be repeated or comma-separated)")
@@ -393,7 +393,7 @@ func changeWorkflowStagesFromFlags(stageNames, prerequisites []string) ([]goclie
 		if err != nil {
 			return nil, nil, err
 		}
-		// The first stage's gates are evaluated over the change order's own space, which a set
+		// The first stage's gates are evaluated over the change order's origins, which a set
 		// meant for the hops between stages does not describe -- Healthy fails a space with no
 		// release target, as the base usually is. Cloned so the stages do not go on sharing one
 		// slice with each other and with the final stage, which a later edit to any of them would

@@ -175,10 +175,15 @@ func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdate
 		responses200, responses207, statusCode, "link", operationName, contextInfo,
 		func(r *goclientnew.LinkCreateOrUpdateResponse) *goclientnew.ResponseError { return r.Error },
 		func(r *goclientnew.LinkCreateOrUpdateResponse) string {
-			if r.Link != nil {
-				return r.Link.Slug
+			if r.Link == nil {
+				return ""
 			}
-			return ""
+			// A Link that could not be created has no ID, and the copies of one Link to several
+			// Spaces share its slug, so its Space says which copy failed.
+			if r.Error != nil && r.Link.LinkID == uuid.Nil && r.Link.SpaceSlug != "" {
+				return fmt.Sprintf("%s in space %s", r.Link.Slug, r.Link.SpaceSlug)
+			}
+			return r.Link.Slug
 		},
 	)
 }

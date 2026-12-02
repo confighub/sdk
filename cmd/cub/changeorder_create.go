@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/cockroachdb/errors"
@@ -30,7 +31,12 @@ func getChangeOrderCreateHelp() string {
 SINGLE CHANGEORDER CREATION:
 
 Create a change order: the change it names, where it is headed, and how it propagates. Creating it
-creates the start and end tags that bound the change. How it propagates -- its update type,
+creates the start and end tags that bound the change.
+
+The change comes from the change order's origins. Given the spaces it is headed for, those are the
+spaces their links of its update type point into, and the change order may reside anywhere; the
+list may name the origins too. Given none, the origin is --space, and the change order is headed
+wherever that space's links reach. The origins are fixed once it is created. How it propagates -- its update type,
 invocation, and change workflow -- is fixed once it is created; where it is headed can be changed
 with "cub changeorder update".
 
@@ -42,6 +48,11 @@ Examples:
   # Create one that says where it is headed: the spaces it propagates into
   cub changeorder create --space my-space bump-base-image --description "Bump the base image" \
     --in-scope-space staging,prod-use2,prod-usw2
+
+  # Take changes from several spaces at once: here each variant merges from a shared platform
+  # space and a team space, and both are origins, wherever the change order resides
+  cub changeorder create --space rollouts platform-and-team --update-type MergeUnits \
+    --in-scope-space app-dev,app-prod
 
   # The list is a list, so work it out however you like and pass the answer
   COMPONENT_ID=$(cub component get my-app -o jq=.Component.ComponentID)
@@ -56,6 +67,12 @@ Examples:
   cub changeorder create --space my-space bump-base-image \
     --space-filter platform/prod-spaces --where-space-field "Labels.Region = 'use2'"
 
+  # Leave out spaces the change is not meant to reach by their labels. Drafts, previews and new
+  # variants are clones that may have the change already, and where a change order starts depends
+  # on the spaces it is headed for: each unit starts at the latest revision any of them has taken
+  cub changeorder create --space my-space bump-base-image --component my-app \
+    --where-space-field "Labels.Stage IN ('test', 'prod')"
+
   # Or say it by component: --component adds "ComponentID = '<id>'" to --where-space-field
   cub changeorder create --space my-space bump-base-image --component my-app
   cub changeorder create --space my-space bump-base-image --component my-app \
@@ -68,8 +85,8 @@ Examples:
   # Create one governed by a change workflow. The workflow says in what order the spaces the
   # change is headed for are promoted: each stage is the spaces its selector matches among them.
   # Where the change is headed is still the change order's to say, as above, but each space it
-  # is headed for has to be in one of the stages: creating it is refused otherwise. Its own space
-  # is exempt when the change is already there.
+  # is headed for has to be in one of the stages: creating it is refused otherwise. Its origins
+  # are exempt when the change is already there.
   cub changeorder create --space my-space bump-base-image --component my-app \
     --change-workflow workflows/main-line
 
@@ -160,10 +177,10 @@ func init() {
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.changeWorkflow, "change-workflow", "", "identifier (slug, space/slug, or UUID) of the ChangeWorkflow to promote the ChangeOrder under")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.description, "description", "", "human-readable description of the change")
 	enableRequestReviewFlag(changeorderCreateCmd)
-	changeorderCreateCmd.Flags().StringSliceVar(&changeorderCreateArgs.inScopeSpaces, "in-scope-space", []string{}, "spaces (slug or UUID) this change order propagates into, stored on it as InScopeSpaceIDs (can be repeated or comma-separated); without any, wherever its links reach is where it is headed")
+	changeorderCreateCmd.Flags().StringSliceVar(&changeorderCreateArgs.inScopeSpaces, "in-scope-space", []string{}, "spaces (slug or UUID) this change order propagates into, stored on it as InScopeSpaceIDs (can be repeated or comma-separated). The change order's origins, the spaces it takes the change from, are the spaces their links point into, and may be named here too; without any, the origin is --space and wherever its links reach is where it is headed")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.whereSpaceField, "where-space-field", "", "where expression over Spaces selecting where this change order is headed, stored on it as WhereSpace and ANDed with --space-filter; the server records the spaces they select as its in-scope spaces")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.spaceFilter, "space-filter", "", "filter over Spaces (slug, space/slug, or UUID) selecting where this change order is headed, ANDed with --where-space-field")
-	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.updateType, "update-type", "", "how the change order propagates: UpgradeUnit (the clone lineage, the default) or MergeUnits, which follow links and take the change from revisions the source unit already has; Insert, Upsert, or TransformPaths, which resolve the links of that type from the spaces in scope to units outside the spaces in scope at the revision each is at when the change order is created (the links must not be AutoUpdate, and the spaces in scope must be named); or Invoke, where the change is one invocation run in each space in scope and is made after the change order is created")
+	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.updateType, "update-type", "", "how the change order propagates: UpgradeUnit (the clone lineage, the default) or MergeUnits, which follow links and take the change from revisions the units of its origins already have; Insert, Upsert, or TransformPaths, which resolve the links of that type from the spaces in scope to units of its origins at the revision each is at when the change order is created (the links must not be AutoUpdate, and the spaces in scope must be named); or Invoke, where the change is one invocation run in each space in scope and is made after the change order is created")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.priorRevisions, "prior-revisions", "", "how the change order marks the units its change does not change, and the default --prior-revisions for its promotions: Include (the default), Skip, Error or Defer mark such a unit where its followers have it, or where it is released when that is later, so promoting the change does not move it, and differ in what a promotion does with a changed unit's revisions from before the change; All marks every such unit at its head, so promoting the change brings every unit up to the space it takes from. Fixed once the change order is created")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.releasePrior, "release-prior-revisions", "", "what a release of the change order does with a unit's revisions from before the change -- after its last released revision, up to where the change starts: Include (the default) releases them; Error refuses, naming them and the change orders they belong to. cub release publish --prior-revisions overrides it")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.invocation, "invocation", "", "invocation (slug, space/slug, or UUID) to run in each space in scope; required with --update-type Invoke and refused otherwise. Naming it on the change order is what holds every space to the same update -- the invoke API takes what it runs from here. Immutable once set")
@@ -274,8 +291,7 @@ func changeOrderCreateHasSpaceSelection() bool {
 }
 
 // resolveChangeWorkflowForChangeOrder resolves --change-workflow to the ChangeWorkflow governing
-// the ChangeOrder. The workflow does not say where the change starts: the base is the Space the
-// ChangeOrder is created in.
+// the ChangeOrder. The workflow does not say where the change starts: that is its origins.
 func resolveChangeWorkflowForChangeOrder(identifier string) (*goclientnew.ChangeWorkflow, error) {
 	changeWorkflow, err := resolveChangeWorkflow(identifier, defaultSpaceID(), "*")
 	if err != nil {
@@ -453,7 +469,60 @@ func runSingleChangeOrderCreate(args []string) error {
 
 	changeorderDetails := changeorderRes.JSON200
 	displayCreateResults(changeorderDetails, "changeorder", args[0], changeorderDetails.ChangeOrderID.String(), displayChangeOrderDetails)
+	if !quiet && !isAlternativeOutput() && len(changeorderDetails.DestinationStarts) > 0 {
+		for _, line := range changeOrderDestinationStartLines(changeorderDetails.DestinationStarts, changeorderSpaceSlug, changeorderUnitSlug) {
+			tprint("%s", line)
+		}
+	}
 	return nil
+}
+
+// changeOrderDestinationStartLines words how much of the change each space a change order takes it to
+// already has, and what can be done about the spaces not agreeing.
+func changeOrderDestinationStartLines(starts []goclientnew.ChangeOrderDestinationStart, spaceSlug, unitSlug func(uuid.UUID) string) []string {
+	spaces := make([]string, 0, len(starts))
+	var missing, before bool
+	remedy := "start before them (--start)"
+	for _, start := range starts {
+		line := "  " + spaceSlug(start.SpaceID) + ": "
+		switch start.Has {
+		case "All":
+			spaces = append(spaces, line+"has all of it")
+			remedy = "leave out the spaces that have all of it (--in-scope-space, or --component with --where-space-field over their labels), or start before them (--start)"
+			continue
+		case "Some":
+			line += "has some of it"
+		case "None":
+			line += "has none of it"
+		default:
+			line += start.Has
+		}
+		lacking := make([]string, 0, len(start.Units))
+		for _, unit := range start.Units {
+			if unit.Missing {
+				missing = true
+				lacking = append(lacking, unitSlug(unit.UnitID)+" is missing")
+				continue
+			}
+			lacks := fmt.Sprintf("%s lacks %d %s", unitSlug(unit.UnitID), unit.Pending, plural("revision", int(unit.Pending)))
+			if unit.PendingBeforeStart > 0 {
+				before = true
+				lacks += fmt.Sprintf(", %d before the start", unit.PendingBeforeStart)
+			}
+			lacking = append(lacking, lacks)
+		}
+		sort.Strings(lacking)
+		spaces = append(spaces, line+" ("+strings.Join(lacking, "; ")+")")
+	}
+	sort.Strings(spaces)
+	lines := append([]string{"The spaces in scope do not all have the same part of the change:"}, spaces...)
+	if before {
+		lines = append(lines, "Revisions before the start are promoted as --prior-revisions says, and not as the change order's.")
+	}
+	if missing {
+		lines = append(lines, "A missing unit is added only if the change order carries some of it, or with --prior-revisions All.")
+	}
+	return append(lines, "To make all of it the change order's, "+remedy+".")
 }
 
 // resolveChangeOrderInScopeSpaces turns the spaces named on the command line into the ids stored

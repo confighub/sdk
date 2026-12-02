@@ -59,6 +59,8 @@ func TestDisplayMergeSelectionsAlreadyHere(t *testing.T) {
 		AlreadyHere: []goclientnew.MergeAlreadyHere{
 			{RevisionNum: 4, DownstreamRevisionNum: 9, Kind: goclientnew.MergeAlreadyHereKindResolve, SourceRevisionNum: 60},
 			{RevisionNum: 5, DownstreamRevisionNum: 10, Kind: goclientnew.MergeAlreadyHereKindChangeOrder},
+			{RevisionNum: 6, DownstreamRevisionNum: 11, Kind: goclientnew.MergeAlreadyHereKindMerge},
+			{RevisionNum: 7, DownstreamRevisionNum: 12, Kind: "Later"},
 		},
 	}}, true)
 	_ = write.Close()
@@ -68,9 +70,11 @@ func TestDisplayMergeSelectionsAlreadyHere(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"Unit app would pass over upstream revisions 4-5: it made the same changes itself",
+		"Unit app would pass over upstream revisions 4-7: it made the same changes itself",
 		"revision 4 is already here: the unit's revision 9 made the same change, resolving the same source unit at revision 60 or later",
 		"revision 5 is already here: the unit's revision 10 made the same change, under the same change order",
+		"revision 6 is already here: it was merged from the unit's revision 11",
+		"revision 7 is already here: the unit's revision 12 has it (Later)",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output %q does not contain %q", out.String(), want)

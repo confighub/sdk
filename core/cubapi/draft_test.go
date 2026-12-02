@@ -53,3 +53,28 @@ func TestDraftNames(t *testing.T) {
 		t.Errorf("draftVariantLabel with no variant = %q", got)
 	}
 }
+
+func TestLandingChanges(t *testing.T) {
+	guarded := goclientnew.PathAnnotationList{{
+		PathAnnotationMap: map[string]goclientnew.PathAnnotations{"spec.replicas": {"Guard": {"Scale": "Manual"}}},
+	}}
+	empty := goclientnew.PathAnnotationList{}
+	for _, tc := range []struct {
+		name          string
+		before, after goclientnew.Unit
+		want          bool
+	}{
+		{"same data, no guards", goclientnew.Unit{DataHash: "a"}, goclientnew.Unit{DataHash: "a"}, false},
+		{"same data, no guards either way", goclientnew.Unit{DataHash: "a"}, goclientnew.Unit{DataHash: "a", PathAnnotations: &empty}, false},
+		{"data changes", goclientnew.Unit{DataHash: "a"}, goclientnew.Unit{DataHash: "b"}, true},
+		{"a guard lands", goclientnew.Unit{DataHash: "a"}, goclientnew.Unit{DataHash: "a", PathAnnotations: &guarded}, true},
+		{"a guard is removed", goclientnew.Unit{DataHash: "a", PathAnnotations: &guarded}, goclientnew.Unit{DataHash: "a"}, true},
+		{"the same guard", goclientnew.Unit{DataHash: "a", PathAnnotations: &guarded}, goclientnew.Unit{DataHash: "a", PathAnnotations: &guarded}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := landingChanges(&tc.before, &tc.after); got != tc.want {
+				t.Errorf("landingChanges = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

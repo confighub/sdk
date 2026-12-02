@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/cockroachdb/errors"
@@ -41,7 +42,7 @@ content. A new revision with different content is not approved until someone app
 it. See `+"`cub attestation`"+`.
 
 The spaces are the one named as an argument, or those --where-space selects, or those
---change-order names -- its own space and the spaces it is headed for -- narrowed to one
+--change-order names -- its origins and the spaces it is headed for -- narrowed to one
 stage of its change workflow with --stage. These combine as an intersection.
 
 In each space, the units approved are those with a Target -- what a release of the space
@@ -185,9 +186,48 @@ func variantApproveCmdRun(cmd *cobra.Command, args []string) error {
 			Attestation: space.Attestation, Subjects: space.Subjects, SkippedUnits: space.SkippedUnits,
 		}, variantApproveArgs.dryRun)
 	}
+	if err := displayDraftApprovals(result); err != nil {
+		return err
+	}
 	renderPayload(result)
 	if len(failed) > 0 {
 		return errors.Newf("approval failed in %d space(s): %s", len(failed), strings.Join(failed, ", "))
+	}
+	return nil
+}
+
+// displayDraftApprovals says, for each draft approved, whether the approval also counts in the space
+// the draft lands in, which depends on whether the caller may approve there.
+func displayDraftApprovals(result *goclientnew.AttestResult) error {
+	if quiet || isAlternativeOutput() {
+		return nil
+	}
+	recorded := map[goclientnew.UUID]*goclientnew.Attestation{}
+	var spaceIDs []goclientnew.UUID
+	for i := range result.Spaces {
+		if attestation := result.Spaces[i].Attestation; attestation != nil {
+			recorded[attestation.SpaceID] = attestation
+			spaceIDs = append(spaceIDs, attestation.SpaceID)
+		}
+	}
+	if len(spaceIDs) == 0 {
+		return nil
+	}
+	drafts, err := cubapi.ListSpaces(ctx, cubClient, cubapi.NewWhere("Labels."+cubapi.LabelDraft+" IS NOT NULL").In("SpaceID", spaceIDs),
+		cubapi.ListOpts{Select: "SpaceID,Slug,Labels,UpstreamSpaceID", Include: "UpstreamSpaceID"})
+	if err != nil {
+		return err
+	}
+	for _, draft := range drafts {
+		if draft.Space == nil || draft.Space.UpstreamSpaceID == nil || draft.UpstreamSpace == nil {
+			continue
+		}
+		original := draft.UpstreamSpace.Slug
+		if slices.Contains(recorded[draft.Space.SpaceID].UpstreamSpaceIDs, *draft.Space.UpstreamSpaceID) {
+			tprint("  it also counts in %s, on the units that land there with the content approved", original)
+		} else {
+			tprint("  it does not count in %s when %s lands there, since you may not approve there", original, draft.Space.Slug)
+		}
 	}
 	return nil
 }

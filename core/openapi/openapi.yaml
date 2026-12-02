@@ -2823,7 +2823,7 @@ paths:
           An example conjunction is:
           `CreatedAt >= '2025-01-07' AND Slug = 'test' AND Labels.mykey = 'myvalue'`.
 
-          Supported attributes for filtering on Attestation: AttestationID, ChangeOrderID, Claims, CreatedAt, EvidenceAttestationIDs, ExpiresAt, Hash, HiddenReason, Note, OrganizationID, Permissions, ReleaseID, Result, RevokedAttestationID, SpaceID, Type, UserID.
+          Supported attributes for filtering on Attestation: AttestationID, ChangeOrderID, Claims, CreatedAt, EvidenceAttestationIDs, ExpiresAt, Hash, HiddenReason, Note, OrganizationID, Permissions, ReleaseID, Result, RevokedAttestationID, SpaceID, Type, UpstreamSpaceIDs, UserID.
 
           The whole string must be query-encoded.
         in: query
@@ -27547,7 +27547,7 @@ paths:
           An example conjunction is:
           `CreatedAt >= '2025-01-07' AND Slug = 'test' AND Labels.mykey = 'myvalue'`.
 
-          Supported attributes for filtering on Attestation: AttestationID, ChangeOrderID, Claims, CreatedAt, EvidenceAttestationIDs, ExpiresAt, Hash, HiddenReason, Note, OrganizationID, Permissions, ReleaseID, Result, RevokedAttestationID, SpaceID, Type, UserID.
+          Supported attributes for filtering on Attestation: AttestationID, ChangeOrderID, Claims, CreatedAt, EvidenceAttestationIDs, ExpiresAt, Hash, HiddenReason, Note, OrganizationID, Permissions, ReleaseID, Result, RevokedAttestationID, SpaceID, Type, UpstreamSpaceIDs, UserID.
 
           The whole string must be query-encoded.
         in: query
@@ -62019,6 +62019,20 @@ components:
           type: string
           x-go-type-skip-optional-pointer: true
           x-omitzero: true
+        UpstreamSpaceIDs:
+          description: The Spaces, of the Units those covered were cloned from, in
+            which the attester was permitted to Approve when they recorded the Attestation.
+            When a change is merged back from a clone over a Link, as a draft's is
+            when it lands, and arrives with the content covered, the Attestation counts
+            on it in these Spaces. (readonly)
+          items:
+            $ref: '#/components/schemas/UUID'
+          readOnly: true
+          type: array
+          x-confighub-where:
+            dataType: '[]uuid'
+            references: Space
+          x-go-type-skip-optional-pointer: true
         UserID:
           description: The authenticated User that created the Attestation.
           example: 248df4b7-aa70-47b8-a036-33ac447e668d
@@ -63635,8 +63649,8 @@ components:
             and keeps saying so after that workflow has been edited or deleted, which
             is why it is not a foreign key. Every Space the ChangeOrder is headed
             for has to be selected by one of the workflow's Stages, since a Space
-            in none of them cannot be promoted into; the ChangeOrder's own Space is
-            exempt when the change is already there, as it is for UpgradeUnit and
+            in none of them cannot be promoted into; an Origin of the ChangeOrder
+            is exempt when the change is already there, as it is for UpgradeUnit and
             MergeUnits. Creating a ChangeOrder, or an update adding a Space to InScopeSpaceIDs,
             is refused otherwise.
           example: 248df4b7-aa70-47b8-a036-33ac447e668d
@@ -63670,6 +63684,20 @@ components:
           type: string
           x-confighub-where:
             dataType: string
+          x-go-type-skip-optional-pointer: true
+        DestinationStarts:
+          description: 'DestinationStarts says how much of the change each Space that
+            takes it from the Origins has, when they disagree on where a Unit starts.
+            Each Unit starts at the latest Revision any of them has taken, so the
+            change it names is what none of them has: a Space behind that takes what
+            it lacks as PriorRevisions says, and not as part of the ChangeOrder. A
+            Space that has all of it can be left out, with InScopeSpaceIDs or with
+            a WhereSpace over Space labels, and StartRevision names an earlier start.
+            Returned by a create, including a dry run, and not stored. (readonly)'
+          items:
+            $ref: '#/components/schemas/ChangeOrderDestinationStart'
+          readOnly: true
+          type: array
           x-go-type-skip-optional-pointer: true
         DisplayName:
           description: Friendly name for the entity.
@@ -63717,8 +63745,10 @@ components:
             the client supplies it. Empty names a change without saying where it is
             headed, in which case the Spaces the ChangeOrder''s Links reach when its
             scope is derived are recorded instead; an Invoke ChangeOrder has no Links
-            to fall back on and requires a non-empty list. ResolvedSpaceIDs and ReleasedSpaceIDs
-            are measured against it. Changing it re-derives what the ChangeOrder covers.'
+            to fall back on and requires a non-empty list. The list given at creation
+            is what OriginSpaceIDs is worked out from, and may name the Origins as
+            well. ResolvedSpaceIDs and ReleasedSpaceIDs are measured against it. Changing
+            it re-derives what the ChangeOrder covers, but not its Origins.'
           items:
             $ref: '#/components/schemas/UUID'
           type: array
@@ -63761,6 +63791,20 @@ components:
             references: Organization
           x-go-type-skip-optional-pointer: true
           x-omitzero: true
+        OriginSpaceIDs:
+          description: 'OriginSpaceIDs is where the change comes from: the Spaces
+            whose Units hold the Revisions the ChangeOrder carries, which its Tags
+            mark when it is created. Given InScopeSpaceIDs, they are the Spaces the
+            Links of its UpdateType from those Spaces point into -- for UpgradeUnit,
+            a Space''s UpstreamSpaceID as well -- other than Spaces in the list that
+            themselves take from another Space; the list may name its Origins, and
+            need not. Given no list, the Origin is the Space the ChangeOrder is created
+            in. Fixed at creation. Empty for an Invoke ChangeOrder.'
+          items:
+            $ref: '#/components/schemas/UUID'
+          readOnly: true
+          type: array
+          x-go-type-skip-optional-pointer: true
         Parameters:
           additionalProperties: {}
           description: Parameters supplies values for the declared Parameters of a
@@ -63787,8 +63831,8 @@ components:
             passes over them for good (Skip), refuses (Error), or takes only the change
             and leaves them pending, to be taken or skipped later (Defer). All marks
             every such Unit at its head, so promoting the change brings every Unit
-            up to the Space it takes from. Immutable: the ChangeOrder''s own Space
-            is marked when it is created.'
+            up to the Space it takes from. Immutable: the ChangeOrder''s Origins are
+            marked when it is created.'
           enum:
           - Include
           - Skip
@@ -63908,10 +63952,9 @@ components:
         ResolvedSpaceIDs:
           description: 'ResolvedSpaceIDs is where the ChangeOrder has been fully propagated
             to: the Spaces in scope whose Links of its UpdateType have all merged
-            it, plus the Space it resides in. For an Invoke ChangeOrder it is the
-            Spaces in scope where every Unit WhereUnit selects carries the end Tag,
-            and its own Space counts only if it is one of them. Derived when the ChangeOrder
-            is read.'
+            it, plus, for UpgradeUnit and MergeUnits, its Origins (OriginSpaceIDs).
+            For an Invoke ChangeOrder it is the Spaces in scope where every Unit WhereUnit
+            selects carries the end Tag. Derived when the ChangeOrder is read.'
           items:
             $ref: '#/components/schemas/UUID'
           readOnly: true
@@ -63947,8 +63990,8 @@ components:
         ReviewRequests:
           description: 'ReviewRequests records whose review the change is waiting
             for: for each, the stage whose Spaces are to be reviewed (empty for the
-            change order''s own Space), the User, and when and by whom the review
-            was requested. A request is not cleared when the review is given; whether
+            change order''s Origins), the User, and when and by whom the review was
+            requested. A request is not cleared when the review is given; whether
             a reviewer has reviewed is read from their Attestations. A merge patch
             replaces the list whole. At most 256.'
           items:
@@ -63960,16 +64003,17 @@ components:
         SkippedUnits:
           additionalProperties:
             type: string
-          description: 'SkippedUnits names the Units of the ChangeOrder''s Space that
-            it carries no Revisions of, mapped to the reason as a code: NotFollowed
+          description: 'SkippedUnits names the Units of the ChangeOrder''s Origins
+            that it carries no Revisions of, mapped to the reason as a code: NotFollowed
             (nothing follows the Unit by Links of the change order''s UpdateType,
             and it was never cloned), FollowedByOtherLinks (it is followed downstream,
             but not by Links of that UpdateType), NotMarked (the end Tag marks no
             Revision of it), NoStartRevision (a Link to it has never merged or resolved,
-            and it predates empty start Revisions), AlreadyTaken (the Spaces in scope
-            have already taken it as far as the end, so it is marked, carrying no
-            Revisions), or TakenPastEnd (the Spaces in scope have taken it past the
-            end, so it is not marked). Written when the scope is derived.'
+            and it predates empty start Revisions), AlreadyTaken (a Space in scope
+            has already taken it as far as the end, so it is marked, carrying no Revisions;
+            DestinationStarts names any that have not), or TakenPastEnd (a Space in
+            scope has taken it past the end, so it is not marked). Written when the
+            scope is derived.'
           readOnly: true
           type: object
           x-confighub-where:
@@ -64020,17 +64064,18 @@ components:
             dataType: string
           x-go-type-skip-optional-pointer: true
         StartRevision:
-          description: 'Where the ChangeOrder starts on each Unit of its Space, as
-            a revision selector -- Tag:, ChangeSet:, ChangeOrder:, Release: or Revision:,
-            optionally with Before:, but not a number, since each Unit numbers its
-            own Revisions -- resolved on each Unit it names a Revision of. Before:ChangeOrder:<id>
-            reissues a ChangeOrder that stopped partway together with its fix: targets
-            that took it take only what is new, and the rest take both. Targets behind
-            the start are handled as PriorRevisions says when the ChangeOrder is promoted,
-            and targets past it take what of the range they have not merged. Read
-            only at creation and not stored; the start Tag records where each Unit''s
-            interval begins. Without it, each Unit starts at the latest Revision the
-            targets have taken, so the ChangeOrder is the change none of them has.'
+          description: 'Where the ChangeOrder starts on each Unit of its Origins,
+            as a revision selector -- Tag:, ChangeSet:, ChangeOrder:, Release: or
+            Revision:, optionally with Before:, but not a number, since each Unit
+            numbers its own Revisions -- resolved on each Unit it names a Revision
+            of. Before:ChangeOrder:<id> reissues a ChangeOrder that stopped partway
+            together with its fix: destinations that took it take only what is new,
+            and the rest take both. Destinations behind the start are handled as PriorRevisions
+            says when the ChangeOrder is promoted, and destinations past it take what
+            of the range they have not merged. Read only at creation and not stored;
+            the start Tag records where each Unit''s interval begins. Without it,
+            each Unit starts at the latest Revision the destinations have taken, so
+            the ChangeOrder is the change none of them has.'
           type: string
           x-go-type-skip-optional-pointer: true
         StartTagID:
@@ -64074,14 +64119,14 @@ components:
         UpdateType:
           description: 'UpdateType is how this ChangeOrder propagates. UpgradeUnit,
             the clone lineage, is the default, and MergeUnits is the other Link type
-            it follows; both take the change from Revisions the source Unit already
-            has. Invoke is the third: the change is one Invocation run in each Space
-            in scope, and the ChangeOrder is created before any of it has happened.
-            Insert, Upsert, and TransformPaths carry a change to Units outside the
-            ChangeOrder''s scope into the Spaces in scope: every Space in scope resolves
-            its Links of that type to those Units at the Revision each was at when
-            the ChangeOrder was created. Those Links must not be AutoUpdate, and InScopeSpaceIDs,
-            or a selection that fills it in, is required.'
+            it follows; both take the change from Revisions the Units of its Origins
+            (OriginSpaceIDs) already have. Invoke is the third: the change is one
+            Invocation run in each Space in scope, and the ChangeOrder is created
+            before any of it has happened. Insert, Upsert, and TransformPaths carry
+            a change to Units of its Origins into the Spaces in scope: every Space
+            in scope resolves its Links of that type to those Units at the Revision
+            each was at when the ChangeOrder was created. Those Links must not be
+            AutoUpdate, and InScopeSpaceIDs, or a selection that fills it in, is required.'
           type: string
           x-confighub-where:
             dataType: string
@@ -64177,6 +64222,56 @@ components:
           $ref: '#/components/schemas/ChangeOrder'
         Error:
           $ref: '#/components/schemas/ResponseError'
+      type: object
+    ChangeOrderDestinationStart:
+      properties:
+        Has:
+          description: 'How much of the change the Space has, as a code: All, Some,
+            or None. One that has All can be left out of the Spaces in scope without
+            keeping any of the change from it.'
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SpaceID:
+          description: The Space.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        Units:
+          description: The Units of the Origins that the Space lacks some of the change
+            to.
+          items:
+            $ref: '#/components/schemas/ChangeOrderDestinationStartUnit'
+          type: array
+          x-go-type-skip-optional-pointer: true
+      type: object
+    ChangeOrderDestinationStartUnit:
+      properties:
+        Missing:
+          description: Whether the Space does not have the Unit at all. A promotion
+            adds it if the ChangeOrder carries some of the Unit, or takes every Unit
+            (PriorRevisions All), and otherwise leaves it out.
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+        Pending:
+          description: How many Revisions of the change to the Unit the Space has
+            not taken, when it has the Unit.
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        PendingBeforeStart:
+          description: How many of those come before where the ChangeOrder starts
+            on the Unit, so a promotion takes them as PriorRevisions says rather than
+            as the ChangeOrder's.
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        UnitID:
+          description: The Unit of the Origins.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
       type: object
     ChangeOrderPromotion:
       properties:
@@ -64365,7 +64460,7 @@ components:
         Stage:
           description: The stage whose Spaces are to be reviewed, which is where an
             Attestation recorded with that TargetStage goes. Empty is the change order's
-            own Space.
+            Origins, the Spaces the change comes from.
           type: string
           x-go-type-skip-optional-pointer: true
         UserID:
@@ -65068,8 +65163,8 @@ components:
         Prerequisites:
           description: The stage's entry gates, each naming a built-in check or one
             declared in CustomPrerequisites. Evaluated over every Space of the stage
-            before this one; the first stage's are evaluated over the Space the ChangeOrder
-            resides in, and refused for Invoke and fan-out ChangeOrders, whose change
+            before this one; the first stage's are evaluated over the ChangeOrder's
+            Origins, and refused for Invoke and fan-out ChangeOrders, whose change
             is in no Space before it is promoted.
           items:
             type: string
@@ -69098,18 +69193,21 @@ components:
           type: integer
           x-go-type-skip-optional-pointer: true
         EntityID:
-          description: The source Unit of a Resolve, or the ChangeOrder.
+          description: The source Unit of a Resolve, the ChangeOrder or, for a Merge,
+            the downstream Unit.
           example: 248df4b7-aa70-47b8-a036-33ac447e668d
           format: uuid
           type: string
           x-go-type-skip-optional-pointer: true
         Kind:
           description: 'How the change was made in both: Resolve, by resolving the
-            same source Unit at the same or a later Revision; or ChangeOrder, by the
-            same Invoke ChangeOrder.'
+            same source Unit at the same or a later Revision; ChangeOrder, by the
+            same Invoke ChangeOrder; or Merge, in the downstream Unit, which the upstream
+            Revision was merged from.'
           enum:
           - Resolve
           - ChangeOrder
+          - Merge
           type: string
           x-go-type-skip-optional-pointer: true
         RevisionNum:
@@ -69164,11 +69262,12 @@ components:
         AlreadyHere:
           description: 'Pending upstream Revisions passed over because the downstream
             Unit already made the same change itself: by its own resolve of the same
-            source, under the same Invoke ChangeOrder, or by merging it from elsewhere.
-            Each is marked merged on the Link. One is passed over only when doing
-            so leaves no older value on top: the downstream''s copy wrote every path
-            the Revision did, nothing merged before it writes those paths, and nothing
-            from before it upstream reached the downstream after its copy.'
+            source, under the same Invoke ChangeOrder, by merging it from elsewhere,
+            or because the Revision was merged from the downstream Unit in the first
+            place. Each is marked merged on the Link. One is passed over only when
+            doing so leaves no older value on top: the downstream''s copy wrote every
+            path the Revision did, nothing merged before it writes those paths, and
+            nothing from before it upstream reached the downstream after its copy.'
           items:
             $ref: '#/components/schemas/MergeAlreadyHere'
           type: array
@@ -70178,6 +70277,12 @@ components:
         SpaceSlug:
           type: string
           x-go-type-skip-optional-pointer: true
+        Variant:
+          description: 'The Space as a Variant: <component>/<variant>, or without
+            the Component when the Space is not a Variant of one, or the Space''s
+            slug when it has no Variant label.'
+          type: string
+          x-go-type-skip-optional-pointer: true
       type: object
     PromoteLinkResult:
       properties:
@@ -70447,8 +70552,8 @@ components:
           type: boolean
           x-go-type-skip-optional-pointer: true
         Reason:
-          description: 'Why the Space was Skipped or Blocked, as a code: ChangeOrderSpace,
-            NotInScope, UpstreamPromotedFirst, or UpstreamFailed.'
+          description: 'Why the Space was Skipped or Blocked, as a code: Origin, NotInScope,
+            UpstreamPromotedFirst, or UpstreamFailed.'
           type: string
           x-go-type-skip-optional-pointer: true
         SpaceID:
@@ -70498,7 +70603,7 @@ components:
         PreviousStage:
           description: The Stage whose Spaces the gates are evaluated over. Empty
             for the first Stage, whose gates are evaluated over the change order's
-            own Space.
+            Origins.
           type: string
           x-go-type-skip-optional-pointer: true
       type: object
@@ -74590,8 +74695,8 @@ components:
     UnitTagRequest:
       properties:
         ChangeOrderID:
-          description: Narrow the Units to those in this ChangeOrder's Space and the
-            Spaces it is headed for, or with TargetStage, the Spaces of that Stage
+          description: Narrow the Units to those in this ChangeOrder's Origins and
+            the Spaces it is headed for, or with TargetStage, the Spaces of that Stage
             of its ChangeWorkflow.
           example: 248df4b7-aa70-47b8-a036-33ac447e668d
           format: uuid

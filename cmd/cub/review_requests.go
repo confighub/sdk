@@ -21,7 +21,7 @@ var (
 	withdrawReviewRequestFlags []string
 )
 
-const requestReviewFlagHelp = "ask a user (username or ID) to review the change, as [<stage>:]<user>: where it stands in that stage's spaces, or with no stage in the change order's own space. Asking again re-requests the review (can be repeated or comma-separated)"
+const requestReviewFlagHelp = "ask a user (username or ID) to review the change, as [<stage>:]<user>: where it stands in that stage's spaces, or with no stage in its origins, the spaces the change comes from. Asking again re-requests the review (can be repeated or comma-separated)"
 
 func enableRequestReviewFlag(cmd *cobra.Command) {
 	cmd.Flags().StringSliceVar(&requestReviewFlags, "request-review", nil, requestReviewFlagHelp)
@@ -154,7 +154,7 @@ func applyReviewRequestEdits[T any](current []T, parse func(string) (reviewReque
 
 func reviewRequestPlace(stage string) string {
 	if stage == "" {
-		return "in the change order's own space"
+		return "in the change order's origins"
 	}
 	return fmt.Sprintf("in stage %s", stage)
 }
@@ -163,7 +163,7 @@ func reviewRequestPlace(stage string) string {
 func reviewRequestsSummary(requests []goclientnew.ChangeOrderReviewRequest) string {
 	lines := make([]string, 0, len(requests))
 	for _, request := range requests {
-		place := "own space"
+		place := "origins"
 		if request.Stage != "" {
 			place = "stage " + request.Stage
 		}

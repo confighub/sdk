@@ -151,7 +151,7 @@ space need not be a variant of anything.
 
 A change order created under a ChangeWorkflow is promoted through its stages, and the server
 enforces each stage's entry gates -- evaluated over every space of the stage before it, and the
-first stage's over the change order's own space -- for every client. Without a space or selector, --change-order advances the change into the next
+first stage's over the change order's origins -- for every client. Without a space or selector, --change-order advances the change into the next
 stage it has not reached; --target-stage names the stage instead. Naming a stage says where the
 change is headed, not that it may skip what precedes it. --force promotes past gates that do not
 hold, requires --force-reason, and is recorded on the change order.
@@ -460,10 +460,8 @@ func displayPromoteResult(result *goclientnew.PromoteResult) {
 		}
 		if stage.Forced && showText {
 			tprint("Forced past the gates of stage %s:", stage.Name)
-			for _, gate := range stage.Gates {
-				if !gate.Satisfied {
-					tprint("  - %s", gate.Message)
-				}
+			for _, line := range cubapi.DescribeFailedGates(&stage) {
+				tprint("  %s", line)
 			}
 		}
 	}

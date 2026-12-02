@@ -267,3 +267,103 @@ func TestPermissionsToString(t *testing.T) {
 		t.Fatalf("permissionsToString(nil) = %q, want empty", got)
 	}
 }
+
+func TestBulkFailureLines(t *testing.T) {
+	refused := &goclientnew.ResponseError{
+		Message:       "cannot delete unit web: link web-to-ns leads to it",
+		ErrorMetadata: &goclientnew.ErrorMetadata{EntitySlug: "web", Items: []goclientnew.ErrorItem{{Item: "web-to-ns", Description: "a link"}}},
+	}
+	uncreated := &goclientnew.ResponseError{Message: "A Link with the same value already exists."}
+	tests := []struct {
+		name      string
+		operation string
+		entity    string
+		respName  string
+		err       *goclientnew.ResponseError
+		want      []string
+	}{
+		{
+			name:      "a message that names the entity stands alone, with its items",
+			operation: "delete",
+			entity:    "unit",
+			err:       refused,
+			want:      []string{"cannot delete unit web: link web-to-ns leads to it", "  web-to-ns: a link"},
+		},
+		{
+			name:      "the error's slug names the entity, rather than the response's name with its ID",
+			operation: "update",
+			entity:    "space",
+			respName:  "east (ID: 6b1f0c52-8f43-4b8e-9d6a-1d2b3c4d5e6f)",
+			err: &goclientnew.ResponseError{
+				Message:       "space east has a delete gate",
+				ErrorMetadata: &goclientnew.ErrorMetadata{EntitySlug: "east", EntityID: "6b1f0c52-8f43-4b8e-9d6a-1d2b3c4d5e6f"},
+			},
+			want: []string{"space east has a delete gate"},
+		},
+		{
+			name:      "an entity the error names only by ID is named by the response",
+			operation: "update",
+			entity:    "review comment",
+			respName:  "the comment on web",
+			err: &goclientnew.ResponseError{
+				Message:       "locked",
+				ErrorMetadata: &goclientnew.ErrorMetadata{EntityID: "6b1f0c52-8f43-4b8e-9d6a-1d2b3c4d5e6f"},
+			},
+			want: []string{"Failed to update review comment the comment on web: locked"},
+		},
+		{
+			name:      "an error about another type names the operation's entity from the response, and its own with its type",
+			operation: "create",
+			entity:    "link",
+			respName:  "web-to-ns in space east",
+			err: &goclientnew.ResponseError{
+				Message:       "its configuration could not be read",
+				ErrorMetadata: &goclientnew.ErrorMetadata{EntityType: "Unit", EntitySlug: "web"},
+			},
+			want: []string{"Failed to create link web-to-ns in space east: Unit web: its configuration could not be read"},
+		},
+		{
+			name:      "an error about another type that the message names is not named again",
+			operation: "create",
+			entity:    "link",
+			err: &goclientnew.ResponseError{
+				Message:       "cannot create a Link from the Unit web: it has no Link document",
+				ErrorMetadata: &goclientnew.ErrorMetadata{EntityType: "Unit", EntitySlug: "web"},
+			},
+			want: []string{"Failed to create link: cannot create a Link from the Unit web: it has no Link document"},
+		},
+		{
+			name:      "a type of two words matches the entity the command names",
+			operation: "update",
+			entity:    "review comment",
+			err: &goclientnew.ResponseError{
+				Message:       "locked",
+				ErrorMetadata: &goclientnew.ErrorMetadata{EntityType: "ReviewComment", EntityID: "6b1f0c52-8f43-4b8e-9d6a-1d2b3c4d5e6f"},
+			},
+			want: []string{"Failed to update review comment 6b1f0c52-8f43-4b8e-9d6a-1d2b3c4d5e6f: locked"},
+		},
+		{
+			name:      "an entity the response names is named, as the error cannot name one not created",
+			operation: "create",
+			entity:    "link",
+			respName:  "web-to-ns in space east",
+			err:       uncreated,
+			want:      []string{"Failed to create link web-to-ns in space east: A Link with the same value already exists."},
+		},
+		{
+			name:      "an entity neither names is left out",
+			operation: "create",
+			entity:    "link",
+			err:       uncreated,
+			want:      []string{"Failed to create link: A Link with the same value already exists."},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := bulkFailureLines(tt.operation, tt.entity, tt.respName, tt.err)
+			if strings.Join(got, "\n") != strings.Join(tt.want, "\n") {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
