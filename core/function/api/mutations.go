@@ -215,8 +215,11 @@ type MutationConflict struct {
 	Reason   ConflictReason `description:"Why the mutation was dropped"`
 	Resource ResourceInfo   `description:"Resource the mutation applied to"`
 	Path     ResolvedPath   `json:",omitempty" description:"Path of the mutation; empty for resource-level conflicts"`
-	Source   MutationInfo   `description:"The dropped source-side mutation"`
-	Target   *MutationInfo  `json:",omitempty" description:"The target-side mutation that caused the drop, when applicable (Subtracted, DeleteShadowed)"`
+	// Source.Index is the MutationNum of the Mutation that made the withheld change: of the Unit
+	// UnitID names, or of this Unit when UnitID is zero. A replay reads it to withhold what the
+	// source withheld from the change it re-runs. Zero on conflicts recorded before it was set.
+	Source MutationInfo  `description:"The dropped source-side mutation. Its Index is the MutationNum of the Mutation that made the change: of the unit UnitID names, or of this unit when UnitID is not set; 0 when unknown"`
+	Target *MutationInfo `json:",omitempty" description:"The target-side mutation that caused the drop, when applicable (Subtracted, DeleteShadowed)"`
 	// UnitID identifies the other unit involved in this conflict (the upstream
 	// unit for upgrade/merge, or the link target for resolve). Set by the
 	// caller after PatchMutations returns; PatchMutations itself doesn't know

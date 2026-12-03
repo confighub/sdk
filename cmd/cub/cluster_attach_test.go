@@ -229,19 +229,25 @@ func TestClusterBotKeySecret(t *testing.T) {
 	}
 }
 
-func TestClusterFluxReleasesOnCreate(t *testing.T) {
-	for annotations, want := range map[string]bool{
-		clusterAnnotationK8sbot:  true,
-		clusterAnnotationArgobot: true,
-		"":                       false,
+// A deployment's Unit waits for its variant's first publish only on a cluster
+// whose controller fails on a Release that does not exist.
+func TestClusterDeferredAppsSpace(t *testing.T) {
+	for controller, want := range map[string]string{
+		clusterControllerSveltos: "Sveltos ClusterProfile",
+		clusterControllerFlux:    "Flux Kustomization",
+		clusterControllerArgo:    "",
 	} {
-		target := &goclientnew.Target{Annotations: map[string]string{}}
-		if annotations != "" {
-			target.Annotations[annotations] = "true"
+		target := &goclientnew.Target{Annotations: map[string]string{
+			clusterAnnotationController: controller,
+			clusterAnnotationAppsSpace:  "apps",
+		}}
+		slug, kind := clusterDeferredAppsSpace(target)
+		if kind != want || (want != "") != (slug == "apps") {
+			t.Errorf("%s: got %q, %q; want kind %q", controller, slug, kind, want)
 		}
-		if got := clusterFluxReleasesOnCreate(target); got != want {
-			t.Errorf("annotation %q: got %v, want %v", annotations, got, want)
-		}
+	}
+	if slug, _ := clusterDeferredAppsSpace(&goclientnew.Target{}); slug != "" {
+		t.Errorf("a target that is no cluster's: got %q", slug)
 	}
 }
 

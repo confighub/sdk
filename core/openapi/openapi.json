@@ -18902,7 +18902,7 @@
           {
             "name": "reverse",
             "in": "query",
-            "description": "Swap the FromUnit and ToUnit directions of the copied links (for cross-space link reversal)",
+            "description": "Swap the FromUnit and ToUnit directions of the copied links (for cross-space link reversal). Not accepted with to_downstream_where.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -18920,7 +18920,7 @@
           {
             "name": "to_downstream_where",
             "in": "query",
-            "description": "The specified string is an expression for the purpose of filtering\nthe list of Links returned. The expression syntax was inspired by SQL.\nIt supports conjunctions using `AND` of relational expressions of the form *attribute*\n*operator* *attribute_or_literal*. The attribute names are case-sensitive and PascalCase,\nas in the JSON encoding.\nStrings support the following operators: `\u003c`, `\u003e`, `\u003c=`, `\u003e=`, `=`, `!=`, `LIKE`, `NOT LIKE`, `ILIKE`, `~~`, `!~~`, `~`, `~*`, `!~`, `!~*`, `IN`, `NOT IN`.\nString pattern operators: `LIKE` and `~~` for pattern matching with `%` and `_` wildcards,\n`ILIKE` for case-insensitive pattern matching, `NOT LIKE` and `!~~` for negated pattern matching.\nString regex operators: `~` for regex matching, `~*` for case-insensitive regex,\n`!~` and `!~*` for regex not matching (case-sensitive and insensitive).\nIntegers support the following operators: `\u003c`, `\u003e`, `\u003c=`, `\u003e=`, `=`, `!=`, `IN`, `NOT IN`.\nUUIDs and boolean attributes support equality and inequality only.\nUUID and time literals must be quoted as string literals.\nString literals are quoted with single quotes, such as `'string'`.\nTime literals use the same form as when serialized as JSON,\nsuch as: `CreatedAt \u003e '2025-02-18T23:16:34'`.\nInteger and boolean literals are also supported for attributes of those types.\nArrays support the `?` operator to to match any element of the array,\nas in `FromLinkID ? '7c61626f-ddbe-41af-93f6-b69f4ab6d308'`.\nArrays can perform LEN() to check for length, as in `LEN(FromLinkID) \u003e 0`.\nAn attribute naming a list of other entities can be filtered on their attributes with a `*` segment,\nas in `FromLink.*.Slug = 'upgrade-app'`, which holds when any element satisfies it.\nWithout the `*` such a reference is an error, since it names no single value to compare.\nMap support the dot notation to specify a particular map key, as in `Labels.tier = 'Backend'`.\nMaps support `IS NULL` and `IS NOT NULL` with dot notation to check for key absence or presence,\nas in `Labels.tier IS NULL` (key doesn't exist) or `Labels.tier IS NOT NULL` (key exists).\nComparison results can be tested with `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, and `IS NOT FALSE`.\nThese are useful for nullable columns: `MergeSourceID = '\u003cuuid\u003e' IS NOT FALSE` matches rows where MergeSourceID equals the value OR is NULL.\nThe `IN` and `NOT IN` operators accept a comma-separated list of values in parentheses,\nsuch as `Slug IN ('slugone', 'slugtwo')` or `Labels.environment IN ('prod', 'staging')`.\nConjunctions are supported using the `AND` operator.\nAn example conjunction is:\n`CreatedAt \u003e= '2025-01-07' AND Slug = 'test' AND Labels.mykey = 'myvalue'`.\n\nSupported attributes for filtering on Link: Annotations, AutoUpdate, BackingUnitID, Bindings, Clearance, CreatedAt, DeleteGates, DisplayName, DownstreamLastMergedRevisionNum, DownstreamPaths, DownstreamSetters, FromUnitID, Guards, Hash, HiddenReason, Labels, LinkID, ManualBindings, MergeEnableSubtraction, OrganizationID, Permissions, Protect, Slug, SpaceID, Squash, Stale, ToSpaceID, ToUnitID, TransformInvocationID, UpdateType, UpdatedAt, UpstreamGetters, UpstreamLastMergedRevisionNum, UpstreamLinkID, UpstreamMergedAbove, UpstreamPaths, UpstreamSkipped, UpstreamSpaceID.\n\nWhere expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged.\n\nThe whole string must be query-encoded.",
+            "description": "The specified string is an expression for the purpose of filtering\nthe list of Links returned. The expression syntax was inspired by SQL.\nIt supports conjunctions using `AND` of relational expressions of the form *attribute*\n*operator* *attribute_or_literal*. The attribute names are case-sensitive and PascalCase,\nas in the JSON encoding.\nStrings support the following operators: `\u003c`, `\u003e`, `\u003c=`, `\u003e=`, `=`, `!=`, `LIKE`, `NOT LIKE`, `ILIKE`, `~~`, `!~~`, `~`, `~*`, `!~`, `!~*`, `IN`, `NOT IN`.\nString pattern operators: `LIKE` and `~~` for pattern matching with `%` and `_` wildcards,\n`ILIKE` for case-insensitive pattern matching, `NOT LIKE` and `!~~` for negated pattern matching.\nString regex operators: `~` for regex matching, `~*` for case-insensitive regex,\n`!~` and `!~*` for regex not matching (case-sensitive and insensitive).\nIntegers support the following operators: `\u003c`, `\u003e`, `\u003c=`, `\u003e=`, `=`, `!=`, `IN`, `NOT IN`.\nUUIDs and boolean attributes support equality and inequality only.\nUUID and time literals must be quoted as string literals.\nString literals are quoted with single quotes, such as `'string'`.\nTime literals use the same form as when serialized as JSON,\nsuch as: `CreatedAt \u003e '2025-02-18T23:16:34'`.\nInteger and boolean literals are also supported for attributes of those types.\nArrays support the `?` operator to to match any element of the array,\nas in `FromLinkID ? '7c61626f-ddbe-41af-93f6-b69f4ab6d308'`.\nArrays can perform LEN() to check for length, as in `LEN(FromLinkID) \u003e 0`.\nAn attribute naming a list of other entities can be filtered on their attributes with a `*` segment,\nas in `FromLink.*.Slug = 'upgrade-app'`, which holds when any element satisfies it.\nWithout the `*` such a reference is an error, since it names no single value to compare.\nMap support the dot notation to specify a particular map key, as in `Labels.tier = 'Backend'`.\nMaps support `IS NULL` and `IS NOT NULL` with dot notation to check for key absence or presence,\nas in `Labels.tier IS NULL` (key doesn't exist) or `Labels.tier IS NOT NULL` (key exists).\nComparison results can be tested with `IS TRUE`, `IS FALSE`, `IS NOT TRUE`, and `IS NOT FALSE`.\nThese are useful for nullable columns: `MergeSourceID = '\u003cuuid\u003e' IS NOT FALSE` matches rows where MergeSourceID equals the value OR is NULL.\nThe `IN` and `NOT IN` operators accept a comma-separated list of values in parentheses,\nsuch as `Slug IN ('slugone', 'slugtwo')` or `Labels.environment IN ('prod', 'staging')`.\nConjunctions are supported using the `AND` operator.\nAn example conjunction is:\n`CreatedAt \u003e= '2025-01-07' AND Slug = 'test' AND Labels.mykey = 'myvalue'`.\n\nSupported attributes for filtering on Link: Annotations, AutoUpdate, BackingUnitID, Bindings, Clearance, CreatedAt, DeleteGates, DisplayName, DownstreamLastMergedRevisionNum, DownstreamPaths, DownstreamSetters, FromUnitID, Guards, Hash, HiddenReason, Labels, LinkID, ManualBindings, MergeEnableSubtraction, OrganizationID, Permissions, Protect, Slug, SpaceID, Squash, Stale, ToSpaceID, ToUnitID, TransformInvocationID, UpdateType, UpdatedAt, UpstreamGetters, UpstreamLastMergedRevisionNum, UpstreamLinkID, UpstreamMergedAbove, UpstreamPaths, UpstreamSkipped, UpstreamSpaceID.\n\nWhere expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged. Only accepted with from_downstream_where.\n\nThe whole string must be query-encoded.",
             "required": false,
             "schema": {
               "type": "string"
@@ -19764,6 +19764,108 @@
           },
           "504": {
             "description": "Something BrowserSession waited on did not answer in time, such as a function run on a Channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/inbox_item": {
+      "get": {
+        "tags": [
+          "InboxItem"
+        ],
+        "summary": "List the items that wait for the caller's review",
+        "description": "Lists the ChangeOrders and ChangeSets whose prerequisites or review requests wait for the caller's review, in the Organization of the caller's token, the longest wait first. An item is listed only when the caller may use its subject, and names only the Spaces the caller may view. At most 200 items; Cut says when the list may be incomplete. A ChangeOrder that has not changed for 30 days is examined only while it has Stages and is not Completed, so a review of an older one that is Completed, or has no Stages, is not listed, and Cut does not say so.",
+        "operationId": "ListInboxItems",
+        "responses": {
+          "default": {
+            "description": "Unexpected error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The items that wait for the caller's review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InboxItem request is invalid (Bad Request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "InboxItem not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong while processing InboxItem.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Something InboxItem needs is not available now, such as a client holding a Channel a function runs on. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Something InboxItem waited on did not answer in time, such as a function run on a Channel.",
             "content": {
               "application/json": {
                 "schema": {
@@ -73180,6 +73282,175 @@
           "type": "string"
         }
       },
+      "InboxItem": {
+        "type": "object",
+        "properties": {
+          "InboxItemID": {
+            "type": "string",
+            "description": "InboxItemID is a stable ID: the same subject gives the same ID for the same caller on every read. It is derived, not stored.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "Prerequisite": {
+            "type": "string",
+            "description": "Prerequisite is the Name of the AttestationPrerequisite that waits. It is empty for ReviewRequests, and when that name is not one token, as for Stage.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Reason": {
+            "type": "string",
+            "description": "Reason is why the item is in the inbox: ReviewWaiting, a review that waits for the caller.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "RequestedAt": {
+            "type": "string",
+            "description": "RequestedAt is when the review was asked for, when someone did.",
+            "format": "date-time",
+            "example": "2006-01-02T15:04:05Z07:00",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "RequestedByUserID": {
+            "type": "string",
+            "description": "RequestedByUserID is the person who asked for the review, when someone did.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
+          "SpaceCount": {
+            "type": "integer",
+            "description": "SpaceCount is every waiting Space, so a hidden one is counted, not named.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Spaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxSpace"
+            },
+            "description": "Spaces are the waiting Spaces, only the Spaces the caller may view.",
+            "nullable": true,
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Stage": {
+            "type": "string",
+            "description": "Stage is the Stage whose Prerequisites or ReleasePrerequisites wait, or the last Stage when Final of a ChangeOrder waits. It is empty otherwise, and when the Stage's name is not one token (a letter or a digit, then letters, digits, '.', '_' and '-', at most 63 characters), since whoever edits the ChangeWorkflow writes it.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SubjectID": {
+            "type": "string",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "SubjectSlug": {
+            "type": "string",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SubjectSpaceID": {
+            "type": "string",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "SubjectSpaceSlug": {
+            "type": "string",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SubjectType": {
+            "type": "string",
+            "description": "SubjectType is ChangeOrder or ChangeSet.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "WaitingSince": {
+            "type": "string",
+            "description": "WaitingSince is when the item began to wait for the caller.",
+            "format": "date-time",
+            "example": "2006-01-02T15:04:05Z07:00",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "WaitsOn": {
+            "type": "string",
+            "description": "WaitsOn names the field that holds the review that waits: Prerequisites or ReleasePrerequisites of the Stage that Stage names, Final of the ChangeWorkflow, or ReviewRequests of the subject when no prerequisite asks for the caller's review but a request does.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        },
+        "description": "One ChangeOrder or ChangeSet that waits for the caller's review."
+      },
+      "InboxResponse": {
+        "type": "object",
+        "properties": {
+          "Cut": {
+            "type": "boolean",
+            "description": "Cut is true when the list may be incomplete: more than 200 items wait, or more subjects can name the caller than the server checks in one read, so a review that waits may be missing. It does not count a ChangeOrder that has not changed for 30 days and is Completed or has no Stages, which the server does not examine.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxItem"
+            },
+            "description": "Items are the waiting items, the longest wait first, at most 200.",
+            "nullable": true,
+            "x-go-type-skip-optional-pointer": true
+          },
+          "NotEvaluated": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxSubject"
+            },
+            "description": "NotEvaluated are the subjects the server did not check, so the list may miss them.",
+            "nullable": true,
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ServiceAccount": {
+            "type": "boolean",
+            "description": "ServiceAccount is true when the caller is a ServiceAccount: the items are its own reviews, not a person's.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        },
+        "description": "The items that wait for the caller's review."
+      },
+      "InboxSpace": {
+        "type": "object",
+        "properties": {
+          "Slug": {
+            "type": "string",
+            "description": "Slug is the Space's slug.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SpaceID": {
+            "type": "string",
+            "description": "SpaceID is the Space's ID.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          }
+        },
+        "description": "One Space an inbox item waits in, which the caller may view."
+      },
+      "InboxSubject": {
+        "type": "object",
+        "properties": {
+          "SubjectID": {
+            "type": "string",
+            "description": "SubjectID is the ID of the ChangeOrder or ChangeSet.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "SubjectType": {
+            "type": "string",
+            "description": "SubjectType is ChangeOrder or ChangeSet.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        },
+        "description": "A ChangeOrder or ChangeSet, by type and ID."
+      },
       "Invocation": {
         "required": [
           "Slug",
@@ -74630,7 +74901,7 @@
                 "$ref": "#/components/schemas/MutationInfo"
               }
             ],
-            "description": "The dropped source-side mutation"
+            "description": "The dropped source-side mutation. Its Index is the MutationNum of the Mutation that made the change: of the unit UnitID names, or of this unit when UnitID is not set; 0 when unknown"
           },
           "Target": {
             "allOf": [
@@ -80693,7 +80964,20 @@
           },
           "ChangeSetOpen": {
             "type": "boolean",
-            "description": "The upload left the ChangeSet open, with the Units it wrote in it, because a ChangeWorkflow governs it: closing it is gated on the workflow's Final prerequisites.",
+            "description": "The upload left the ChangeSet open, with the Units it wrote in it; ChangeSetOpenReason says why.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ChangeSetOpenReason": {
+            "type": "string",
+            "description": "Why the upload left the ChangeSet open: Governed, because a ChangeWorkflow governs it and closing it is gated on the workflow's Final prerequisites; or Unsettled, because the Triggers and Link resolves that follow the upload's writes had not finished when the upload's wait for them ended, and what they write belongs in the ChangeSet. ChangeSetUnsettled names those Units.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ChangeSetUnsettled": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Each Unit whose Triggers or Link resolves had not finished, and why, when the ChangeSet was left open because of them.",
             "x-go-type-skip-optional-pointer": true
           },
           "Duplicates": {

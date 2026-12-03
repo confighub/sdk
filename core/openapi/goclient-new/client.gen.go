@@ -1024,6 +1024,13 @@ type ClientInterface interface {
 	// Corresponds with POST /me/browser-session (the `CreateBrowserSession` operationId).
 	CreateBrowserSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListInboxItems List the items that wait for the caller's review
+	//
+	// Lists the ChangeOrders and ChangeSets whose prerequisites or review requests wait for the caller's review, in the Organization of the caller's token, the longest wait first. An item is listed only when the caller may use its subject, and names only the Spaces the caller may view. At most 200 items; Cut says when the list may be incomplete. A ChangeOrder that has not changed for 30 days is examined only while it has Stages and is not Completed, so a review of an older one that is Completed, or has no Stages, is not listed, and Cut does not say so.
+	//
+	// Corresponds with GET /me/inbox_item (the `ListInboxItems` operationId).
+	ListInboxItems(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListOAuthClients List OAuth clients
 	//
 	// List the OAuth clients owned by the caller's organization.
@@ -5519,6 +5526,23 @@ func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*htt
 // Corresponds with POST /me/browser-session (the `CreateBrowserSession` operationId).
 func (c *Client) CreateBrowserSession(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateBrowserSessionRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListInboxItems List the items that wait for the caller's review
+//
+// Lists the ChangeOrders and ChangeSets whose prerequisites or review requests wait for the caller's review, in the Organization of the caller's token, the longest wait first. An item is listed only when the caller may use its subject, and names only the Spaces the caller may view. At most 200 items; Cut says when the list may be incomplete. A ChangeOrder that has not changed for 30 days is examined only while it has Stages and is not Completed, so a review of an older one that is Completed, or has no Stages, is not listed, and Cut does not say so.
+//
+// Corresponds with GET /me/inbox_item (the `ListInboxItems` operationId).
+func (c *Client) ListInboxItems(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListInboxItemsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -23337,6 +23361,33 @@ func NewCreateBrowserSessionRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListInboxItemsRequest constructs an http.Request for the ListInboxItems method
+func NewListInboxItemsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/me/inbox_item")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -50697,6 +50748,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /me/browser-session (the `CreateBrowserSession` operationId).
 	CreateBrowserSessionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CreateBrowserSessionResponse, error)
 
+	// ListInboxItemsWithResponse List the items that wait for the caller's review
+	//
+	// Lists the ChangeOrders and ChangeSets whose prerequisites or review requests wait for the caller's review, in the Organization of the caller's token, the longest wait first. An item is listed only when the caller may use its subject, and names only the Spaces the caller may view. At most 200 items; Cut says when the list may be incomplete. A ChangeOrder that has not changed for 30 days is examined only while it has Stages and is not Completed, so a review of an older one that is Completed, or has no Stages, is not listed, and Cut does not say so.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /me/inbox_item (the `ListInboxItems` operationId).
+	ListInboxItemsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInboxItemsResponse, error)
+
 	// ListOAuthClientsWithResponse List OAuth clients
 	//
 	// List the OAuth clients owned by the caller's organization.
@@ -62750,6 +62810,103 @@ func (r CreateBrowserSessionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateBrowserSessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListInboxItemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InboxResponse
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *StandardErrorResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *StandardErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *StandardErrorResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *StandardErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *StandardErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *StandardErrorResponse
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *StandardErrorResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *StandardErrorResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListInboxItemsResponse) GetJSON200() *InboxResponse {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListInboxItemsResponse) GetJSON400() *StandardErrorResponse {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListInboxItemsResponse) GetJSON401() *StandardErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListInboxItemsResponse) GetJSON403() *StandardErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListInboxItemsResponse) GetJSON404() *StandardErrorResponse {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListInboxItemsResponse) GetJSON500() *StandardErrorResponse {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListInboxItemsResponse) GetJSON503() *StandardErrorResponse {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r ListInboxItemsResponse) GetJSON504() *StandardErrorResponse {
+	return r.JSON504
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r ListInboxItemsResponse) GetJSONDefault() *StandardErrorResponse {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListInboxItemsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListInboxItemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListInboxItemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListInboxItemsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -89897,6 +90054,21 @@ func (c *ClientWithResponses) CreateBrowserSessionWithResponse(ctx context.Conte
 	return ParseCreateBrowserSessionResponse(rsp)
 }
 
+// ListInboxItemsWithResponse List the items that wait for the caller's review
+//
+// Lists the ChangeOrders and ChangeSets whose prerequisites or review requests wait for the caller's review, in the Organization of the caller's token, the longest wait first. An item is listed only when the caller may use its subject, and names only the Spaces the caller may view. At most 200 items; Cut says when the list may be incomplete. A ChangeOrder that has not changed for 30 days is examined only while it has Stages and is not Completed, so a review of an older one that is Completed, or has no Stages, is not listed, and Cut does not say so.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /me/inbox_item (the `ListInboxItems` operationId).
+func (c *ClientWithResponses) ListInboxItemsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInboxItemsResponse, error) {
+	rsp, err := c.ListInboxItems(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListInboxItemsResponse(rsp)
+}
+
 // ListOAuthClientsWithResponse List OAuth clients
 //
 // List the OAuth clients owned by the caller's organization.
@@ -103015,6 +103187,88 @@ func ParseCreateBrowserSessionResponse(rsp *http.Response) (*CreateBrowserSessio
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListInboxItemsResponse parses an HTTP response from a ListInboxItemsWithResponse call
+func ParseListInboxItemsResponse(rsp *http.Response) (*ListInboxItemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListInboxItemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InboxResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest StandardErrorResponse

@@ -18,14 +18,14 @@ import (
 // applies an apps Space; deploying a variant to that cluster means adding one
 // Unit holding the pair to that apps Space and republishing its Release.
 //
-// When the pair is released depends on k8sbot. An OCIRepository whose Release
-// does not exist yet fails, and Flux retries it with an exponential backoff of
-// up to 15 minutes. A reconciliation request skips the backoff, so with k8sbot,
-// which requests one on each publish, the Unit is released straight away, as an
-// Argo CD Application is, and the variant's first publish deploys at once
-// wherever it is published from. Without k8sbot, nothing would cut the backoff
-// short, so `cub variant create` only adds the Unit, and the variant's first
-// `cub release publish` republishes the apps Space with it, as with Sveltos.
+// The pair is released at once, as an Argo CD Application is, when the variant
+// has a Release to pull: the server gives a Space an empty one with its release
+// Target. An OCIRepository whose Release does not exist fails, and Flux retries
+// it with an exponential backoff of up to 15 minutes. So for a variant with no
+// Release -- its creator may not publish it, or the server predates the empty
+// Release -- the Unit is only added, and the variant's first `cub release
+// publish` republishes the apps Space with it (publishVariantClusterUnit), as
+// with Sveltos.
 //
 // The signal is the confighub.com/apps-space annotation `cub cluster up` stamps
 // on the OCI target, with confighub.com/cluster-controller flux. Any other
@@ -33,8 +33,8 @@ import (
 
 // createVariantFluxApp adds the Flux Unit for a deployment variant to the
 // cluster's apps Space when its target is a cub-cluster Flux target, and
-// releases it when the cluster has k8sbot (see publishVariantFluxApp). It
-// reports whether it did anything.
+// republishes the apps Space with it when the variant has a Release. It reports
+// whether it did anything.
 //
 // The Kustomization prunes what it applied when prune is set (--prune) or the
 // target carries confighub.com/cluster-prune, which `cub cluster up --controller
@@ -95,7 +95,11 @@ func createVariantFluxApp(out io.Writer, target *goclientnew.Target, variantSpac
 	if err := clusterWaitUnitTriggers(appsSpace.Space.SpaceID, unitID); err != nil {
 		return false, err
 	}
-	if !clusterFluxReleasesOnCreate(target) {
+	hasRelease, err := variantHasRelease(variantSpace.SpaceID)
+	if err != nil {
+		return false, err
+	}
+	if !hasRelease {
 		if !jsonOutput {
 			fmt.Fprintf(out, "Flux Unit %q added; \"cub release publish %s\" releases it with the variant's first Release.\n",
 				variantSpace.Slug, variantSpace.Slug)
@@ -109,15 +113,9 @@ func createVariantFluxApp(out io.Writer, target *goclientnew.Target, variantSpac
 		return false, err
 	}
 	if !jsonOutput {
-		fmt.Fprintf(out, "Flux Kustomization %q created; k8sbot deploys the variant's first Release when it is published.\n", variantSpace.Slug)
+		fmt.Fprintf(out, "Flux Kustomization %q created; Flux deploys it on its next poll.\n", variantSpace.Slug)
 	}
 	return true, nil
-}
-
-// clusterFluxReleasesOnCreate says a Flux cluster's child Units are released
-// when they are created: the cluster has k8sbot to skip Flux's backoff.
-func clusterFluxReleasesOnCreate(target *goclientnew.Target) bool {
-	return target.Annotations[clusterAnnotationK8sbot] == "true" || target.Annotations[clusterAnnotationArgobot] == "true"
 }
 
 // deleteVariantFluxApp is the inverse of createVariantFluxApp, run by `cub
@@ -170,13 +168,4 @@ func deleteVariantFluxApp(out io.Writer, app *variantClusterApp, cascade bool) e
 	}
 	_, err := clusterFluxDeleteDeployment(ctx, app.kubeconfigPath, app.name, cascade, out)
 	return err
-}
-
-// publishVariantFluxApp releases a variant's Flux Unit, when it has not been
-// released yet, by republishing the cluster's apps Space. It runs after `cub
-// release publish` of the variant, and acts only for a cluster without k8sbot,
-// whose Units createVariantFluxApp leaves unreleased.
-func publishVariantFluxApp(out io.Writer, spaceID uuid.UUID) error {
-	return publishVariantAppsUnit(out, spaceID, clusterControllerFlux, "Flux Kustomization",
-		func(target *goclientnew.Target) bool { return !clusterFluxReleasesOnCreate(target) })
 }

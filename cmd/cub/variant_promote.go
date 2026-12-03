@@ -405,7 +405,7 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if !renderPayload(result) {
-		displayPromoteResult(result)
+		displayPromoteResult(result, variantPromoteArgs.dryRun)
 	}
 	// Promote waits for the triggers of what it wrote, since publishing a release is what
 	// usually comes next and one issued while evaluation is pending fails on that gate.
@@ -452,7 +452,7 @@ func reasonMessage(message, reason string) string {
 
 // displayPromoteResult prints what the promotion did, or on a dry run would do: the stage it
 // entered, and for each space the units it upgraded, added, and left out.
-func displayPromoteResult(result *goclientnew.PromoteResult) {
+func displayPromoteResult(result *goclientnew.PromoteResult, dryRun bool) {
 	showText := !isAlternativeOutput()
 	for _, stage := range result.Stages {
 		if stage.Chosen && showText {
@@ -485,7 +485,6 @@ func displayPromoteResult(result *goclientnew.PromoteResult) {
 		return
 	}
 
-	dryRun := variantPromoteArgs.dryRun
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		switch space.Action {

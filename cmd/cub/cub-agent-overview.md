@@ -45,6 +45,8 @@ a service account logs in with. If a person's session cannot be renewed, ask the
 instead: a service account, which logs in with a key and renews from it without a browser (see
 `cub serviceaccount --help` and `cub auth login --help`).
 
+`cub inbox list` shows what waits for your review, longest wait first. Run it at the start of a task.
+
 ## The model
 
 - **Structure.** A **Component** is a piece of software. Its **variants** are **Spaces** that name

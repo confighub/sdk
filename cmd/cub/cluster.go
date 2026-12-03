@@ -120,12 +120,8 @@ const (
 	clusterAnnotationFluxPollInterval = "confighub.com/flux-poll-interval"
 
 	// clusterAnnotationK8sbot is "true" on the OCI target of a cluster `cub
-	// cluster up` installed k8sbot in. With Flux it decides when a deployment's
-	// Units are released (see createVariantFluxApp).
+	// cluster up` installed k8sbot in.
 	clusterAnnotationK8sbot = "confighub.com/cluster-k8sbot"
-	// clusterAnnotationArgobot is the same, on the target of a cluster attached
-	// before k8sbot was renamed from argobot.
-	clusterAnnotationArgobot = "confighub.com/cluster-argobot"
 )
 
 // Slugs of the ConfigHub entities an attachment creates. The target lives in

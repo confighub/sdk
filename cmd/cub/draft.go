@@ -34,11 +34,17 @@ validation and link resolution all run in the draft. The original space keeps ta
 upgrades and releases while the draft is open, without being locked, and a space can have several
 drafts at once, which may change the same units.
 
+Make the draft's changes with --guard Override=Upstream. "cub draft sync" brings into the draft
+what the original has changed since, and where both changed a path, the guard keeps the draft's
+value and records the original's change as a conflict on the draft unit, to decide before
+landing. Without the guard, the sync replaces the draft's value with the original's.
+
 "cub draft propose" creates the change set the draft will land in, in the original space, with a
 description and review requests, and optionally a ChangeWorkflow that gates its close. Nothing in
 the original space is locked yet.
 
-"cub draft land" brings the draft's changes home: it opens that change set on the original units
+"cub draft land" brings the draft's changes home, once the draft is in sync with the original
+and its conflicts are resolved: it opens that change set on the original units
 the draft changed, merges each draft revision into its original unit as a revision of its own
 ("Replayed revision N of <draft-space>/<unit>"), and closes the change set. The draft space is
 then archived, as the record of the change. A change set whose gates refuse the close stays open
@@ -194,6 +200,8 @@ func draftCreateCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	if len(result.Units) == 0 && !jsonOutput {
 		tprint("No units of %s were selected; the draft is empty", original.Space.Slug)
+	} else if !jsonOutput && result.Space != nil {
+		tprint("Change the draft's units with --guard Override=Upstream, so that \"cub draft sync\" reports where %s changed the same paths as conflicts, rather than replacing the draft's changes", original.Space.Slug)
 	}
 	bulkErr := handleBulkCreateOrUpdateResponse(&result.Units, result.UnitsStatus, "create", "")
 	if shouldDisplayMutations() {
@@ -496,7 +504,8 @@ set without one, before it is created.
 
 Proposing again changes the review requests: --request-review asks another reviewer, or
 re-requests a review already asked for, and --withdraw-review-request withdraws one. The
-description and the ChangeWorkflow are set when the change set is created.
+description and the ChangeWorkflow are set when the change set is created. The description can be
+changed afterwards with "cub changeset update --description"; the ChangeWorkflow cannot.
 
 Examples:
 `+"```"+`
@@ -548,7 +557,11 @@ func draftProposeCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if existing != nil && (draftProposeArgs.description != "" || draftProposeArgs.changeWorkflow != "") {
-		return errors.Errorf("draft %s was already proposed in change set %s; --description and --change-workflow are set when it is created, so change them with \"cub changeset update\"", draft.Slug, existing.Slug)
+		originalSlug, err := draftOriginalSlug(draft)
+		if err != nil {
+			return err
+		}
+		return errors.Errorf("draft %s was already proposed in change set %s; --description and --change-workflow are set when it is created: change its description with \"cub changeset update --space %s %s --description\", and its ChangeWorkflow cannot be changed", draft.Slug, existing.Slug, originalSlug, existing.Slug)
 	}
 	if existing != nil && !reviewRequestFlagsGiven() {
 		return errors.Errorf("draft %s was already proposed in change set %s; give --request-review or --withdraw-review-request to change who reviews it", draft.Slug, existing.Slug)
@@ -617,12 +630,25 @@ original to land in, and are reported. A draft that would change nothing is refu
 would withhold its change when that is why, and its change set is not created: abandon it
 instead.
 
-Landing is a merge: when the original changed the same paths since the draft was created, the
-draft's change to them can be withheld, and is recorded as a conflict on the original unit,
-where "cub unit conflicts" shows it.
+A draft lands only when it is in sync with the original and has no conflicts outstanding, in the
+units landing would change: each has to have taken everything its original has changed, so that
+syncing it would change nothing, and every conflict a sync recorded has to have been applied or
+dismissed. Otherwise landing is refused, naming the units, and nothing is locked: run "cub draft
+sync", resolve the conflicts with "cub unit conflicts" in the draft space, and land again. What
+lands is then what is in the draft. The check is made again once the change set holds the
+original units, which nothing else can change from then on; if the original changed in between,
+landing is refused and the change set keeps holding them until the draft is synced and landed.
 
-The change set is closed once the triggers and links that follow have run, which --wait=false does
-not wait for. Closing ends the change and makes it ready to release or promote.
+Where the draft and the original both changed a path, a sync replaces the draft's value with the
+original's, unless the draft guards it: make the draft's changes with --guard Override=Upstream,
+so that the sync withholds the original's change and records it as a conflict on the draft unit
+for you to decide. The original's own guards also hold against landing: the draft's change to a
+path guarded in the original is withheld, and recorded as a conflict on the original unit, where
+"cub unit conflicts" shows it.
+
+The change set is closed once the triggers and link resolves that follow the landing have
+finished, which the server waits for, so that what they write is part of the change. Closing ends
+the change and makes it ready to release or promote.
 A change set its ChangeWorkflow governs closes only when the workflow's Final prerequisites hold,
 and the gates are printed either way. If they do not hold, the change stays in the open change
 set on the original units, the draft is kept, and the command fails; land again once they hold,
@@ -649,11 +675,23 @@ Examples:
 func init() {
 	addStandardDisplayFlags(draftLandCmd)
 	enableDryRunFlag(draftLandCmd)
-	enableWaitFlag(draftLandCmd)
+	draftLandKeepWaitFlags(draftLandCmd)
 	draftLandCmd.Flags().StringVar(&draftLandArgs.description, "description", "", "description of the change set, when the draft was not proposed and landing creates it")
 	draftLandCmd.Flags().StringVar(&draftLandArgs.changeWorkflow, "change-workflow", "", "ChangeWorkflow to govern the change set, when the draft was not proposed and landing creates it")
-	draftLandCmd.Flags().StringVar(&draftLandArgs.forceReason, "force-reason", "", "close the change set although its ChangeWorkflow's gates do not hold, recording this reason on it")
+	draftLandCmd.Flags().StringVar(&draftLandArgs.forceReason, "force-reason", "", "close the change set although its ChangeWorkflow's gates do not hold, or before the triggers and link resolves that follow the landing have finished, recording this reason on it")
 	draftCmd.AddCommand(draftLandCmd)
+}
+
+// draftLandKeepWaitFlags keeps --wait and --timeout accepted, and doing nothing, so scripts written
+// while landing waited on the client for the triggers still run: the server waits now.
+func draftLandKeepWaitFlags(cmd *cobra.Command) {
+	var ignoredWait bool
+	var ignoredTimeout string
+	cmd.Flags().BoolVar(&ignoredWait, "wait", true, "")
+	cmd.Flags().StringVar(&ignoredTimeout, "timeout", "", "")
+	const why = "the server waits for the triggers and link resolves that follow the landing before it closes the change set"
+	_ = cmd.Flags().MarkDeprecated("wait", why)
+	_ = cmd.Flags().MarkDeprecated("timeout", why)
 }
 
 func draftLandCmdRun(cmd *cobra.Command, args []string) error {
@@ -672,13 +710,12 @@ func draftLandCmdRun(cmd *cobra.Command, args []string) error {
 	if cs, err := cubapi.DraftChangeSet(ctx, cubClient, draft); err != nil {
 		return err
 	} else if cs != nil && (draftLandArgs.description != "" || draftLandArgs.changeWorkflow != "") {
-		return errors.Errorf("draft %s was proposed in change set %s, which has its description and ChangeWorkflow; change them with \"cub changeset update\"", draft.Slug, cs.Slug)
+		return errors.Errorf("draft %s was proposed in change set %s, which has its description and ChangeWorkflow; change its description with \"cub changeset update --space %s %s --description\", and its ChangeWorkflow cannot be changed", draft.Slug, cs.Slug, originalSlug, cs.Slug)
 	}
 
 	result, err := cubapi.LandDraft(ctx, cubClient, draft, cubapi.DraftLandSpec{
 		ChangeSet:   spec,
 		ForceReason: draftLandArgs.forceReason,
-		Await:       awaitLandedUnits,
 		DryRun:      dryRun,
 	})
 	if result != nil {
@@ -688,22 +725,10 @@ func draftLandCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if !dryRun && result.ChangeSet != nil && !result.Closed {
-		return errors.Errorf("draft %s landed in change set %s/%s, which did not close: %s\nLand again once its gates hold, or give --force-reason",
+		return errors.Errorf("draft %s landed in change set %s/%s, which did not close: %s\nLand again once it can close, or give --force-reason",
 			draft.Slug, originalSlug, result.ChangeSet.Slug, result.CloseError)
 	}
 	return nil
-}
-
-// awaitLandedUnits waits for the Triggers and Links that follow what landing wrote.
-func awaitLandedUnits(units []*goclientnew.Unit) error {
-	if !wait {
-		return nil
-	}
-	awaited := make([]unitToAwait, 0, len(units))
-	for _, unit := range units {
-		awaited = append(awaited, unitToAwait{unitID: unit.UnitID, spaceID: unit.SpaceID})
-	}
-	return awaitUnitsTriggers(awaited)
 }
 
 func reportDraftLanding(draft *goclientnew.Space, originalSlug string, result *cubapi.DraftLandResult) {
@@ -755,6 +780,9 @@ func reportDraftLanding(draft *goclientnew.Space, originalSlug string, result *c
 	for _, gate := range result.FailedGates {
 		tprint("Gate does not hold: %s", gate)
 	}
+	for _, unit := range result.Unsettled {
+		tprint("Not finished resolving: %s", unit)
+	}
 	if result.Closed {
 		forced := ""
 		if result.Close != nil && result.Close.Forced {
@@ -765,6 +793,110 @@ func reportDraftLanding(draft *goclientnew.Space, originalSlug string, result *c
 	if result.Archived {
 		tprint("Archived draft space %s", draft.Slug)
 	}
+}
+
+// --- sync ---
+
+var draftSyncCmd = &cobra.Command{
+	Use:   "sync <draft>",
+	Short: "Bring what the original space changed into a draft",
+	Args:  cobra.ExactArgs(1),
+	Long: getCommandHelp(`Sync a draft: bring into it what its original space has changed since the draft last took it,
+as "cub variant promote <draft-space>" does. Every unit the draft cloned is upgraded from its
+original, and units created in the original since are cloned into the draft.
+
+A draft has to be in sync before it lands, so that landing writes over nothing the original
+changed that nobody has seen, and its conflicts have to be resolved. "cub draft land" refuses a
+draft whose units are behind their originals or have conflicts outstanding.
+
+Where the draft and the original changed the same path, a sync replaces the draft's value with the
+original's, unless the draft guards the path. Make the draft's changes with --guard
+Override=Upstream to keep them: the original's change to such a path is then withheld, and
+recorded as a conflict on the draft unit. Decide each one in the draft space with "cub unit
+conflicts": --dismiss keeps the draft's value, which landing then writes over the original's, and
+--apply --clearance Override=Upstream takes the original's. The units with conflicts outstanding
+are listed after the sync.
+
+While the draft's change set holds original units, as it does after a landing whose change set
+did not close, those originals may be partway through the draft's own change, which cannot be taken
+until the change set closes. Their draft units are synced only as far as where the change set
+began on them, which is what landing checks them against, and the other draft units are upgraded
+as usual. No new units are cloned until it closes.
+
+Examples:
+`+"```"+`
+  cub draft sync acme-base/raise-web-memory --dry-run
+  cub draft sync acme-base/raise-web-memory
+  cub unit conflicts --space acme-base-draft-raise-web-memory deployment --dismiss
+`+"```"+`
+`, ""),
+	RunE: draftSyncCmdRun,
+}
+
+func init() {
+	addStandardDisplayFlags(draftSyncCmd)
+	enableDryRunFlag(draftSyncCmd)
+	enableWaitFlag(draftSyncCmd)
+	draftCmd.AddCommand(draftSyncCmd)
+}
+
+func draftSyncCmdRun(cmd *cobra.Command, args []string) error {
+	draft, err := resolveDraft(args[0])
+	if err != nil {
+		return err
+	}
+	var with []func(*goclientnew.PromoteParams)
+	if shouldDisplayMutations() {
+		with = append(with, cubapi.WithPromoteDiff)
+	}
+	// The helpers that render mutations resolve units through the selected space.
+	selectedSpaceID = draft.SpaceID.String()
+	selectedSpaceSlug = draft.Slug
+	result, err := cubapi.SyncDraft(ctx, cubClient, draft, dryRun, with...)
+	if err != nil {
+		var refused *cubapi.PromoteRefusedError
+		if errors.As(err, &refused) {
+			renderPayload(refused.Result)
+		}
+		return err
+	}
+	var syncErr error
+	if result.Promote != nil {
+		if !renderPayload(result) {
+			displayPromoteResult(result.Promote, dryRun)
+		}
+		if !dryRun {
+			if err := awaitPromotedUnits(result.Promote); err != nil {
+				return err
+			}
+		}
+		syncErr = promoteResultError(result.Promote, true)
+	} else {
+		if len(result.Held) > 0 && !isAlternativeOutput() {
+			tprint("Syncing %s only as far as where change set %s began, as it holds their originals until the draft lands", strings.Join(result.Held, ", "), result.HeldIn)
+		}
+		if len(result.Upgraded) > 0 {
+			syncErr = handleBulkCreateOrUpdateResponse(&result.Upgraded, result.UpgradeStatus, "upgrade", "")
+			if shouldDisplayMutations() {
+				displayDiffsForUnitWrites(&result.Upgraded, "upgrade")
+			}
+		} else {
+			renderPayload(result)
+		}
+	}
+	if !dryRun && !isAlternativeOutput() {
+		conflicted, err := cubapi.DraftConflicts(ctx, cubClient, draft)
+		if err != nil {
+			return err
+		}
+		if len(conflicted) > 0 {
+			tprint("Conflicts outstanding in the draft, to resolve with \"cub unit conflicts --space %s <unit>\" before landing:", draft.Slug)
+			for _, line := range conflicted {
+				tprint("  %s", line)
+			}
+		}
+	}
+	return syncErr
 }
 
 // --- abandon ---

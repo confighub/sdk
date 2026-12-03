@@ -5441,6 +5441,95 @@ type GuardDelta struct {
 // GuardStamp defines model for GuardStamp.
 type GuardStamp map[string]string
 
+// InboxItem One ChangeOrder or ChangeSet that waits for the caller's review.
+type InboxItem struct {
+	// InboxItemID InboxItemID is a stable ID: the same subject gives the same ID for the same caller on every read. It is derived, not stored.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	InboxItemID openapi_types.UUID `json:"InboxItemID,omitempty,omitzero" yaml:"InboxItemID,omitempty"`
+
+	// Prerequisite Prerequisite is the Name of the AttestationPrerequisite that waits. It is empty for ReviewRequests, and when that name is not one token, as for Stage.
+	Prerequisite string `json:"Prerequisite,omitempty" yaml:"Prerequisite,omitempty"`
+
+	// Reason Reason is why the item is in the inbox: ReviewWaiting, a review that waits for the caller.
+	Reason string `json:"Reason,omitempty" yaml:"Reason,omitempty"`
+
+	// RequestedAt RequestedAt is when the review was asked for, when someone did.
+	//
+	// Example: 2006-01-02T15:04:05Z07:00
+	RequestedAt time.Time `json:"RequestedAt,omitempty,omitzero" yaml:"RequestedAt,omitempty"`
+
+	// RequestedByUserID RequestedByUserID is the person who asked for the review, when someone did.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	RequestedByUserID *openapi_types.UUID `json:"RequestedByUserID,omitempty" yaml:"RequestedByUserID,omitempty"`
+
+	// SpaceCount SpaceCount is every waiting Space, so a hidden one is counted, not named.
+	SpaceCount int `json:"SpaceCount,omitempty" yaml:"SpaceCount,omitempty"`
+
+	// Spaces Spaces are the waiting Spaces, only the Spaces the caller may view.
+	Spaces []InboxSpace `json:"Spaces,omitempty" yaml:"Spaces,omitempty"`
+
+	// Stage Stage is the Stage whose Prerequisites or ReleasePrerequisites wait, or the last Stage when Final of a ChangeOrder waits. It is empty otherwise, and when the Stage's name is not one token (a letter or a digit, then letters, digits, '.', '_' and '-', at most 63 characters), since whoever edits the ChangeWorkflow writes it.
+	Stage string `json:"Stage,omitempty" yaml:"Stage,omitempty"`
+
+	// SubjectID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SubjectID   openapi_types.UUID `json:"SubjectID,omitempty,omitzero" yaml:"SubjectID,omitempty"`
+	SubjectSlug string             `json:"SubjectSlug,omitempty" yaml:"SubjectSlug,omitempty"`
+
+	// SubjectSpaceID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SubjectSpaceID   openapi_types.UUID `json:"SubjectSpaceID,omitempty,omitzero" yaml:"SubjectSpaceID,omitempty"`
+	SubjectSpaceSlug string             `json:"SubjectSpaceSlug,omitempty" yaml:"SubjectSpaceSlug,omitempty"`
+
+	// SubjectType SubjectType is ChangeOrder or ChangeSet.
+	SubjectType string `json:"SubjectType,omitempty" yaml:"SubjectType,omitempty"`
+
+	// WaitingSince WaitingSince is when the item began to wait for the caller.
+	//
+	// Example: 2006-01-02T15:04:05Z07:00
+	WaitingSince time.Time `json:"WaitingSince,omitempty,omitzero" yaml:"WaitingSince,omitempty"`
+
+	// WaitsOn WaitsOn names the field that holds the review that waits: Prerequisites or ReleasePrerequisites of the Stage that Stage names, Final of the ChangeWorkflow, or ReviewRequests of the subject when no prerequisite asks for the caller's review but a request does.
+	WaitsOn string `json:"WaitsOn,omitempty" yaml:"WaitsOn,omitempty"`
+}
+
+// InboxResponse The items that wait for the caller's review.
+type InboxResponse struct {
+	// Cut Cut is true when the list may be incomplete: more than 200 items wait, or more subjects can name the caller than the server checks in one read, so a review that waits may be missing. It does not count a ChangeOrder that has not changed for 30 days and is Completed or has no Stages, which the server does not examine.
+	Cut bool `json:"Cut,omitempty" yaml:"Cut,omitempty"`
+
+	// Items Items are the waiting items, the longest wait first, at most 200.
+	Items []InboxItem `json:"Items,omitempty" yaml:"Items,omitempty"`
+
+	// NotEvaluated NotEvaluated are the subjects the server did not check, so the list may miss them.
+	NotEvaluated []InboxSubject `json:"NotEvaluated,omitempty" yaml:"NotEvaluated,omitempty"`
+
+	// ServiceAccount ServiceAccount is true when the caller is a ServiceAccount: the items are its own reviews, not a person's.
+	ServiceAccount bool `json:"ServiceAccount,omitempty" yaml:"ServiceAccount,omitempty"`
+}
+
+// InboxSpace One Space an inbox item waits in, which the caller may view.
+type InboxSpace struct {
+	// Slug Slug is the Space's slug.
+	Slug string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
+
+	// SpaceID SpaceID is the Space's ID.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SpaceID openapi_types.UUID `json:"SpaceID,omitempty,omitzero" yaml:"SpaceID,omitempty"`
+}
+
+// InboxSubject A ChangeOrder or ChangeSet, by type and ID.
+type InboxSubject struct {
+	// SubjectID SubjectID is the ID of the ChangeOrder or ChangeSet.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SubjectID openapi_types.UUID `json:"SubjectID,omitempty,omitzero" yaml:"SubjectID,omitempty"`
+
+	// SubjectType SubjectType is ChangeOrder or ChangeSet.
+	SubjectType string `json:"SubjectType,omitempty" yaml:"SubjectType,omitempty"`
+}
+
 // Invocation Defines a stored, reusable call to one or more functions, executed in the order they are listed.
 type Invocation struct {
 	// Annotations An optional map of Annotation key/value pairs for tools to attach information to entities.
@@ -6009,7 +6098,7 @@ type MutationConflict struct {
 	// Resource Resource the mutation applied to
 	Resource *ResourceInfo `json:"Resource,omitempty" yaml:"Resource,omitempty"`
 
-	// Source The dropped source-side mutation
+	// Source The dropped source-side mutation. Its Index is the MutationNum of the Mutation that made the change: of the unit UnitID names, or of this unit when UnitID is not set; 0 when unknown
 	Source *MutationInfo `json:"Source,omitempty" yaml:"Source,omitempty"`
 
 	// Target The target-side mutation that caused the drop, when applicable (Subtracted, DeleteShadowed)
@@ -8684,8 +8773,14 @@ type UploadSpaceResult struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	ChangeSetID *openapi_types.UUID `json:"ChangeSetID,omitempty" yaml:"ChangeSetID,omitempty"`
 
-	// ChangeSetOpen The upload left the ChangeSet open, with the Units it wrote in it, because a ChangeWorkflow governs it: closing it is gated on the workflow's Final prerequisites.
+	// ChangeSetOpen The upload left the ChangeSet open, with the Units it wrote in it; ChangeSetOpenReason says why.
 	ChangeSetOpen bool `json:"ChangeSetOpen,omitempty" yaml:"ChangeSetOpen,omitempty"`
+
+	// ChangeSetOpenReason Why the upload left the ChangeSet open: Governed, because a ChangeWorkflow governs it and closing it is gated on the workflow's Final prerequisites; or Unsettled, because the Triggers and Link resolves that follow the upload's writes had not finished when the upload's wait for them ended, and what they write belongs in the ChangeSet. ChangeSetUnsettled names those Units.
+	ChangeSetOpenReason string `json:"ChangeSetOpenReason,omitempty" yaml:"ChangeSetOpenReason,omitempty"`
+
+	// ChangeSetUnsettled Each Unit whose Triggers or Link resolves had not finished, and why, when the ChangeSet was left open because of them.
+	ChangeSetUnsettled []string `json:"ChangeSetUnsettled,omitempty" yaml:"ChangeSetUnsettled,omitempty"`
 
 	// Duplicates Resources this upload writes that other Units deployed to the same Target also define: the Space's other Units, and when the Space has a Target, Units elsewhere on that Target.
 	Duplicates []UploadDuplicate  `json:"Duplicates,omitempty" yaml:"Duplicates,omitempty"`
@@ -17557,7 +17652,7 @@ type BulkCreateLinksParams struct {
 	// If both 'filter' and 'where' parameters are specified, they are combined with AND logic.
 	Filter *string `form:"filter,omitempty" json:"filter,omitempty" yaml:"filter,omitempty"`
 
-	// Reverse Swap the FromUnit and ToUnit directions of the copied links (for cross-space link reversal)
+	// Reverse Swap the FromUnit and ToUnit directions of the copied links (for cross-space link reversal). Not accepted with to_downstream_where.
 	Reverse *bool `form:"reverse,omitempty" json:"reverse,omitempty" yaml:"reverse,omitempty"`
 
 	// FromDownstreamWhere The specified string is an expression for the purpose of filtering
@@ -17637,7 +17732,7 @@ type BulkCreateLinksParams struct {
 	//
 	// Supported attributes for filtering on Link: Annotations, AutoUpdate, BackingUnitID, Bindings, Clearance, CreatedAt, DeleteGates, DisplayName, DownstreamLastMergedRevisionNum, DownstreamPaths, DownstreamSetters, FromUnitID, Guards, Hash, HiddenReason, Labels, LinkID, ManualBindings, MergeEnableSubtraction, OrganizationID, Permissions, Protect, Slug, SpaceID, Squash, Stale, ToSpaceID, ToUnitID, TransformInvocationID, UpdateType, UpdatedAt, UpstreamGetters, UpstreamLastMergedRevisionNum, UpstreamLinkID, UpstreamMergedAbove, UpstreamPaths, UpstreamSkipped, UpstreamSpaceID.
 	//
-	// Where expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged.
+	// Where expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged. Only accepted with from_downstream_where.
 	//
 	// The whole string must be query-encoded.
 	ToDownstreamWhere *string `form:"to_downstream_where,omitempty" json:"to_downstream_where,omitempty" yaml:"to_downstream_where,omitempty"`

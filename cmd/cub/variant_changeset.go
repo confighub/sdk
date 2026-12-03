@@ -77,10 +77,14 @@ var variantChangeSetCloseCmd = &cobra.Command{
 opened in. The changeset is named by slug, space/slug, or UUID; a bare slug is looked up in the
 variant's space.
 
+What the triggers and link resolves that follow a write to its units write belongs in the
+changeset, so it closes once they have finished: the server waits for them, for a while, and
+refuses the close if they have not finished by then, naming each unit still waiting.
+
 A changeset its ChangeWorkflow governs closes only when every prerequisite of the workflow's
 Final holds in every space it was opened in, and the gates are printed either way. --dry-run
-reports them and closes nothing. --force-reason closes it although some do not hold, which
-needs Edit permission on the changeset and is recorded on it.
+reports them and closes nothing. --force-reason closes it although some do not hold, or before
+the resolves have finished, which needs Edit permission on the changeset and is recorded on it.
 
 Examples:
 `+"```"+`

@@ -429,13 +429,10 @@ func linkHasPending(link *goclientnew.Link, head int64) bool {
 type DraftLandSpec struct {
 	// ChangeSet is used to create the ChangeSet the draft lands in, when it was not proposed.
 	ChangeSet DraftChangeSetSpec
-	// ForceReason closes the ChangeSet although its ChangeWorkflow's gates do not hold,
-	// recording the reason on it.
+	// ForceReason closes the ChangeSet although its ChangeWorkflow's gates do not hold, or before
+	// the Triggers and Link resolves that follow the landing have finished, recording the reason
+	// on it.
 	ForceReason string
-	// Await, when set, is called with the original Units landing wrote, before the ChangeSet is
-	// closed, to wait for the Triggers and Links that follow: what they write is part of what the
-	// close's gates read, and once the ChangeSet is closed it is outside the change.
-	Await func(units []*goclientnew.Unit) error
 	// DryRun reports what landing would do and changes nothing.
 	DryRun bool
 }
@@ -459,6 +456,10 @@ type DraftLandResult struct {
 	CloseError string
 	// FailedGates names each gate that refused the close, and why, as <space>/<gate>: <reason>.
 	FailedGates []string `json:",omitempty"`
+	// Unsettled names each original Unit whose Triggers or Link resolves had not finished when the
+	// server's wait for them before closing ended, and why, as <unit>: <reason>. What they write
+	// belongs in the ChangeSet, so it was left open.
+	Unsettled []string `json:",omitempty"`
 	// Archived is whether the draft Space was archived, which happens once the ChangeSet closed.
 	Archived bool
 }
@@ -477,6 +478,14 @@ type DraftLandResult struct {
 // Landing is a merge, so a change the original made to the same paths since the draft was
 // created can withhold part of the draft's: the withheld changes are recorded as conflicts on
 // the original Units, as any merge records them, and returned in Landed.
+//
+// The draft Units whose originals landing would write have to be current with their originals,
+// with no conflict outstanding (DraftReadiness): otherwise a change made in the original since
+// the draft last synced, or one the draft withheld and nobody decided on, would be written over
+// without anyone having seen it. LandDraft refuses such a draft with a *DraftNotReadyError. It
+// checks before opening the ChangeSet, so a refusal holds nothing, and again once the ChangeSet
+// holds the original Units, which no write that does not name it can change from then on, so
+// what the second check found is what lands.
 func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec DraftLandSpec) (*DraftLandResult, error) {
 	if _, err := DraftOriginal(draft); err != nil {
 		return nil, err
@@ -531,6 +540,12 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 		}
 	}
 
+	if notReady, err := DraftReadiness(ctx, c, draft, units, originals, existing); err != nil {
+		return nil, err
+	} else if notReady != nil {
+		return nil, notReady
+	}
+
 	csSpec := spec.ChangeSet
 	csSpec.DryRun = spec.DryRun
 	cs, created, err := EnsureDraftChangeSet(ctx, c, draft, csSpec)
@@ -548,6 +563,17 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 		if cs != nil {
 			if _, err := OpenChangeSetOnUnits(ctx, c, cs.ChangeSetID, originals, OpenChangeSetOpts{DryRun: spec.DryRun}); err != nil {
 				return result, fmt.Errorf("change set %s was not opened on the units draft %s changes: %w", cs.Slug, draft.Slug, err)
+			}
+			if !spec.DryRun {
+				// The original may have moved since the check above. Taking the Units back out
+				// would close the ChangeSet, so they stay in it, holding the original still until
+				// the draft has synced and lands.
+				if notReady, err := DraftReadiness(ctx, c, draft, units, originals, cs); err != nil {
+					return result, err
+				} else if notReady != nil {
+					notReady.HeldIn = cs.Slug
+					return result, notReady
+				}
 			}
 		}
 		if spec.DryRun {
@@ -568,17 +594,6 @@ func LandDraft(ctx context.Context, c *Client, draft *goclientnew.Space, spec Dr
 		return result, nil
 	}
 
-	if spec.Await != nil {
-		var written []*goclientnew.Unit
-		for _, r := range result.Landed {
-			if r.Unit != nil {
-				written = append(written, r.Unit)
-			}
-		}
-		if err := spec.Await(written); err != nil {
-			return result, fmt.Errorf("draft %s landed in change set %s, which was not closed: %w", draft.Slug, cs.Slug, err)
-		}
-	}
 	if err := closeDraftChangeSet(ctx, c, cs, spec.ForceReason, result); err != nil {
 		return result, err
 	}
@@ -643,19 +658,8 @@ func draftLanding(ctx context.Context, c *Client, draft *goclientnew.Space, orig
 			continue
 		}
 		if r.Conflicts != nil && len(*r.Conflicts) > 0 {
-			var why []string
-			for _, conflict := range *r.Conflicts {
-				reason := string(conflict.Reason)
-				if conflict.Path != "" {
-					reason += " at " + conflict.Path
-				}
-				if !slices.Contains(why, reason) {
-					why = append(why, reason)
-				}
-			}
-			slices.Sort(why)
 			result.withheldIDs = append(result.withheldIDs, r.Unit.UnitID)
-			result.withheld = append(result.withheld, r.Unit.Slug+": "+strings.Join(why, ", "))
+			result.withheld = append(result.withheld, r.Unit.Slug+": "+describeConflicts(*r.Conflicts))
 		}
 	}
 	slices.Sort(result.withheld)
@@ -751,6 +755,17 @@ func closeDraftChangeSet(ctx context.Context, c *Client, cs *goclientnew.ChangeS
 		}
 		return nil
 	}
+	if err == nil && res != nil && res.StatusCode() == http.StatusConflict &&
+		res.JSON409 != nil && res.JSON409.Error != nil && res.JSON409.Error.ErrorMetadata != nil {
+		// The server waited for the Triggers and Link resolves that follow the landing, and they
+		// had not finished: what they write belongs in the ChangeSet, which is left open.
+		refusal := res.JSON409.Error
+		result.CloseError = refusal.Message
+		for _, item := range refusal.ErrorMetadata.Items {
+			result.Unsettled = append(result.Unsettled, item.Item+": "+item.Description)
+		}
+		return nil
+	}
 	if IsAPIError(err, res) {
 		return fmt.Errorf("closing change set %s: %w", cs.Slug, InterpretErrorGeneric(err, res))
 	}
@@ -824,4 +839,309 @@ func AbandonDraft(ctx context.Context, c *Client, draft *goclientnew.Space) (*go
 func changeSetHoldsUnits(ctx context.Context, c *Client, cs *goclientnew.ChangeSet) (bool, error) {
 	held, err := ListUnits(ctx, c, NewWhere("").Eq("ChangeSetID", cs.ChangeSetID.String()), ListOpts{Select: "UnitID", Limit: 1})
 	return len(held) > 0, err
+}
+
+// DraftNotReadyError refuses to land a draft whose Units landing would write into their originals
+// are behind them or have conflicts outstanding.
+type DraftNotReadyError struct {
+	// Draft is the draft space's slug.
+	Draft string
+	// Behind names each draft Unit that has not taken everything its original has, with what
+	// syncing it would do: <unit>: <what>.
+	Behind []string
+	// Conflicted names each draft Unit with conflicts outstanding, and them: <unit>: <reason> at
+	// <path>, ....
+	Conflicted []string
+	// HeldIn names the draft's ChangeSet when it was opened on the original Units before the
+	// original was found to have moved: it holds them until the draft lands.
+	HeldIn string
+}
+
+func (e *DraftNotReadyError) Error() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "draft %s cannot land yet", e.Draft)
+	if len(e.Behind) > 0 {
+		fmt.Fprintf(&b, "; these units have not taken what their originals changed since they last synced, which landing would write over: %s", strings.Join(e.Behind, "; "))
+	}
+	if len(e.Conflicted) > 0 {
+		fmt.Fprintf(&b, "; these units have conflicts outstanding, which landing would decide for the draft: %s", strings.Join(e.Conflicted, "; "))
+	}
+	if len(e.Behind) > 0 {
+		b.WriteString(`. Sync the draft with "cub draft sync"`)
+		if len(e.Conflicted) > 0 {
+			b.WriteString(", resolve the conflicts")
+		}
+		b.WriteString(", and land again")
+	} else {
+		b.WriteString(`. Resolve the conflicts with "cub unit conflicts" in the draft space, applying or dismissing them, and land again`)
+	}
+	if e.HeldIn != "" {
+		fmt.Fprintf(&b, ". The original changed while landing began, so change set %s now holds the original units, and nothing else can change them until the draft lands", e.HeldIn)
+	}
+	return b.String()
+}
+
+// DraftReadiness says whether the draft Units whose originals are named can land: each has to be
+// current with its original, so that syncing it would change neither its data nor its guards and
+// withhold nothing, and has to have no conflict outstanding. It returns nil when they can.
+//
+// Being current is judged by a dry run of the sync rather than by the Units' upgrade pointers,
+// so what the original took from the draft itself, which a sync passes over, does not count as
+// behind. An original the draft's ChangeSet cs holds is synced only up to where the ChangeSet
+// started: what is in it since was written there by naming it, a landing of this draft, which
+// the draft cannot take while the ChangeSet is open, and nothing else could change it.
+func DraftReadiness(ctx context.Context, c *Client, draft *goclientnew.Space, units []DraftUnit,
+	originals []goclientnew.UUID, cs *goclientnew.ChangeSet) (*DraftNotReadyError, error) {
+	byOriginal := map[goclientnew.UUID]goclientnew.UUID{}
+	for _, u := range units {
+		if u.Link != nil {
+			byOriginal[u.Link.FromUnitID] = u.Draft.UnitID
+		}
+	}
+	held, err := heldOriginals(ctx, c, originals, cs)
+	if err != nil {
+		return nil, err
+	}
+	var clones, heldClones []goclientnew.UUID
+	for _, original := range originals {
+		if clone, ok := byOriginal[original]; ok {
+			clones = append(clones, clone)
+			if held[original] {
+				heldClones = append(heldClones, clone)
+			}
+		}
+	}
+	if len(clones) == 0 {
+		return nil, nil
+	}
+	var current []*goclientnew.ExtendedUnit
+	for start := 0; start < len(clones); start += changeSetChunk {
+		listed, err := ListUnits(ctx, c, NewWhere("").In("UnitID", clones[start:min(start+changeSetChunk, len(clones))]),
+			ListOpts{Select: "UnitID,Slug,DataHash,PathAnnotations,Conflicts"})
+		if err != nil {
+			return nil, err
+		}
+		current = append(current, listed...)
+	}
+	before := map[goclientnew.UUID]*goclientnew.Unit{}
+	notReady := &DraftNotReadyError{Draft: draft.Slug}
+	for _, u := range current {
+		if u.Unit == nil {
+			continue
+		}
+		before[u.Unit.UnitID] = u.Unit
+		if u.Unit.Conflicts != nil && len(*u.Unit.Conflicts) > 0 {
+			notReady.Conflicted = append(notReady.Conflicted, u.Unit.Slug+": "+describeConflicts(*u.Unit.Conflicts))
+		}
+	}
+	var responses []goclientnew.UnitCreateOrUpdateResponse
+	fromHead := slices.DeleteFunc(slices.Clone(clones), func(id goclientnew.UUID) bool { return slices.Contains(heldClones, id) })
+	synced, _, err := upgradeDraftUnits(ctx, c, fromHead, "", true)
+	if err != nil {
+		return nil, err
+	}
+	responses = append(responses, synced...)
+	if cs != nil {
+		synced, _, err := upgradeDraftUnits(ctx, c, heldClones, "Before:ChangeSet:"+cs.ChangeSetID.String(), true)
+		if err != nil {
+			return nil, err
+		}
+		responses = append(responses, synced...)
+	}
+	{
+		for _, r := range responses {
+			if r.Unit == nil {
+				continue
+			}
+			switch {
+			case r.Error != nil:
+				return nil, fmt.Errorf("could not tell whether unit %s of draft %s has taken what its original changed: %s",
+					r.Unit.Slug, draft.Slug, r.Error.Message)
+			case r.Conflicts != nil && len(*r.Conflicts) > 0:
+				notReady.Behind = append(notReady.Behind, r.Unit.Slug+": syncing would withhold "+describeConflicts(*r.Conflicts))
+			case before[r.Unit.UnitID] != nil && landingChanges(before[r.Unit.UnitID], r.Unit):
+				notReady.Behind = append(notReady.Behind, r.Unit.Slug+": syncing would change it")
+			}
+		}
+	}
+	slices.Sort(notReady.Behind)
+	slices.Sort(notReady.Conflicted)
+	if len(notReady.Behind) == 0 && len(notReady.Conflicted) == 0 {
+		return nil, nil
+	}
+	return notReady, nil
+}
+
+// describeConflicts names conflicts by reason and path, each once, in order.
+func describeConflicts(conflicts goclientnew.MutationConflictList) string {
+	var why []string
+	for _, conflict := range conflicts {
+		reason := string(conflict.Reason)
+		if conflict.Path != "" {
+			reason += " at " + conflict.Path
+		}
+		if !slices.Contains(why, reason) {
+			why = append(why, reason)
+		}
+	}
+	slices.Sort(why)
+	return strings.Join(why, ", ")
+}
+
+// heldOriginals is which of the original Units the draft's ChangeSet cs holds.
+func heldOriginals(ctx context.Context, c *Client, originals []goclientnew.UUID, cs *goclientnew.ChangeSet) (map[goclientnew.UUID]bool, error) {
+	held := map[goclientnew.UUID]bool{}
+	if cs == nil || len(originals) == 0 {
+		return held, nil
+	}
+	for start := 0; start < len(originals); start += changeSetChunk {
+		listed, err := ListUnits(ctx, c, NewWhere("").In("UnitID", originals[start:min(start+changeSetChunk, len(originals))]).
+			Eq("ChangeSetID", cs.ChangeSetID.String()), ListOpts{Select: "UnitID"})
+		if err != nil {
+			return nil, err
+		}
+		for _, u := range listed {
+			if u.Unit != nil {
+				held[u.Unit.UnitID] = true
+			}
+		}
+	}
+	return held, nil
+}
+
+// DraftSyncResult is what SyncDraft did: a promotion of the draft space, or, while the draft's
+// ChangeSet holds original Units, an upgrade of the draft Units.
+type DraftSyncResult struct {
+	// Promote is what promoting the draft space did.
+	Promote *goclientnew.PromoteResult `json:",omitempty"`
+	// Upgraded is what upgrading each draft Unit did.
+	Upgraded []goclientnew.UnitCreateOrUpdateResponse `json:",omitempty"`
+	// UpgradeStatus is the HTTP status of the upgrade, for reporting it as any bulk write.
+	UpgradeStatus int `json:"-"`
+	// Held names the draft Units synced only as far as where the draft's ChangeSet, HeldIn, began
+	// on their originals, which it holds.
+	Held   []string `json:",omitempty"`
+	HeldIn string   `json:",omitempty"`
+}
+
+// SyncDraft brings into the draft what its original has changed since the draft last took it, as
+// "cub variant promote" of the draft space does: every Unit the draft cloned is upgraded, and Units
+// created in the original since are cloned into it. A change the draft made to a path it guards,
+// with --guard Override=Upstream, is kept, and the original's change there is withheld and
+// recorded as a conflict on the draft Unit, to be applied or dismissed before landing.
+//
+// While the draft's ChangeSet holds original Units, those originals may be partway through the
+// draft's own change, which cannot be taken until the ChangeSet finishes, and which the draft has
+// anyway. So the draft Units of held originals are upgraded only as far as where the ChangeSet
+// began on them, which is what landing checks them against, and the rest to their originals'
+// heads; Units created in the original are not cloned then.
+func SyncDraft(ctx context.Context, c *Client, draft *goclientnew.Space, dryRunRequest bool,
+	with ...func(*goclientnew.PromoteParams)) (*DraftSyncResult, error) {
+	if _, err := DraftOriginal(draft); err != nil {
+		return nil, err
+	}
+	cs, err := DraftChangeSet(ctx, c, draft)
+	if err != nil {
+		return nil, err
+	}
+	var units []DraftUnit
+	held := map[goclientnew.UUID]bool{}
+	if cs != nil {
+		if units, err = DraftUnits(ctx, c, draft); err != nil {
+			return nil, err
+		}
+		var originals []goclientnew.UUID
+		for _, u := range units {
+			if u.Link != nil {
+				originals = append(originals, u.Link.FromUnitID)
+			}
+		}
+		if held, err = heldOriginals(ctx, c, originals, cs); err != nil {
+			return nil, err
+		}
+	}
+	if len(held) == 0 {
+		req := goclientnew.PromoteRequest{WhereSpace: fmt.Sprintf("SpaceID = '%s'", draft.SpaceID)}
+		promoted, err := Promote(ctx, c, req, dryRunRequest, with...)
+		if promoted == nil {
+			return nil, err
+		}
+		return &DraftSyncResult{Promote: promoted}, err
+	}
+
+	result := &DraftSyncResult{HeldIn: cs.Slug}
+	var clones, heldClones []goclientnew.UUID
+	for _, u := range units {
+		switch {
+		case u.Link == nil:
+		case held[u.Link.FromUnitID]:
+			result.Held = append(result.Held, u.Draft.Slug)
+			heldClones = append(heldClones, u.Draft.UnitID)
+		default:
+			clones = append(clones, u.Draft.UnitID)
+		}
+	}
+	slices.Sort(result.Held)
+	for _, group := range []struct {
+		clones   []goclientnew.UUID
+		mergeEnd string
+	}{{clones, ""}, {heldClones, "Before:ChangeSet:" + cs.ChangeSetID.String()}} {
+		responses, status, err := upgradeDraftUnits(ctx, c, group.clones, group.mergeEnd, dryRunRequest)
+		if err != nil {
+			return result, err
+		}
+		result.Upgraded = append(result.Upgraded, responses...)
+		if status > result.UpgradeStatus {
+			result.UpgradeStatus = status
+		}
+	}
+	return result, nil
+}
+
+// DraftConflicts names each Unit of the draft with conflicts outstanding, and them: <unit>:
+// <reason> at <path>, ..., in slug order.
+func DraftConflicts(ctx context.Context, c *Client, draft *goclientnew.Space) ([]string, error) {
+	units, err := ListUnits(ctx, c, NewWhere("").SpaceID(draft.SpaceID),
+		ListOpts{Select: "UnitID,Slug,Conflicts", OrderBy: "Slug"})
+	if err != nil {
+		return nil, err
+	}
+	var conflicted []string
+	for _, u := range units {
+		if u.Unit != nil && u.Unit.Conflicts != nil && len(*u.Unit.Conflicts) > 0 {
+			conflicted = append(conflicted, u.Unit.Slug+": "+describeConflicts(*u.Unit.Conflicts))
+		}
+	}
+	return conflicted, nil
+}
+
+// upgradeDraftUnits upgrades the draft Units named, to mergeEnd of their originals, or to their
+// heads when it is empty, in groups small enough for one request each. It returns the responses
+// and the highest HTTP status among the requests.
+func upgradeDraftUnits(ctx context.Context, c *Client, clones []goclientnew.UUID, mergeEnd string,
+	dryRunRequest bool) ([]goclientnew.UnitCreateOrUpdateResponse, int, error) {
+	var all []goclientnew.UnitCreateOrUpdateResponse
+	status := 0
+	for start := 0; start < len(clones); start += changeSetChunk {
+		selection := Where{}.In("UnitID", clones[start:min(start+changeSetChunk, len(clones))]).String()
+		upgrade := true
+		params := &goclientnew.BulkPatchUnitsParams{Where: &selection, Upgrade: &upgrade}
+		if dryRunRequest {
+			params.DryRun = dryRun(true)
+		}
+		if mergeEnd != "" {
+			params.MergeEnd = &mergeEnd
+		}
+		res, err := c.API.BulkPatchUnitsWithBodyWithResponse(ctx, params, mergePatchContentType, strings.NewReader("{}"))
+		if IsAPIError(err, res) {
+			return all, status, InterpretErrorGeneric(err, res)
+		}
+		status = max(status, res.StatusCode())
+		if responses := res.JSON200; responses != nil {
+			all = append(all, *responses...)
+		} else if responses := res.JSON207; responses != nil {
+			all = append(all, *responses...)
+		}
+	}
+	return all, status, nil
 }

@@ -19870,7 +19870,7 @@ paths:
         schema:
           type: string
       - description: Swap the FromUnit and ToUnit directions of the copied links (for
-          cross-space link reversal)
+          cross-space link reversal). Not accepted with to_downstream_where.
         in: query
         name: reverse
         required: false
@@ -19958,7 +19958,7 @@ paths:
 
           Supported attributes for filtering on Link: Annotations, AutoUpdate, BackingUnitID, Bindings, Clearance, CreatedAt, DeleteGates, DisplayName, DownstreamLastMergedRevisionNum, DownstreamPaths, DownstreamSetters, FromUnitID, Guards, Hash, HiddenReason, Labels, LinkID, ManualBindings, MergeEnableSubtraction, OrganizationID, Permissions, Protect, Slug, SpaceID, Squash, Stale, ToSpaceID, ToUnitID, TransformInvocationID, UpdateType, UpdatedAt, UpstreamGetters, UpstreamLastMergedRevisionNum, UpstreamLinkID, UpstreamMergedAbove, UpstreamPaths, UpstreamSkipped, UpstreamSpaceID.
 
-          Where expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged.
+          Where expression to find downstream UpgradeUnit link from each source link's ToUnit. Exactly one match required. If omitted, ToUnitID/ToSpaceID are unchanged. Only accepted with from_downstream_where.
 
           The whole string must be query-encoded.
         in: query
@@ -20775,6 +20775,77 @@ paths:
       summary: Create a single-use link that signs a browser in as the current user
       tags:
       - BrowserSession
+  /me/inbox_item:
+    get:
+      description: Lists the ChangeOrders and ChangeSets whose prerequisites or review
+        requests wait for the caller's review, in the Organization of the caller's
+        token, the longest wait first. An item is listed only when the caller may
+        use its subject, and names only the Spaces the caller may view. At most 200
+        items; Cut says when the list may be incomplete. A ChangeOrder that has not
+        changed for 30 days is examined only while it has Stages and is not Completed,
+        so a review of an older one that is Completed, or has no Stages, is not listed,
+        and Cut does not say so.
+      operationId: ListInboxItems
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxResponse'
+          description: The items that wait for the caller's review.
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: InboxItem request is invalid (Bad Request).
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Unauthorized access.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Forbidden access.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: InboxItem not found.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something went wrong while processing InboxItem.
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something InboxItem needs is not available now, such as a client
+            holding a Channel a function runs on. Retry later.
+        "504":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something InboxItem waited on did not answer in time, such
+            as a function run on a Channel.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Unexpected error.
+      summary: List the items that wait for the caller's review
+      tags:
+      - InboxItem
   /oauth_client:
     get:
       description: List the OAuth clients owned by the caller's organization.
@@ -68365,6 +68436,163 @@ components:
       additionalProperties:
         type: string
       type: object
+    InboxItem:
+      description: One ChangeOrder or ChangeSet that waits for the caller's review.
+      properties:
+        InboxItemID:
+          description: 'InboxItemID is a stable ID: the same subject gives the same
+            ID for the same caller on every read. It is derived, not stored.'
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        Prerequisite:
+          description: Prerequisite is the Name of the AttestationPrerequisite that
+            waits. It is empty for ReviewRequests, and when that name is not one token,
+            as for Stage.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Reason:
+          description: 'Reason is why the item is in the inbox: ReviewWaiting, a review
+            that waits for the caller.'
+          type: string
+          x-go-type-skip-optional-pointer: true
+        RequestedAt:
+          description: RequestedAt is when the review was asked for, when someone
+            did.
+          example: 2006-01-02T15:04:05Z07:00
+          format: date-time
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        RequestedByUserID:
+          description: RequestedByUserID is the person who asked for the review, when
+            someone did.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+        SpaceCount:
+          description: SpaceCount is every waiting Space, so a hidden one is counted,
+            not named.
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        Spaces:
+          description: Spaces are the waiting Spaces, only the Spaces the caller may
+            view.
+          items:
+            $ref: '#/components/schemas/InboxSpace'
+          nullable: true
+          type: array
+          x-go-type-skip-optional-pointer: true
+        Stage:
+          description: Stage is the Stage whose Prerequisites or ReleasePrerequisites
+            wait, or the last Stage when Final of a ChangeOrder waits. It is empty
+            otherwise, and when the Stage's name is not one token (a letter or a digit,
+            then letters, digits, '.', '_' and '-', at most 63 characters), since
+            whoever edits the ChangeWorkflow writes it.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SubjectID:
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        SubjectSlug:
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SubjectSpaceID:
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        SubjectSpaceSlug:
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SubjectType:
+          description: SubjectType is ChangeOrder or ChangeSet.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        WaitingSince:
+          description: WaitingSince is when the item began to wait for the caller.
+          example: 2006-01-02T15:04:05Z07:00
+          format: date-time
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        WaitsOn:
+          description: 'WaitsOn names the field that holds the review that waits:
+            Prerequisites or ReleasePrerequisites of the Stage that Stage names, Final
+            of the ChangeWorkflow, or ReviewRequests of the subject when no prerequisite
+            asks for the caller''s review but a request does.'
+          type: string
+          x-go-type-skip-optional-pointer: true
+      type: object
+    InboxResponse:
+      description: The items that wait for the caller's review.
+      properties:
+        Cut:
+          description: 'Cut is true when the list may be incomplete: more than 200
+            items wait, or more subjects can name the caller than the server checks
+            in one read, so a review that waits may be missing. It does not count
+            a ChangeOrder that has not changed for 30 days and is Completed or has
+            no Stages, which the server does not examine.'
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+        Items:
+          description: Items are the waiting items, the longest wait first, at most
+            200.
+          items:
+            $ref: '#/components/schemas/InboxItem'
+          nullable: true
+          type: array
+          x-go-type-skip-optional-pointer: true
+        NotEvaluated:
+          description: NotEvaluated are the subjects the server did not check, so
+            the list may miss them.
+          items:
+            $ref: '#/components/schemas/InboxSubject'
+          nullable: true
+          type: array
+          x-go-type-skip-optional-pointer: true
+        ServiceAccount:
+          description: 'ServiceAccount is true when the caller is a ServiceAccount:
+            the items are its own reviews, not a person''s.'
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+      type: object
+    InboxSpace:
+      description: One Space an inbox item waits in, which the caller may view.
+      properties:
+        Slug:
+          description: Slug is the Space's slug.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SpaceID:
+          description: SpaceID is the Space's ID.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+      type: object
+    InboxSubject:
+      description: A ChangeOrder or ChangeSet, by type and ID.
+      properties:
+        SubjectID:
+          description: SubjectID is the ID of the ChangeOrder or ChangeSet.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        SubjectType:
+          description: SubjectType is ChangeOrder or ChangeSet.
+          type: string
+          x-go-type-skip-optional-pointer: true
+      type: object
     Invocation:
       description: Defines a stored, reusable call to one or more functions, executed
         in the order they are listed.
@@ -69676,7 +69904,9 @@ components:
         Source:
           allOf:
           - $ref: '#/components/schemas/MutationInfo'
-          description: The dropped source-side mutation
+          description: 'The dropped source-side mutation. Its Index is the MutationNum
+            of the Mutation that made the change: of the unit UnitID names, or of
+            this unit when UnitID is not set; 0 when unknown'
         Target:
           allOf:
           - $ref: '#/components/schemas/MutationInfo'
@@ -75149,10 +75379,25 @@ components:
           format: uuid
           type: string
         ChangeSetOpen:
-          description: 'The upload left the ChangeSet open, with the Units it wrote
-            in it, because a ChangeWorkflow governs it: closing it is gated on the
-            workflow''s Final prerequisites.'
+          description: The upload left the ChangeSet open, with the Units it wrote
+            in it; ChangeSetOpenReason says why.
           type: boolean
+          x-go-type-skip-optional-pointer: true
+        ChangeSetOpenReason:
+          description: 'Why the upload left the ChangeSet open: Governed, because
+            a ChangeWorkflow governs it and closing it is gated on the workflow''s
+            Final prerequisites; or Unsettled, because the Triggers and Link resolves
+            that follow the upload''s writes had not finished when the upload''s wait
+            for them ended, and what they write belongs in the ChangeSet. ChangeSetUnsettled
+            names those Units.'
+          type: string
+          x-go-type-skip-optional-pointer: true
+        ChangeSetUnsettled:
+          description: Each Unit whose Triggers or Link resolves had not finished,
+            and why, when the ChangeSet was left open because of them.
+          items:
+            type: string
+          type: array
           x-go-type-skip-optional-pointer: true
         Duplicates:
           description: 'Resources this upload writes that other Units deployed to

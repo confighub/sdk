@@ -95,7 +95,7 @@ const (
 // k8sbot was called argobot. A cluster attached by a cub from before the
 // rename runs it under that name: its variant Space is argobot-<name>, its key
 // is the Secret argobot-secrets in the argobot Namespace, and its target
-// carries clusterAnnotationArgobot. cub reads these names to recognize such a
+// carries the annotation confighub.com/cluster-argobot. cub reads these names to recognize such a
 // bot and remove it; it never installs one.
 const (
 	clusterArgobotComponent = "argobot"

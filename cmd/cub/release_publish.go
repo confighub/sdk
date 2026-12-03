@@ -270,13 +270,10 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 		displayReleaseHeldBack(res.JSON200.HeldBack)
 	}
 
-	// A variant deployed to a `cub cluster up --controller sveltos` cluster has
-	// its ClusterProfile released only now that its first Release exists, and one
-	// deployed to a `--controller flux` cluster without k8sbot its Flux Unit.
-	if err := publishVariantSveltosProfile(cmd.OutOrStdout(), space.Space.SpaceID); err != nil {
-		return err
-	}
-	return publishVariantFluxApp(cmd.OutOrStdout(), space.Space.SpaceID)
+	// A variant deployed to a `cub cluster up --controller sveltos` or `flux`
+	// cluster has its Unit in the apps Space released now, if it was added when
+	// the variant had no Release.
+	return publishVariantClusterUnit(cmd.OutOrStdout(), space.Space.SpaceID)
 }
 
 // displayReleaseHeldBack names the Units a publish bundled short of their head, because the head is

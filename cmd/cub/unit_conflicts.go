@@ -59,8 +59,9 @@ keeping both is a resource that will not apply. It carries the removed value.
 
 The conflicts stay on the unit until they are dealt with, so a merge that
 dropped half its patch is still visible afterwards rather than only in the
-response of the request that ran it. The next merge replaces them with its own,
-and a merge that lands cleanly clears them.
+response of the request that ran it. A later merge adds its own, replacing a
+conflict about the same path, and drops one whose source has come to agree with
+this unit at the path; a merge that lands cleanly does not clear the others.
 
 With no flags this lists the outstanding conflicts, and the dismissals recorded
 with --permanent. --apply replays the changes they withheld, with

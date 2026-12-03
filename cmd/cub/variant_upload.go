@@ -986,7 +986,16 @@ func reportUploadRevert(result *goclientnew.UploadResult) {
 			}
 			if s.ChangeSetOpen {
 				tprint("")
-				tprint("Changeset %s is governed by a ChangeWorkflow and was left open; close it with:", ref)
+				if s.ChangeSetOpenReason == "Unsettled" {
+					tprint("Changeset %s was left open: the triggers and link resolves that follow the upload had not finished,", ref)
+					tprint("and what they write belongs in it:")
+					for _, unit := range s.ChangeSetUnsettled {
+						tprint("  %s", unit)
+					}
+					tprint("Once they have, close it with:")
+				} else {
+					tprint("Changeset %s is governed by a ChangeWorkflow and was left open; close it with:", ref)
+				}
 				tprint("  cub variant changeset close %s %s", s.SpaceSlug, ref)
 			}
 			tprint("")

@@ -168,7 +168,7 @@ func init() {
 	linkCreateCmd.Flags().StringSliceVar(&linkCreateArgs.linkSlugs, "link", []string{}, "target specific links by slug or UUID for bulk create (can be repeated or comma-separated)")
 	linkCreateCmd.Flags().BoolVar(&linkCreateArgs.reverse, "reverse", false, "swap FromUnit and ToUnit directions of copied links (for cross-space link reversal)")
 	linkCreateCmd.Flags().StringVar(&linkCreateArgs.fromDownstreamWhere, "from-downstream-where", "", "where expression to find downstream UpgradeUnit links from each source link's FromUnit; creates one copy per match")
-	linkCreateCmd.Flags().StringVar(&linkCreateArgs.toDownstreamWhere, "to-downstream-where", "", "where expression to find downstream UpgradeUnit link from each source link's ToUnit; exactly one match required")
+	linkCreateCmd.Flags().StringVar(&linkCreateArgs.toDownstreamWhere, "to-downstream-where", "", "where expression to find downstream UpgradeUnit link from each source link's ToUnit; exactly one match required; only with --from-downstream-where")
 	linkCreateCmd.Flags().StringSliceVar(&linkCreateArgs.destSpaces, "dest-space", []string{}, "spaces to copy links to, between the units of the same slugs there (can be repeated or comma-separated)")
 	linkCreateCmd.Flags().StringVar(&linkCreateArgs.whereSpace, "where-space", "", "where expression selecting spaces to copy links to, between the units of the same slugs there")
 	linkCreateCmd.Flags().StringVar(&linkCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select spaces to copy links to (slug or UUID)")
@@ -222,8 +222,8 @@ func checkLinkCreateConflictingArgs(cmd *cobra.Command, args []string) (bool, er
 		if retargetings != 1 {
 			return false, errors.New("bulk create mode requires exactly one of --reverse, --from-downstream-where, and --dest-space/--where-space/--filter-space")
 		}
-		if toSpaces && linkCreateArgs.toDownstreamWhere != "" {
-			return false, errors.New("--to-downstream-where goes with --from-downstream-where; --dest-space, --where-space and --filter-space retarget the to unit themselves")
+		if linkCreateArgs.toDownstreamWhere != "" && linkCreateArgs.fromDownstreamWhere == "" {
+			return false, errors.New("--to-downstream-where goes with --from-downstream-where; --reverse swaps the from and to units, and --dest-space, --where-space and --filter-space retarget the to unit themselves")
 		}
 
 		// The pointers --make-current writes are per-link, computed from the Units each
