@@ -31,6 +31,13 @@ func UnitData(ctx context.Context, c *Client, spaceID, unitID goclientnew.UUID) 
 	return string(res.Body), nil
 }
 
+// EmptyUnitData replaces a Unit's configuration with nothing, recording description. A Release
+// of the emptied Unit removes what it deployed and takes off the Released delete gate an earlier
+// Release put on it, after which the Unit can be deleted or archived.
+func EmptyUnitData(ctx context.Context, c *Client, spaceID, unitID goclientnew.UUID, description string) (*goclientnew.Unit, error) {
+	return uploadUnitData(ctx, c, spaceID, unitID, "", description, false)
+}
+
 // RevisionData returns a Unit's configuration data as of one Revision. Its endpoint serves the
 // configuration itself, as UnitData's does.
 func RevisionData(ctx context.Context, c *Client, spaceID, unitID, revisionID goclientnew.UUID) (string, error) {

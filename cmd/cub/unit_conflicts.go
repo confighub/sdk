@@ -332,9 +332,7 @@ func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
 	}
 	if !dryRun && wait && resp.Unit != nil && (resp.Applied > 0 || resp.Dismissed > 0 || resp.Recorded > 0 || resp.Removed > 0) {
 		printAwaitingTriggers()
-		if err := awaitTriggersRemoval(resp.Unit); err != nil {
-			return err
-		}
+		awaitTriggersRemoval(resp.Unit)
 	}
 	if resp.Conflicts != nil && len(*resp.Conflicts) > 0 {
 		label := "Still outstanding:"

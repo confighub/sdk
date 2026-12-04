@@ -173,7 +173,7 @@ func clusterRequireFreshConfigHub(name, spaceSlug, appsSlug, k8sbotSlug string, 
 		if exists, err := clusterSpaceExists(k8sbotSlug); err != nil {
 			return err
 		} else if exists {
-			return fmt.Errorf("ConfigHub space %q already exists (leftover k8sbot install; delete it with 'cub space delete --recursive %s' or pass --no-k8sbot)", k8sbotSlug, k8sbotSlug)
+			return fmt.Errorf("ConfigHub space %q already exists (leftover k8sbot install; delete it with 'cub space delete --recursive-force %s' or pass --no-k8sbot)", k8sbotSlug, k8sbotSlug)
 		}
 	}
 	if !serviceAccount {
@@ -765,19 +765,17 @@ func clusterDependentSpaceSlugs(clusterSpaceID uuid.UUID) ([]string, error) {
 	return slugs, nil
 }
 
-// clusterDeleteSpace deletes a space by slug. If recursive is true, the server
-// cascades deletion to units, targets, and the other entities in the space (subject
-// to delete gates).
-func clusterDeleteSpace(slug string, recursive bool) error {
+// clusterDeleteSpace deletes a space by slug with everything in it, whatever their
+// delete gates (recursive_force). It tears down a cluster's config, with the cluster:
+// the Released gate that publishing puts on the units holds their delete until a
+// release has removed their resources, and those resources go with the cluster.
+func clusterDeleteSpace(slug string) error {
 	space, err := resolveSpace(slug, "SpaceID")
 	if err != nil {
 		return err
 	}
-	params := &goclientnew.DeleteSpaceParams{}
-	if recursive {
-		t := "true"
-		params.Recursive = &t
-	}
+	t := "true"
+	params := &goclientnew.DeleteSpaceParams{RecursiveForce: &t}
 	res, err := cubClientNew.DeleteSpaceWithResponse(ctx, space.Space.SpaceID, params)
 	if cubapi.IsAPIError(err, res) {
 		return cubapi.InterpretErrorGeneric(err, res)

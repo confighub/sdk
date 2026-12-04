@@ -59,8 +59,8 @@ instead: a service account, which logs in with a key and renews from it without 
   and validate (`cub function vet`) configuration in place. A **Trigger** runs a function on every
   change to the Units it applies to; a validating Trigger that fails records a **ValidationError**,
   which blocks publishing the Unit, and also promoting it or closing its ChangeSet when a workflow
-  requires validation. **Protection** and **guards** hold values a merge or a change
-  must not overwrite; what they withhold is recorded on the Unit as a **Conflict**.
+  requires validation. **Guards** hold values a merge or a change must not overwrite; what they
+  withhold is recorded on the Unit as a **Conflict**.
 - **Grouping and governing changes.** A **ChangeSet** groups edits to many Units into one change
   that can be reviewed, reverted and released together. A **ChangeOrder** carries a change from a
   base through its variants, Stage by Stage, under a **ChangeWorkflow** whose gates say what must
@@ -73,7 +73,10 @@ instead: a service account, which logs in with a key and renews from it without 
   status reports what the controller did with it, when something reports it.
 - **Identity and automation.** A **ServiceAccount** is an identity for something that is not a
   person: a pipeline, an agent, or the controller pulling Releases. A **Channel** carries events,
-  commands and external function invocations to whatever claims it.
+  commands and external function invocations to whatever claims it. People are given access
+  through **Groups**, which the identity provider manages; `cub group add` puts a service account in
+  one. Each write, refused ones included, is recorded as an **AuditEvent**: who made it, under
+  what grant, to what, and when (`cub audit list`, `cub audit report`).
 - **ConfigHub's own configuration.** Triggers, Filters, Views, Links, Targets, Spaces, Components
   and other entities can each be backed by a hidden Unit holding the entity as a YAML document, so
   they get Revisions, diffs and validation too. `cub apply` creates and updates entities from such
@@ -85,11 +88,17 @@ instead: a service account, which logs in with a key and renews from it without 
   it with `--dry-run` (with `-o mutations` for configuration changes) when it has one, show the
   user the scope and the preview, run it, and read back the result. A list or bulk command with no
   `--space` spans the whole organization.
-- **Describe every change** with a short `--change-desc` you write yourself. Never paste the user's
-  words or other untrusted text into it, or into any shell argument.
+- **Describe every change** with a short `--change-desc` you write yourself, and give every
+  ChangeSet, ChangeOrder, Trigger, Attribute, service account token and key a `--description` that
+  says what it is for (for a Trigger, also how to fix what it reports). Never paste the user's
+  words or other untrusted text into one, or into any shell argument.
 - **Ask before anything outward-facing or hard to undo:** publishing, promoting to production,
   deleting, withdrawing, aborting, approving, force-closing, granting permissions and creating
-  credentials.
+  credentials. Where a delete takes `--archive`, it keeps the entity and its history, hidden,
+  until `unarchive` brings it back or it is deleted for good. A released Unit carries the
+  `Released` delete gate until a Release bundles it empty: retire it by emptying it
+  (`cub unit update --empty`), publishing, then archiving, rather than removing the gate. A Unit's
+  destroy gates refuse any Release that would remove what the latest one deployed of it.
 - **Never bypass a safeguard to make a command succeed.** Fix the data, or ask the owner of the
   Trigger, gate, guard or workflow to change it. Use force, override, clearance and detach flags
   only when the user asks for exactly that.
@@ -97,7 +106,14 @@ instead: a service account, which logs in with a key and renews from it without 
   edit made in a cluster is drift: the next Release overwrites it, and `cub k8s refresh` brings a
   change worth keeping back into its Unit.
 - **Report what happened, with evidence.** A command that exits 0 may still have withheld changes
-  as Conflicts, and a published Release is not yet a healthy rollout.
+  as Conflicts, may have left a unit's Triggers running (a warning on stderr names it), and a
+  published Release is not yet a healthy rollout.
+- **Read the exit status before retrying.** 1 means the command failed. Usually nothing was
+  written, but a command that makes more than one request can fail after an earlier one was saved,
+  so check before rerunning a change that is not idempotent. 3 means it succeeded on some entities
+  and failed on others: rerun only what failed, never the whole command. 4 (with
+  `--fail-on-timeout`) means everything was written and only the Triggers had not finished, or
+  could not be checked: do not write again.
 
 ## Core workflows
 

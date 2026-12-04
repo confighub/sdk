@@ -131,7 +131,7 @@ func destroyGatesToString(destroyGates map[string]bool) string {
 
 // enableDestroyGateFlag adds the --destroy-gate flag to the given command
 func enableDestroyGateFlag(cmd *cobra.Command) {
-	cmd.Flags().StringSliceVar(&destroyGate, "destroy-gate", []string{}, "destroy gate for the unit (can be repeated or comma-separated)")
+	cmd.Flags().StringSliceVar(&destroyGate, "destroy-gate", []string{}, "destroy gate for the unit, which refuses a release that would remove what the latest release deployed of it, and the withdrawal of the latest release when that would (can be repeated or comma-separated)")
 }
 
 // ValidateDestroyGateRemoval validates that destroy gate removal is only attempted in patch mode

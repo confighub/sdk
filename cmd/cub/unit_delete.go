@@ -54,6 +54,18 @@ to remove it for good:
   cub unit list --include-hidden=Archived --where "Labels.ArchivedSlug = 'my-unit'"
   cub unit unarchive id<unit-uuid>
 `+"```"+`
+
+A Release puts the Released delete gate on each unit it bundles with configuration, which refuses
+the unit's delete and its archive. To retire a released unit, empty it and publish, which removes
+its resources from the release Target and takes the gate off, then archive it. Removing the gate by
+hand lets the unit be deleted while a release still deploys it, which the next release then
+removes without its destroy gates being consulted. Its revisions stay
+for the releases that bundled them, which cub variant diff compares with:
+`+"```"+`
+  cub unit update --space my-space my-unit --empty
+  cub release publish my-space
+  cub unit delete --space my-space --archive my-unit
+`+"```"+`
 `, ""),
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        unitDeleteCmdRun,

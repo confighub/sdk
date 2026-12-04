@@ -272,7 +272,7 @@ func clusterLastLine(s string) string {
 func clusterUndoDeleteSpace(out io.Writer, slug string, clearReleaseTarget bool) clusterUndo {
 	return clusterUndo{
 		what: fmt.Sprintf("Space %q", slug),
-		fix:  []string{fmt.Sprintf("cub space delete --recursive %s", slug)},
+		fix:  []string{fmt.Sprintf("cub space delete --recursive-force %s", slug)},
 		run: func() error {
 			sp, err := resolveSpace(slug, "SpaceID")
 			if cubapi.IsNotFoundError(err) {
@@ -280,7 +280,7 @@ func clusterUndoDeleteSpace(out io.Writer, slug string, clearReleaseTarget bool)
 			} else if err != nil {
 				return err
 			}
-			fmt.Fprintf(out, "Rolling back: cub space delete --recursive %q\n", slug)
+			fmt.Fprintf(out, "Rolling back: cub space delete --recursive-force %q\n", slug)
 			if clearReleaseTarget {
 				// The Space's release target is the OCI target in the cluster
 				// Space. The reference does not block deleting this Space, but
@@ -289,7 +289,7 @@ func clusterUndoDeleteSpace(out io.Writer, slug string, clearReleaseTarget bool)
 				// A clear that fails shows up when that step does.
 				_ = clusterClearReleaseTarget(sp.Space.SpaceID)
 			}
-			return clusterDeleteSpace(slug, true)
+			return clusterDeleteSpace(slug)
 		},
 	}
 }

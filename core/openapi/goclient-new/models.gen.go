@@ -140,6 +140,7 @@ func (e ChangeOrderReleasePriorRevisions) Valid() bool {
 // Defines values for ChannelCondition.
 const (
 	Claimed   ChannelCondition = "Claimed"
+	Lapsed    ChannelCondition = "Lapsed"
 	Unclaimed ChannelCondition = "Unclaimed"
 )
 
@@ -147,6 +148,8 @@ const (
 func (e ChannelCondition) Valid() bool {
 	switch e {
 	case Claimed:
+		return true
+	case Lapsed:
 		return true
 	case Unclaimed:
 		return true
@@ -3594,7 +3597,7 @@ type Channel struct {
 	// Commands The commands the channel handles, by name, each with its signature. Set here, out of band; a connecting client verifies its handlers against them.
 	Commands map[string]CommandSignature `json:"Commands,omitempty" yaml:"Commands,omitempty"`
 
-	// Condition Claimed while a client holds the lease, Unclaimed otherwise.
+	// Condition Claimed while a client holds the lease and polls; Lapsed when the client that claimed it stopped polling for ClaimTTLSeconds without releasing it, as a client that died does; Unclaimed otherwise. Derived from the lease when the Channel is read.
 	Condition ChannelCondition `json:"Condition,omitempty" yaml:"Condition,omitempty"`
 
 	// CreatedAt The timestamp when the entity was created in "2023-01-01T12:00:00Z" format.
@@ -3667,7 +3670,7 @@ type Channel struct {
 	Version int64 `json:"Version,omitempty" yaml:"Version,omitempty"`
 }
 
-// ChannelCondition Claimed while a client holds the lease, Unclaimed otherwise.
+// ChannelCondition Claimed while a client holds the lease and polls; Lapsed when the client that claimed it stopped polling for ClaimTTLSeconds without releasing it, as a client that died does; Unclaimed otherwise. Derived from the lease when the Channel is read.
 type ChannelCondition string
 
 // ChannelCreateOrUpdateResponse defines model for ChannelCreateOrUpdateResponse.
@@ -6591,7 +6594,7 @@ type PromoteStageResult struct {
 	Gates  []PromoteGateResult `json:"Gates,omitempty" yaml:"Gates,omitempty"`
 	Name   string              `json:"Name,omitempty" yaml:"Name,omitempty"`
 
-	// PreviousStage The Stage whose Spaces the gates are evaluated over. Empty for the first Stage, whose gates are evaluated over the change order's Origins.
+	// PreviousStage The Stage whose Spaces the gates are evaluated over: the nearest Stage before it that selects a Space the change order is headed for. Empty when there is none, as for the first Stage, and the gates are evaluated over the change order's Origins.
 	PreviousStage string `json:"PreviousStage,omitempty" yaml:"PreviousStage,omitempty"`
 }
 
@@ -14048,7 +14051,7 @@ type ListAllChannelsParams struct {
 	//
 	// Field names are case-sensitive and PascalCase, as in the JSON encoding. Sort direction defaults to ASC when the 'DIRECTION:' prefix is omitted.
 	//
-	// Supported attributes for ordering Channel: BackingUnitID, ChannelID, Condition, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
+	// Supported attributes for ordering Channel: BackingUnitID, ChannelID, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
 	//
 	// Example: 'DESC:CreatedAt' or 'DisplayName,DESC:CreatedAt'.
 	//
@@ -21455,7 +21458,7 @@ type ListChannelsParams struct {
 	//
 	// Field names are case-sensitive and PascalCase, as in the JSON encoding. Sort direction defaults to ASC when the 'DIRECTION:' prefix is omitted.
 	//
-	// Supported attributes for ordering Channel: BackingUnitID, ChannelID, Condition, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
+	// Supported attributes for ordering Channel: BackingUnitID, ChannelID, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
 	//
 	// Example: 'DESC:CreatedAt' or 'DisplayName,DESC:CreatedAt'.
 	//
@@ -23928,7 +23931,7 @@ type PatchUnitApplicationMergePatchPlusJSONBody struct {
 	// DeleteGates An optional set of gates that, if any is present, will block deletion
 	DeleteGates *map[string]*bool `json:"DeleteGates,omitempty" yaml:"DeleteGates,omitempty"`
 
-	// DestroyGates An optional set of gates that, if any is present, will block destroy operations
+	// DestroyGates An optional set of gates that, if any is present, refuse what would remove the configuration the latest Release deployed of the Unit: a Release that bundles it empty or leaves it out, and withdrawing the latest Release when the one served in its place does not deploy it. Deleting and archiving the Unit are refused by its DeleteGates instead.
 	DestroyGates *map[string]*bool `json:"DestroyGates,omitempty" yaml:"DestroyGates,omitempty"`
 
 	// DisplayName Friendly name for the entity.
@@ -23987,6 +23990,9 @@ type PatchUnitParams struct {
 
 	// Restore Restore revision source. Supports: Named revisions ('HeadRevisionNum', 'LastReleasedRevisionNum'), direct revision number (e.g., '42'), or entity references ('Tag:uuid', 'ChangeSet:uuid', 'ChangeOrder:uuid', 'Revision:uuid'). Can be prefixed with 'Before:' to select the revision immediately before the specified one (e.g., 'Before:LastReleasedRevisionNum', 'Before:42'). When using Tag or ChangeSet references, the latest revision associated with that entity is selected. 'ChangeOrder:uuid' selects the revision the change order ended at on this Unit and 'Before:ChangeOrder:uuid' the one before it began, which is what undoes a promotion however many revisions it made.
 	Restore *string `form:"restore,omitempty" json:"restore,omitempty" yaml:"restore,omitempty"`
+
+	// Empty Replace the Unit's configuration with nothing, recording the change as any edit is recorded. A Release that bundles the emptied Unit removes what earlier Releases deployed of it, which a DestroyGate on the Unit refuses, and takes off the Released DeleteGate, so that the Unit can then be deleted or archived. Cannot be combined with restore, revision_id, upgrade, resolve, merge_source, or merge_external_source.
+	Empty *bool `form:"empty,omitempty" json:"empty,omitempty" yaml:"empty,omitempty"`
 
 	// Resolve Resolve Links from this (downstream) Unit to another (upstream) Unit, propagating what each Link's UpdateType says to propagate. Expects Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link from this Unit that can resolve; a where expression selects among those, evaluated against the Links themselves (e.g. UpdateType = 'MergeUnits'), which is how to name one Link in a bulk operation, where a UUID cannot be. A Link with UpdateType None resolves nothing and is never selected. An AutoUpdate Link may be resolved by hand: it does what the queue would have done, and nothing when the Link is already level with its source.
 	Resolve *string `form:"resolve,omitempty" json:"resolve,omitempty" yaml:"resolve,omitempty"`
@@ -24122,6 +24128,9 @@ type UpdateUnitParams struct {
 
 	// Restore Restore revision source. Supports: Named revisions ('HeadRevisionNum', 'LastReleasedRevisionNum'), direct revision number (e.g., '42'), or entity references ('Tag:uuid', 'ChangeSet:uuid', 'ChangeOrder:uuid', 'Revision:uuid'). Can be prefixed with 'Before:' to select the revision immediately before the specified one (e.g., 'Before:LastReleasedRevisionNum', 'Before:42'). When using Tag or ChangeSet references, the latest revision associated with that entity is selected. 'ChangeOrder:uuid' selects the revision the change order ended at on this Unit and 'Before:ChangeOrder:uuid' the one before it began, which is what undoes a promotion however many revisions it made.
 	Restore *string `form:"restore,omitempty" json:"restore,omitempty" yaml:"restore,omitempty"`
+
+	// Empty Replace the Unit's configuration with nothing, recording the change as any edit is recorded. A Release that bundles the emptied Unit removes what earlier Releases deployed of it, which a DestroyGate on the Unit refuses, and takes off the Released DeleteGate, so that the Unit can then be deleted or archived. Cannot be combined with restore, revision_id, upgrade, resolve, merge_source, or merge_external_source.
+	Empty *bool `form:"empty,omitempty" json:"empty,omitempty" yaml:"empty,omitempty"`
 
 	// Resolve Resolve Links from this (downstream) Unit to another (upstream) Unit, propagating what each Link's UpdateType says to propagate. Expects Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link from this Unit that can resolve; a where expression selects among those, evaluated against the Links themselves (e.g. UpdateType = 'MergeUnits'), which is how to name one Link in a bulk operation, where a UUID cannot be. A Link with UpdateType None resolves nothing and is never selected. An AutoUpdate Link may be resolved by hand: it does what the queue would have done, and nothing when the Link is already level with its source.
 	Resolve *string `form:"resolve,omitempty" json:"resolve,omitempty" yaml:"resolve,omitempty"`
@@ -28049,7 +28058,7 @@ type BulkPatchUnitsApplicationMergePatchPlusJSONBody struct {
 	// DeleteGates An optional set of gates that, if any is present, will block deletion
 	DeleteGates *map[string]*bool `json:"DeleteGates,omitempty" yaml:"DeleteGates,omitempty"`
 
-	// DestroyGates An optional set of gates that, if any is present, will block destroy operations
+	// DestroyGates An optional set of gates that, if any is present, refuse what would remove the configuration the latest Release deployed of the Unit: a Release that bundles it empty or leaves it out, and withdrawing the latest Release when the one served in its place does not deploy it. Deleting and archiving the Unit are refused by its DeleteGates instead.
 	DestroyGates *map[string]*bool `json:"DestroyGates,omitempty" yaml:"DestroyGates,omitempty"`
 
 	// DisplayName Friendly name for the entity.
@@ -28207,6 +28216,9 @@ type BulkPatchUnitsParams struct {
 	// Restore Restore revision source. Supports: Named revisions ('HeadRevisionNum', 'LastReleasedRevisionNum'), direct revision number (e.g., '42'), or entity references ('Tag:uuid', 'ChangeSet:uuid', 'ChangeOrder:uuid', 'Revision:uuid'). Can be prefixed with 'Before:' to select the revision immediately before the specified one (e.g., 'Before:LastReleasedRevisionNum', 'Before:42'). When using Tag or ChangeSet references, the latest revision associated with that entity is selected. 'ChangeOrder:uuid' selects the revision the change order ended at on this Unit and 'Before:ChangeOrder:uuid' the one before it began, which is what undoes a promotion however many revisions it made.
 	Restore *string `form:"restore,omitempty" json:"restore,omitempty" yaml:"restore,omitempty"`
 
+	// Empty Replace the Unit's configuration with nothing, recording the change as any edit is recorded. A Release that bundles the emptied Unit removes what earlier Releases deployed of it, which a DestroyGate on the Unit refuses, and takes off the Released DeleteGate, so that the Unit can then be deleted or archived. Cannot be combined with restore, revision_id, upgrade, resolve, merge_source, or merge_external_source.
+	Empty *bool `form:"empty,omitempty" json:"empty,omitempty" yaml:"empty,omitempty"`
+
 	// Resolve Resolve Links from this (downstream) Unit to another (upstream) Unit, propagating what each Link's UpdateType says to propagate. Expects Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link from this Unit that can resolve; a where expression selects among those, evaluated against the Links themselves (e.g. UpdateType = 'MergeUnits'), which is how to name one Link in a bulk operation, where a UUID cannot be. A Link with UpdateType None resolves nothing and is never selected. An AutoUpdate Link may be resolved by hand: it does what the queue would have done, and nothing when the Link is already level with its source.
 	Resolve *string `form:"resolve,omitempty" json:"resolve,omitempty" yaml:"resolve,omitempty"`
 
@@ -28315,7 +28327,7 @@ type BulkCreateUnitsApplicationMergePatchPlusJSONBody struct {
 	// DeleteGates An optional set of gates that, if any is present, will block deletion
 	DeleteGates *map[string]*bool `json:"DeleteGates,omitempty" yaml:"DeleteGates,omitempty"`
 
-	// DestroyGates An optional set of gates that, if any is present, will block destroy operations
+	// DestroyGates An optional set of gates that, if any is present, refuse what would remove the configuration the latest Release deployed of the Unit: a Release that bundles it empty or leaves it out, and withdrawing the latest Release when the one served in its place does not deploy it. Deleting and archiving the Unit are refused by its DeleteGates instead.
 	DestroyGates *map[string]*bool `json:"DestroyGates,omitempty" yaml:"DestroyGates,omitempty"`
 
 	// DisplayName Friendly name for the entity.

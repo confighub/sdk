@@ -10893,7 +10893,7 @@ paths:
 
           Field names are case-sensitive and PascalCase, as in the JSON encoding. Sort direction defaults to ASC when the 'DIRECTION:' prefix is omitted.
 
-          Supported attributes for ordering Channel: BackingUnitID, ChannelID, Condition, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
+          Supported attributes for ordering Channel: BackingUnitID, ChannelID, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
 
           Example: 'DESC:CreatedAt' or 'DisplayName,DESC:CreatedAt'.
 
@@ -10904,7 +10904,7 @@ paths:
         name: order_by
         required: false
         schema:
-          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(BackingUnitID|ChannelID|Condition|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:BackingUnitID|ChannelID|Condition|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*)*$
+          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(BackingUnitID|ChannelID|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:BackingUnitID|ChannelID|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*)*$
           type: string
       - description: |-
           The token from the ConfigHub-Continue header of the previous page, to return the Channel entities after it.
@@ -32645,7 +32645,7 @@ paths:
 
           Field names are case-sensitive and PascalCase, as in the JSON encoding. Sort direction defaults to ASC when the 'DIRECTION:' prefix is omitted.
 
-          Supported attributes for ordering Channel: BackingUnitID, ChannelID, Condition, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
+          Supported attributes for ordering Channel: BackingUnitID, ChannelID, CreatedAt, DisplayName, EventPosition, HiddenReason, IPAddress, LastMessage, LastSeenAt, OrganizationID, Slug, SpaceID, UpdatedAt, UpstreamChannelID.
 
           Example: 'DESC:CreatedAt' or 'DisplayName,DESC:CreatedAt'.
 
@@ -32656,7 +32656,7 @@ paths:
         name: order_by
         required: false
         schema:
-          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(BackingUnitID|ChannelID|Condition|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:BackingUnitID|ChannelID|Condition|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*)*$
+          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(BackingUnitID|ChannelID|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:BackingUnitID|ChannelID|CreatedAt|DisplayName|EventPosition|HiddenReason|IPAddress|LastMessage|LastSeenAt|OrganizationID|Slug|SpaceID|UpdatedAt|UpstreamChannelID)\s*)*$
           type: string
       - description: |-
           The token from the ConfigHub-Continue header of the previous page, to return the Channel entities after it.
@@ -44755,6 +44755,17 @@ paths:
         required: false
         schema:
           type: string
+      - description: Replace the Unit's configuration with nothing, recording the
+          change as any edit is recorded. A Release that bundles the emptied Unit
+          removes what earlier Releases deployed of it, which a DestroyGate on the
+          Unit refuses, and takes off the Released DeleteGate, so that the Unit can
+          then be deleted or archived. Cannot be combined with restore, revision_id,
+          upgrade, resolve, merge_source, or merge_external_source.
+        in: query
+        name: empty
+        required: false
+        schema:
+          type: boolean
       - description: 'Resolve Links from this (downstream) Unit to another (upstream)
           Unit, propagating what each Link''s UpdateType says to propagate. Expects
           Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link
@@ -45058,8 +45069,12 @@ paths:
                   additionalProperties:
                     nullable: true
                     type: boolean
-                  description: An optional set of gates that, if any is present, will
-                    block destroy operations
+                  description: 'An optional set of gates that, if any is present,
+                    refuse what would remove the configuration the latest Release
+                    deployed of the Unit: a Release that bundles it empty or leaves
+                    it out, and withdrawing the latest Release when the one served
+                    in its place does not deploy it. Deleting and archiving the Unit
+                    are refused by its DeleteGates instead.'
                   nullable: true
                   type: object
                 DisplayName:
@@ -45320,6 +45335,17 @@ paths:
         required: false
         schema:
           type: string
+      - description: Replace the Unit's configuration with nothing, recording the
+          change as any edit is recorded. A Release that bundles the emptied Unit
+          removes what earlier Releases deployed of it, which a DestroyGate on the
+          Unit refuses, and takes off the Released DeleteGate, so that the Unit can
+          then be deleted or archived. Cannot be combined with restore, revision_id,
+          upgrade, resolve, merge_source, or merge_external_source.
+        in: query
+        name: empty
+        required: false
+        schema:
+          type: boolean
       - description: 'Resolve Links from this (downstream) Unit to another (upstream)
           Unit, propagating what each Link''s UpdateType says to propagate. Expects
           Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link
@@ -56490,6 +56516,17 @@ paths:
         required: false
         schema:
           type: string
+      - description: Replace the Unit's configuration with nothing, recording the
+          change as any edit is recorded. A Release that bundles the emptied Unit
+          removes what earlier Releases deployed of it, which a DestroyGate on the
+          Unit refuses, and takes off the Released DeleteGate, so that the Unit can
+          then be deleted or archived. Cannot be combined with restore, revision_id,
+          upgrade, resolve, merge_source, or merge_external_source.
+        in: query
+        name: empty
+        required: false
+        schema:
+          type: boolean
       - description: 'Resolve Links from this (downstream) Unit to another (upstream)
           Unit, propagating what each Link''s UpdateType says to propagate. Expects
           Link:*, Link:<uuid>, or Link:<where expression>. Link:* selects every Link
@@ -56783,8 +56820,12 @@ paths:
                   additionalProperties:
                     nullable: true
                     type: boolean
-                  description: An optional set of gates that, if any is present, will
-                    block destroy operations
+                  description: 'An optional set of gates that, if any is present,
+                    refuse what would remove the configuration the latest Release
+                    deployed of the Unit: a Release that bundles it empty or leaves
+                    it out, and withdrawing the latest Release when the one served
+                    in its place does not deploy it. Deleting and archiving the Unit
+                    are refused by its DeleteGates instead.'
                   nullable: true
                   type: object
                 DisplayName:
@@ -57286,8 +57327,12 @@ paths:
                   additionalProperties:
                     nullable: true
                     type: boolean
-                  description: An optional set of gates that, if any is present, will
-                    block destroy operations
+                  description: 'An optional set of gates that, if any is present,
+                    refuse what would remove the configuration the latest Release
+                    deployed of the Unit: a Release that bundles it empty or leaves
+                    it out, and withdrawing the latest Release when the one served
+                    in its place does not deploy it. Deleting and archiving the Unit
+                    are refused by its DeleteGates instead.'
                   nullable: true
                   type: object
                 DisplayName:
@@ -58803,7 +58848,10 @@ paths:
         and to must each pick out a Revision in every Unit: HeadRevisionNum, LastReleasedRevisionNum,
         Tag:<id>, ChangeSet:<id>, ChangeOrder:<id> or Release:<id>, optionally prefixed
         with Before:. A Unit with no Revision a side names is absent on that side,
-        and its diff runs against nothing. Scope it to one Space with a where clause.'
+        and its diff runs against nothing. Scope it to one Space with a where clause.
+        An archived Unit, which include_hidden=Archived adds, has no head: HeadRevisionNum
+        names nothing in it, so the diff from a Tag or Release that marks it shows
+        its resources removed.'
       operationId: SearchUnitDiff
       parameters:
       - description: |-
@@ -65322,9 +65370,13 @@ components:
             dataType: JSON
           x-go-type-skip-optional-pointer: true
         Condition:
-          description: Claimed while a client holds the lease, Unclaimed otherwise.
+          description: Claimed while a client holds the lease and polls; Lapsed when
+            the client that claimed it stopped polling for ClaimTTLSeconds without
+            releasing it, as a client that died does; Unclaimed otherwise. Derived
+            from the lease when the Channel is read.
           enum:
           - Claimed
+          - Lapsed
           - Unclaimed
           readOnly: true
           type: string
@@ -70831,9 +70883,10 @@ components:
           type: string
           x-go-type-skip-optional-pointer: true
         PreviousStage:
-          description: The Stage whose Spaces the gates are evaluated over. Empty
-            for the first Stage, whose gates are evaluated over the change order's
-            Origins.
+          description: 'The Stage whose Spaces the gates are evaluated over: the nearest
+            Stage before it that selects a Space the change order is headed for. Empty
+            when there is none, as for the first Stage, and the gates are evaluated
+            over the change order''s Origins.'
           type: string
           x-go-type-skip-optional-pointer: true
       type: object

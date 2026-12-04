@@ -265,9 +265,7 @@ func editThroughBackingUnit(entityName, command, entitySlug string, unitID gocli
 	if err != nil {
 		return err
 	}
-	if err := awaitTriggersRemoval(written.Unit); err != nil {
-		return err
-	}
+	awaitTriggersRemoval(written.Unit)
 	if err := apply(); err != nil {
 		return errors.Wrapf(err, "the edit is saved in the backing Unit %s, but the %s did not take it; "+
 			"fix it with `cub unit data-edit`, then apply it with `cub %s update --patch --from-backing-units`",

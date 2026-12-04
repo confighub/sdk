@@ -823,9 +823,7 @@ func runFunctionInvocations(cmd *cobra.Command, args []string, mode FunctionKind
 	if !renderFunctionResponse(resp, hasMultipleFunctions(newBody)) {
 		outputFunctionInvocationResponse(resp)
 	}
-	if err := awaitInvocationTriggers(resp); err != nil {
-		return err
-	}
+	awaitInvocationTriggers(resp)
 
 	// Display mutations if requested
 	if shouldDisplayMutations() {

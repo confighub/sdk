@@ -41,7 +41,9 @@ Space, and any deployment variant Spaces), then the cluster Space itself, then
 the service account. The cluster Space is deleted after the others because ON
 DELETE RESTRICT blocks deleting its target while those Spaces still reference
 it. This is destructive and includes your deployment variant Spaces — it
-deletes their config, not just the live cluster.
+deletes their config, not just the live cluster — and it goes past their delete
+gates, as --recursive-force does, including the Released gate a release puts on
+each Unit it deploys.
 
 The cluster's record (written beside its kubeconfig by up) says which ConfigHub
 server and organization it is wired to, and down acts there, whichever cub
@@ -204,10 +206,10 @@ func clusterFinishConfig(out io.Writer, name string, match *clusterSpace, delete
 			"after every other space, since their release targets point cross-space at\n"+
 			"its OCI target (deleting the cluster space first is blocked by those\n"+
 			"references):\n"+
-			"  cub space delete %s --recursive\n"+
-			"  cub space delete %s --recursive   # if the bot was installed\n"+
+			"  cub space delete %s --recursive-force\n"+
+			"  cub space delete %s --recursive-force   # if the bot was installed\n"+
 			"  # ...plus any deployment variant spaces bound to %s/%s...\n"+
-			"  cub space delete %s --recursive\n"+
+			"  cub space delete %s --recursive-force\n"+
 			"  cub serviceaccount delete %s\n",
 			match.SpaceSlug, appsSlug, appsKind, botSlug, serviceAccountSlug, verb, name,
 			appsSlug, botSlug, match.SpaceSlug, clusterTargetSlug, match.SpaceSlug, serviceAccountSlug)
@@ -254,12 +256,12 @@ func clusterDeleteClusterConfig(out io.Writer, c *clusterSpace) error {
 	fmt.Fprintf(out, "\nDeleting the ConfigHub config for %q...\n", c.SpaceSlug)
 	for _, slug := range deps {
 		fmt.Fprintf(out, "  deleting space %q...\n", slug)
-		if err := clusterDeleteSpace(slug, true); err != nil {
+		if err := clusterDeleteSpace(slug); err != nil {
 			return fmt.Errorf("delete space %q: %w", slug, err)
 		}
 	}
 	fmt.Fprintf(out, "  deleting cluster space %q (target + channel)...\n", c.SpaceSlug)
-	if err := clusterDeleteSpace(c.SpaceSlug, true); err != nil {
+	if err := clusterDeleteSpace(c.SpaceSlug); err != nil {
 		return fmt.Errorf("delete cluster space %q: %w", c.SpaceSlug, err)
 	}
 	// The service account is org-scoped, so no Space takes it along. Its keys

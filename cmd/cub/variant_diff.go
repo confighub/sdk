@@ -49,6 +49,13 @@ side rather than falling back to its head, so it shows as a whole addition or re
 is labeled "absent". That is where this differs from `+"`cub release publish --revision`"+`, which selects the same
 Revision but has to bundle something for every Unit, and so falls back.
 
+A Unit archived since a Tag or Release is compared as well: it has no head, since the space
+no longer holds it and its next Release leaves it out, so the diff from a Tag or Release that
+marks it shows its configuration removed. A deleted Unit has no Revisions left to compare,
+which is why a Unit whose configuration has been released carries the Released delete gate,
+refusing its delete and its archive, until a Release bundles it with no configuration.
+A Unit with no configuration on either side is unchanged, whether or not it is present.
+
 A revision number, a delta from head, a Revision ID and LastReleasedRevisionNum each pick
 out a Revision of one Unit, and mean something different -- or nothing -- in the next one,
 so they are refused here; `+"`cub unit diff`"+` is what takes them. Slugs resolve in
@@ -266,13 +273,28 @@ func variantDiffRevisionWhere(spaceID uuid.UUID, revisionSpec string) string {
 	return fmt.Sprintf("SpaceID = '%s' AND Tags ? '%s'", spaceID, strings.TrimPrefix(revisionSpec, "Tag:"))
 }
 
+// variantDiffIncludesArchived says whether the diff compares archived Units as well as the ones
+// the space holds: whenever a side names a Tag, ChangeSet, ChangeOrder or Release, since a Unit
+// archived since then has Revisions there. With both sides at the head there is nothing to show
+// of one, an archived Unit having no head.
+func variantDiffIncludesArchived(from, to variantDiffSide) bool {
+	return from.revision != variantDiffHead || to.revision != variantDiffHead
+}
+
 // fetchVariantDiffRevisions reads one side of the diff: the configuration of the selected
 // Revision of every Unit in the space, keyed by Unit. One request covers the whole space
 // however many Units it holds, which is what the bulk data endpoint exists for -- reading
 // each side of each Unit separately would be two requests per Unit.
+//
+// A side other than the head reads the Revisions of archived Units too. The head never does:
+// an archived Unit's head Revision is not part of the space, so the Unit is absent there.
 func fetchVariantDiffRevisions(spaceID uuid.UUID, revisionSpec string) (map[uuid.UUID]*goclientnew.RevisionData, error) {
 	whereClause := variantDiffRevisionWhere(spaceID, revisionSpec)
 	params := &goclientnew.SearchRevisionDataParams{Where: &whereClause}
+	if revisionSpec != variantDiffHead {
+		archived := archivedReason
+		params.IncludeHidden = &archived
+	}
 	res, err := cubClientNew.SearchRevisionDataWithResponse(ctx, params)
 	if cubapi.IsAPIError(err, res) {
 		return nil, cubapi.InterpretErrorGeneric(err, res)
@@ -290,12 +312,20 @@ func fetchVariantDiffRevisions(spaceID uuid.UUID, revisionSpec string) (map[uuid
 // sides. It is the -o mutations counterpart of variantTextDiff, and reports the same three
 // outcomes -- changed, unchanged, at neither, over the same Revisions. One request diffs every
 // Unit, on the server, which matches array elements by merge key as a merge does.
-func variantMutationsDiff(space *goclientnew.Space, units []*goclientnew.Unit, selectionWhere string, from, to variantDiffSide) error {
+func variantMutationsDiff(space *goclientnew.Space, units []variantDiffUnit, selectionWhere string, from, to variantDiffSide) error {
 	whereClause := fmt.Sprintf("SpaceID = '%s'", space.SpaceID)
 	if selectionWhere != "" {
 		whereClause = selectionWhere + " AND " + whereClause
 	}
-	results, err := cubapi.SearchUnitDiffs(ctx, cubClient, whereClause, from.revision, to.revision, variantDiffArgs.context)
+	// The server finds no head in an archived Unit, as fetchVariantDiffRevisions leaves it out
+	// of the head side.
+	results, err := cubapi.SearchUnitDiffs(ctx, cubClient, whereClause, from.revision, to.revision, variantDiffArgs.context,
+		func(params *goclientnew.SearchUnitDiffParams) {
+			if variantDiffIncludesArchived(from, to) {
+				archived := archivedReason
+				params.IncludeHidden = &archived
+			}
+		})
 	if err != nil {
 		return err
 	}
@@ -304,16 +334,23 @@ func variantMutationsDiff(space *goclientnew.Space, units []*goclientnew.Unit, s
 		diffs[results[i].UnitID] = &results[i]
 	}
 
-	changed, unchanged, absent := 0, 0, 0
+	changed, unchanged, absent, compared := 0, 0, 0, 0
 	for _, unit := range units {
 		unitDiff := diffs[unit.UnitID]
-		if unitDiff == nil || (unitDiff.FromRevisionNum == 0 && unitDiff.ToRevisionNum == 0) {
-			absent++
-			continue
-		}
-		if unitDiff.Error != nil {
+		// A Unit the server could not diff comes back with no Revision on either side, so its
+		// error is reported before the Unit could be counted as at neither.
+		if unitDiff != nil && unitDiff.Error != nil {
 			return errors.Newf("failed to diff unit %s: %s", unit.Slug, unitDiff.Error.Message)
 		}
+		if unitDiff == nil || (unitDiff.FromRevisionNum == 0 && unitDiff.ToRevisionNum == 0) {
+			// An archived Unit at neither point is not one the space held then or holds now.
+			if !unit.archived {
+				absent++
+				compared++
+			}
+			continue
+		}
+		compared++
 		if unitDiff.Diff == nil || len(unitDiff.Diff.Resources) == 0 {
 			unchanged++
 			continue
@@ -327,7 +364,7 @@ func variantMutationsDiff(space *goclientnew.Space, units []*goclientnew.Unit, s
 
 	if !quiet {
 		tprint("%d of %d unit(s) changed between %s and %s in %s (%d unchanged, %d at neither)",
-			changed, len(units), from.name, to.name, space.Slug, unchanged, absent)
+			changed, compared, from.name, to.name, space.Slug, unchanged, absent)
 	}
 	return nil
 }
@@ -361,15 +398,55 @@ func variantDiffData(revisionData *goclientnew.RevisionData) string {
 }
 
 // variantDiffUnchanged reports whether a Unit's two sides hold the same configuration. The
-// hashes answer without comparing the bodies, and are equal only if both sides exist.
+// hashes answer without comparing the bodies. A side with no configuration is the same as an
+// absent one: either way a Release bundles no resources of the Unit, which is how a Unit emptied
+// to be archived compares with its archive.
 func variantDiffUnchanged(from, to *goclientnew.RevisionData) bool {
+	if strings.TrimSpace(variantDiffData(from)) == "" && strings.TrimSpace(variantDiffData(to)) == "" {
+		return true
+	}
 	if from == nil || to == nil {
-		return from == nil && to == nil
+		return false
 	}
 	if from.DataHash != "" && to.DataHash != "" {
 		return from.DataHash == to.DataHash
 	}
 	return from.Data == to.Data
+}
+
+// variantDiffUnit is a Unit the diff compares: its ID, the slug to name it by, and whether it is
+// archived.
+type variantDiffUnit struct {
+	UnitID   uuid.UUID
+	Slug     string
+	archived bool
+}
+
+// listVariantDiffUnits lists the Units the selection names, with the archived ones when
+// includeArchived is set. An archived Unit is named by the slug it had, which it gave up to be
+// archived.
+func listVariantDiffUnits(spaceID uuid.UUID, selectionWhere string, includeArchived bool) ([]variantDiffUnit, error) {
+	opts := cubapi.ListOpts{Select: "UnitID,Slug,Labels,HiddenReason"}
+	if includeArchived {
+		opts.IncludeHidden = archivedReason
+	}
+	extendedUnits, err := cubapi.ListUnits(ctx, cubClient, cubapi.NewWhere(selectionWhere).SpaceID(spaceID), opts)
+	if err != nil {
+		return nil, err
+	}
+	units := make([]variantDiffUnit, 0, len(extendedUnits))
+	for _, extendedUnit := range extendedUnits {
+		unit := extendedUnit.Unit
+		if unit == nil {
+			continue
+		}
+		diffUnit := variantDiffUnit{UnitID: unit.UnitID, Slug: unit.Slug, archived: unit.HiddenReason == archivedReason}
+		if archivedSlug := unit.Labels[archivedSlugLabel]; diffUnit.archived && archivedSlug != "" {
+			diffUnit.Slug = archivedSlug
+		}
+		units = append(units, diffUnit)
+	}
+	return units, nil
 }
 
 // variantDiff selects the Units to compare and hands them to whichever diff -o asked for.
@@ -378,14 +455,14 @@ func variantDiffUnchanged(from, to *goclientnew.RevisionData) bool {
 // (--where names Unit attributes) and because a Revision carries no Unit slug. Sorting by slug
 // is what makes the order of the report the same from one run to the next.
 func variantDiff(space *goclientnew.Space, selectionWhere string, from, to variantDiffSide) error {
-	units, err := apiListUnits(space.SpaceID.String(), selectionWhere, "UnitID,Slug")
+	units, err := listVariantDiffUnits(space.SpaceID, selectionWhere, variantDiffIncludesArchived(from, to))
 	if err != nil {
 		return err
 	}
 	if len(units) == 0 {
 		return errors.Newf("no units selected in space %s", space.Slug)
 	}
-	slices.SortFunc(units, func(a, b *goclientnew.Unit) int {
+	slices.SortFunc(units, func(a, b variantDiffUnit) int {
 		return strings.Compare(a.Slug, b.Slug)
 	})
 
@@ -401,7 +478,7 @@ func variantDiff(space *goclientnew.Space, selectionWhere string, from, to varia
 // The two sides are read whole, one request each, and then paired up per Unit. Units whose
 // configuration is the same on both sides print nothing: a variant is a whole space, so a diff
 // that reprinted every unchanged Unit would bury the ones that moved.
-func variantTextDiff(space *goclientnew.Space, units []*goclientnew.Unit, from, to variantDiffSide) error {
+func variantTextDiff(space *goclientnew.Space, units []variantDiffUnit, from, to variantDiffSide) error {
 	fromRevisions, err := fetchVariantDiffRevisions(space.SpaceID, from.revision)
 	if err != nil {
 		return errors.Wrapf(err, "failed to read %s", from.name)
@@ -411,15 +488,20 @@ func variantTextDiff(space *goclientnew.Space, units []*goclientnew.Unit, from, 
 		return errors.Wrapf(err, "failed to read %s", to.name)
 	}
 
-	changed, unchanged, absent := 0, 0, 0
+	changed, unchanged, absent, compared := 0, 0, 0, 0
 	for _, unit := range units {
 		fromData, toData := fromRevisions[unit.UnitID], toRevisions[unit.UnitID]
 		if fromData == nil && toData == nil {
 			// The Unit is at neither point in the space's history, so it is no part of this
-			// comparison -- it is not an addition or a removal between the two.
-			absent++
+			// comparison -- it is not an addition or a removal between the two. An archived
+			// one is not counted: the space neither held it then nor holds it now.
+			if !unit.archived {
+				absent++
+				compared++
+			}
 			continue
 		}
+		compared++
 		if variantDiffUnchanged(fromData, toData) {
 			unchanged++
 			continue
@@ -443,7 +525,7 @@ func variantTextDiff(space *goclientnew.Space, units []*goclientnew.Unit, from, 
 
 	if !quiet {
 		tprint("%d of %d unit(s) changed between %s and %s in %s (%d unchanged, %d at neither)",
-			changed, len(units), from.name, to.name, space.Slug, unchanged, absent)
+			changed, compared, from.name, to.name, space.Slug, unchanged, absent)
 	}
 	return nil
 }

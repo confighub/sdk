@@ -27,6 +27,7 @@ var variantDemoteArgs struct {
 
 // What the server reports it did, or would do, to a Space and a Unit.
 const (
+	demoteSpaceActionDemote  = "Demote"
 	demoteSpaceActionSkipped = "Skipped"
 	demoteSpaceActionFailed  = "Failed"
 
@@ -120,6 +121,7 @@ func init() {
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changeorderSlug, "change-order", "", "change order to undo (required): a bare slug resolves in the space being demoted, which is where it resides only when that space is where the change was made; a variant's is <space>/<slug> or a UUID")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changeDescription, "change-desc", "", "change description recorded on the restored revisions")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changesetSlug, "changeset", "", "changeset to record the restored revisions in")
+	enableTriggersTimeoutFlags(variantDemoteCmd)
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.whereSpace, "where-space", "", "where expression narrowing the spaces the change order reached, instead of naming one")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.filterSpace, "filter-space", "", "filter over spaces narrowing the spaces the change order reached")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.targetStage, "target-stage", "", "stage of the change order's ChangeWorkflow whose spaces to demote")
@@ -199,9 +201,7 @@ func variantDemoteCmdRun(cmd *cobra.Command, args []string) error {
 	// Demote waits for the triggers of what it wrote, since publishing the restored revisions is
 	// what comes next. A dry run changed nothing, so there is nothing to wait for.
 	if !variantDemoteArgs.dryRun {
-		if err := awaitDemotedUnits(result); err != nil {
-			return err
-		}
+		awaitDemotedUnits(result)
 	}
 	return demoteResultError(result, len(args) > 0)
 }
@@ -295,29 +295,26 @@ func displayDemoteSpaceMutations(space *goclientnew.DemoteSpaceResult) {
 }
 
 // awaitDemotedUnits waits for the triggers of every unit the demotion restored.
-func awaitDemotedUnits(result *goclientnew.DemoteResult) error {
+func awaitDemotedUnits(result *goclientnew.DemoteResult) {
+	var units []unitToAwait
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		for _, unit := range space.Units {
-			if unit.Error != nil || unit.Action != demoteUnitActionRestore {
-				continue
-			}
-			unitDetails, err := resolveUnit(unit.UnitID.String(), space.SpaceID.String(), "*")
-			if err != nil {
-				return err
-			}
-			if err := awaitTriggersRemoval(unitDetails.Unit); err != nil {
-				return err
+			if unit.Error == nil && unit.Action == demoteUnitActionRestore {
+				units = append(units, unitToAwait{unitID: unit.UnitID, spaceID: space.SpaceID})
 			}
 		}
 	}
-	return nil
+	awaitUnitsTriggers(units)
 }
 
 // demoteResultError fails the command when anything the demotion tried did not land, naming what
 // failed.
 func demoteResultError(result *goclientnew.DemoteResult, namedSpace bool) error {
 	var errs []error
+	// Whether the demotion wrote any Unit, which makes a failure elsewhere a partial one. A Space
+	// that failed before it was demoted lists the Units it planned to write.
+	wrote := false
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		if space.Error != nil {
@@ -325,15 +322,18 @@ func demoteResultError(result *goclientnew.DemoteResult, namedSpace bool) error 
 		}
 		for _, unit := range space.Units {
 			if unit.Error != nil {
-				errs = append(errs, errors.Newf("failed to restore unit %s of %s: %s", unit.Slug, space.SpaceSlug, unit.Error.Message))
+				errs = append(errs, errors.Newf("failed to restore unit %s/%s: %s", space.SpaceSlug, unit.Slug, unit.Error.Message))
+			} else if space.Action == demoteSpaceActionDemote && unit.Action != demoteUnitActionUnchanged {
+				wrote = true
 			}
 		}
 	}
 	if len(errs) == 0 {
 		return nil
 	}
+	someWritten := wrote && !result.DryRun
 	if namedSpace || len(result.Spaces) == 1 {
-		return errors.Join(errs...)
+		return partialIf(someWritten, errors.Join(errs...))
 	}
-	return errors.Wrapf(errors.Join(errs...), "demoting %d space(s)", len(result.Spaces))
+	return partialIf(someWritten, errors.Wrapf(errors.Join(errs...), "demoting %d space(s)", len(result.Spaces)))
 }

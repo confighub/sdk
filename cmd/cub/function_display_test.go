@@ -111,10 +111,9 @@ func TestAwaitInvocationTriggersSkipsUnwrittenUnits(t *testing.T) {
 			t.Cleanup(func() { dryRun, wait = savedDryRun, savedWait })
 			dryRun, wait = tc.dryRun, true
 
-			var err error
-			out := captureStdout(t, func() { err = awaitInvocationTriggers(&tc.resps) })
-			if err != nil || out != "" {
-				t.Errorf("want nothing awaited, got err %v and output %q", err, out)
+			out := captureStdout(t, func() { awaitInvocationTriggers(&tc.resps) })
+			if out != "" {
+				t.Errorf("want nothing awaited, got output %q", out)
 			}
 		})
 	}

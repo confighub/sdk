@@ -361,17 +361,9 @@ func runSingleLinkCreate(cmd *cobra.Command, args []string) error {
 	linkDetails := linkRes.JSON200
 	displayCreateResults(linkDetails, "link", linkDetails.Slug, linkDetails.LinkID.String(), displayLinkDetails)
 	if wait && !dryRun {
-		printAwaitingTriggers()
-		unitDetails, err := resolveUnit(fromUnitID.String(), selectedSpaceID, "*") // get all fields for now
-		if err != nil {
-			return err
-		}
-		err = awaitTriggersRemoval(unitDetails.Unit)
-		if err != nil {
-			return err
-		}
+		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: linkDetails.SpaceID}})
 	}
-	return err
+	return nil
 }
 
 func runBulkLinkCreate(cmd *cobra.Command) error {

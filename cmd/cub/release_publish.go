@@ -113,10 +113,23 @@ manifest records the name, so it can only be set here.
 Publishing a Space that is unchanged since its latest published Release succeeds
 without creating a Release, and reports "No change".
 
+Publishing puts the Released delete gate on each Unit the Release bundles with
+configuration, and takes it off each Unit it bundles empty. The gate refuses the
+Unit's delete and its archive, so a Unit whose resources are released is emptied
+and released again first, and the Revisions earlier Releases bundled are kept for
+`+"`cub variant diff <variant> Release:<number>`"+` to compare with.
+
 A GitOps controller that prunes deletes what a Unit deployed once a Release no longer
 carries its configuration: the Unit has been emptied, deleted or made Unreleasable. So a
-deployment is taken down by emptying every Unit, or making each Unreleasable, and
-publishing; the Release may bundle no Units at all. "cub variant diff <variant>
+deployment is taken down by emptying every Unit ("cub unit update --empty"), or making
+each Unreleasable, and publishing; the Release may bundle no Units at all. A Release
+that leaves an Unreleasable Unit out takes its Released gate off too.
+
+A Unit's DestroyGates refuse a Release that would remove what the latest Release
+deployed of it: one that bundles it empty, or leaves it out because it is Unreleasable
+or has moved to another Space. The dry run is refused the same way. Deleting and
+archiving the Unit are refused by its DeleteGates instead, the Released gate among
+them. "cub variant diff <variant>
 Release:<number>" shows what the Space holds now against what a Release bundled.
 
 Examples:
@@ -140,9 +153,8 @@ Examples:
   cub unit update --patch --space my-space --restore Before:ChangeOrder:bump-base-image
   cub release publish my-space
 
-  # Take a deployment down: empty each Unit from an empty file, compare with Release 7, and publish
-  : > empty.yaml
-  cub unit update --space my-space my-unit empty.yaml
+  # Take a deployment down: empty every Unit, compare with Release 7, and publish
+  cub unit update --space my-space --patch --where "Slug != ''" --empty
   cub variant diff my-space Release:7
   cub release publish my-space
 

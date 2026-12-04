@@ -866,9 +866,7 @@ func draftSyncCmdRun(cmd *cobra.Command, args []string) error {
 			displayPromoteResult(result.Promote, dryRun)
 		}
 		if !dryRun {
-			if err := awaitPromotedUnits(result.Promote); err != nil {
-				return err
-			}
+			awaitPromotedUnits(result.Promote)
 		}
 		syncErr = promoteResultError(result.Promote, true)
 	} else {

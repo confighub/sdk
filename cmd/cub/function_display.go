@@ -166,9 +166,9 @@ func invocationChangedData(respMsg *goclientnew.FunctionInvocationsResponse) boo
 // nothing, and neither did an invocation that failed, read or validated without changing
 // anything, or had its every change withheld by guards. Those have no triggers running, and
 // their validation results are whatever an earlier change left.
-func awaitInvocationTriggers(respMsgs *[]goclientnew.FunctionInvocationsResponse) error {
+func awaitInvocationTriggers(respMsgs *[]goclientnew.FunctionInvocationsResponse) {
 	if !wait || dryRun {
-		return nil
+		return
 	}
 	var written []unitToAwait
 	for i := range *respMsgs {
@@ -177,7 +177,7 @@ func awaitInvocationTriggers(respMsgs *[]goclientnew.FunctionInvocationsResponse
 			written = append(written, unitToAwait{unitID: respMsg.UnitID, spaceID: respMsg.SpaceID})
 		}
 	}
-	return awaitUnitsTriggers(written)
+	awaitUnitsTriggers(written)
 }
 
 // failedInvocationsError is the error a command returns when the invocation failed on some of
@@ -193,7 +193,7 @@ func failedInvocationsError(respMsgs *[]goclientnew.FunctionInvocationsResponse)
 	if failed == 0 {
 		return nil
 	}
-	return fmt.Errorf("function invocation failed on %d of %d units", failed, len(*respMsgs))
+	return partialFailure(len(*respMsgs)-failed, failed, "function invocation failed on %d of %d units", failed, len(*respMsgs))
 }
 
 func outputFunctionInvocationResponse(respMsgs *[]goclientnew.FunctionInvocationsResponse) {

@@ -258,9 +258,7 @@ func functionExecCommandRun(cmd *cobra.Command, args []string) error {
 	if !renderFunctionResponse(resp, hasMultipleFunctions(execBody)) {
 		outputFunctionInvocationResponse(resp)
 	}
-	if err := awaitInvocationTriggers(resp); err != nil {
-		return err
-	}
+	awaitInvocationTriggers(resp)
 
 	// Display mutations if requested
 	if shouldDisplayMutations() {

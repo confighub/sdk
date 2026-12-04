@@ -58,7 +58,10 @@ func DiffConfigurations(ctx context.Context, c *Client, request goclientnew.Diff
 // SearchUnitDiffs reads, in one request, the difference between two Revisions of every Unit
 // matching where, each side named by a Revision selector the server resolves per Unit. A Unit
 // that has neither Revision comes back with both Revision numbers zero.
-func SearchUnitDiffs(ctx context.Context, c *Client, where, from, to string, withContext bool) ([]goclientnew.UnitDiff, error) {
+//
+// The with mutators set the request's other parameters, such as IncludeHidden, after these.
+func SearchUnitDiffs(ctx context.Context, c *Client, where, from, to string, withContext bool,
+	with ...func(*goclientnew.SearchUnitDiffParams)) ([]goclientnew.UnitDiff, error) {
 	params := &goclientnew.SearchUnitDiffParams{Include: diffInclude(withContext)}
 	if where != "" {
 		params.Where = &where
@@ -68,6 +71,9 @@ func SearchUnitDiffs(ctx context.Context, c *Client, where, from, to string, wit
 	}
 	if to != "" {
 		params.To = &to
+	}
+	for _, fn := range with {
+		fn(params)
 	}
 	res, err := c.API.SearchUnitDiffWithResponse(ctx, params)
 	if IsAPIError(err, res) {

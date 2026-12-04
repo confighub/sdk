@@ -279,9 +279,9 @@ func unitRevertCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	if wait && !dryRun && written.HeadRevisionNum != unit.HeadRevisionNum {
 		printAwaitingTriggers()
-		if err := awaitTriggersRemoval(written); err != nil {
-			return err
-		}
+		// The rendered Unit is the one the wait last read, which says whether its Triggers
+		// finished; the result displayed names the revision the revert wrote.
+		res.JSON200.Unit = awaitTriggersRemoval(written)
 	}
 
 	if !renderPayload(res.JSON200) && showProgress() {

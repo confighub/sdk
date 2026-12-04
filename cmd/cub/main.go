@@ -269,6 +269,7 @@ func main() {
 		}
 		failOnError(err)
 	}
+	failOnError(pendingTriggersError())
 }
 
 // isUnknownCommandError checks whether a Cobra error is an "unknown command" error.

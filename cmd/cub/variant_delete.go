@@ -6,9 +6,13 @@ package main
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
+	"github.com/cockroachdb/errors"
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/spf13/cobra"
@@ -23,7 +27,9 @@ var variantDeleteCmd = &cobra.Command{
 The variant is named as <component>/<variant>, or by its space slug. Unlike "cub space
 delete", which refuses a space with entities in it unless --recursive is given, a variant
 is its configuration, so deleting it always deletes the units; a unit with a delete gate
-still stops it unless --force is given.
+still stops it unless --force is given, before anything is taken off a cluster. A release
+puts the Released delete gate on each unit it deploys, so a released deployment is
+emptied and released first, which removes what it deployed, or deleted with --force.
 
 A base is not deleted while deployments cloned from it remain: their units still point
 at its units as their upstream. The error names them. Delete the deployments first, or
@@ -78,6 +84,11 @@ func variantDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	if !variantDeleteForce {
+		if err := refuseGatedVariantUnits(space.Space); err != nil {
+			return err
+		}
+	}
 	if err := deleteVariantClusterApp(cmd.OutOrStdout(), space.Space, !variantDeleteOrphan); err != nil {
 		return err
 	}
@@ -95,6 +106,40 @@ func variantDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	displayDeleteResults("variant", args[0], space.Space.SpaceID.String(), deleteRes)
 	return nil
 }
+
+// refuseGatedVariantUnits refuses the delete of a variant whose units have delete gates, which
+// the Space's delete would refuse, before the deployment is taken off its cluster: refused after
+// that, the delete would leave the variant in place and its deployment gone.
+func refuseGatedVariantUnits(space *goclientnew.Space) error {
+	units, err := cubapi.ListUnits(ctx, cubClient, cubapi.NewWhere("").SpaceID(space.SpaceID),
+		cubapi.ListOpts{Select: "UnitID,Slug,DeleteGates"})
+	if err != nil {
+		return err
+	}
+	var gated []string
+	gates := map[string]bool{}
+	for _, extendedUnit := range units {
+		if unit := extendedUnit.Unit; unit != nil && len(unit.DeleteGates) > 0 {
+			gated = append(gated, unit.Slug)
+			for gate := range unit.DeleteGates {
+				gates[gate] = true
+			}
+		}
+	}
+	if len(gated) == 0 {
+		return nil
+	}
+	slices.Sort(gated)
+	message := fmt.Sprintf("variant %s has units with delete gates (%s): %s",
+		space.Slug, strings.Join(slices.Sorted(maps.Keys(gates)), ", "), strings.Join(gated, ", "))
+	if gates[releasedDeleteGate] {
+		message += "; the Released gate comes off a unit when a release bundles it empty, which removes what it deployed"
+	}
+	return errors.Newf("%s. Remove the gates first, or pass --force to delete the variant with them", message)
+}
+
+// releasedDeleteGate is the delete gate a release puts on each unit it bundles with configuration.
+const releasedDeleteGate = "Released"
 
 // variantClusterRootWait bounds how long `cub variant delete` waits for a
 // cluster's root to apply the apps Space's Release without the deleted
@@ -167,10 +212,12 @@ func deleteVariantClusterApp(out io.Writer, space *goclientnew.Space, cascade bo
 	return deleteApp(out, app, cascade)
 }
 
-// removeUnit deletes the deployment's Unit from the apps Space and republishes
-// the apps Space's Release, so the cluster's root stops deploying it. kind
-// names what the Unit holds, for the output. A Unit already gone, from an
-// earlier delete that stopped before the Space went, is not an error.
+// removeUnit takes the deployment's Unit out of the apps Space's Release, so the
+// cluster's root stops deploying it: it empties the Unit, republishes the apps
+// Space's Release, and then deletes the Unit, which the Released delete gate
+// refuses until a Release has bundled it empty. kind names what the Unit holds,
+// for the output. A Unit already gone, from an earlier delete that stopped
+// before the Space went, is not an error.
 func (app *variantClusterApp) removeUnit(out io.Writer, kind string) error {
 	appsSpace, err := resolveSpace(app.appsSpaceSlug, "SpaceID")
 	if err != nil {
@@ -184,11 +231,19 @@ func (app *variantClusterApp) removeUnit(out io.Writer, kind string) error {
 	if err != nil {
 		return fmt.Errorf("resolve the %s Unit of space %q: %w", kind, app.name, err)
 	}
+	fmt.Fprintf(out, "Emptying %s Unit %q in apps space %q...\n", kind, unit.Unit.Slug, app.appsSpaceSlug)
+	if _, err := cubapi.EmptyUnitData(ctx, cubClient, unit.Unit.SpaceID, unit.Unit.UnitID,
+		fmt.Sprintf("Take %s off the cluster: cub variant delete", app.name)); err != nil {
+		return fmt.Errorf("empty the %s Unit of space %q: %w", kind, app.name, err)
+	}
+	fmt.Fprintf(out, "Publishing apps space %q Release...\n", app.appsSpaceSlug)
+	if err := clusterPublishRelease(appsSpace.Space.SpaceID); err != nil {
+		return err
+	}
 	fmt.Fprintf(out, "Deleting %s Unit %q from apps space %q...\n", kind, unit.Unit.Slug, app.appsSpaceSlug)
 	deleteRes, err := cubClientNew.DeleteUnitWithResponse(ctx, unit.Unit.SpaceID, unit.Unit.UnitID, &goclientnew.DeleteUnitParams{})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}
-	fmt.Fprintf(out, "Publishing apps space %q Release...\n", app.appsSpaceSlug)
-	return clusterPublishRelease(appsSpace.Space.SpaceID)
+	return nil
 }

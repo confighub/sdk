@@ -503,10 +503,7 @@ func runSingleUnitCreate(args []string) error {
 	}
 
 	if wait && !dryRun {
-		err = awaitTriggersRemoval(unitDetails)
-		if err != nil {
-			return err
-		}
+		unitDetails = awaitTriggersRemoval(unitDetails)
 	}
 	displayCreateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
 

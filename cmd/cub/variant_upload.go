@@ -486,7 +486,8 @@ func awaitUploadTriggers(result *goclientnew.UploadResult) error {
 			}
 		}
 	}
-	return awaitUnitsTriggers(written)
+	awaitUnitsTriggers(written)
+	return nil
 }
 
 // createUploadClusterApp adds the Unit that deploys each Space the upload created

@@ -399,8 +399,8 @@ func enumPtr[T ~string](s string) *T {
 
 // enableWaitFlagWithDefault allows setting a custom default for the wait flag
 func enableWaitFlagWithDefault(cmd *cobra.Command, defaultValue bool) {
-	cmd.Flags().BoolVar(&wait, "wait", defaultValue, "wait for completion")
-	cmd.Flags().StringVar(&timeout, "timeout", DefaultTimeoutDuration.String(), "completion timeout as a duration with units, such as 10s or 2m")
+	cmd.Flags().BoolVar(&wait, "wait", defaultValue, "wait for the Triggers of the units the command writes to finish")
+	enableTriggersTimeoutFlags(cmd)
 }
 
 // enableWaitFlag is for trigger commands (default=true)

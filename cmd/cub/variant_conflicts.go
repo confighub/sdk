@@ -264,9 +264,7 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 	if !dryRun && wait && len(touched) > 0 {
 		printAwaitingTriggers()
 		for _, unit := range touched {
-			if err := awaitTriggersRemoval(unit); err != nil {
-				return err
-			}
+			awaitTriggersRemoval(unit)
 		}
 	}
 	if len(outstanding) > 0 {

@@ -90,7 +90,7 @@ func TestAwaitingTriggersPrintedOnlyByHelper(t *testing.T) {
 			t.Fatal(err)
 		}
 		count := strings.Count(string(content), `"Awaiting triggers...`)
-		if file == "unit_update.go" {
+		if file == "triggers_wait.go" {
 			count--
 		}
 		if count != 0 {

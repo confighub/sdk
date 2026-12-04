@@ -16,6 +16,7 @@ import (
 
 // What the server reports it did, or would do, to a Space, a Unit, and a Link.
 const (
+	promoteSpaceActionPromote   = "Promote"
 	promoteSpaceActionUnchanged = "Unchanged"
 	promoteUnitActionUnchanged  = "Unchanged"
 	promoteSpaceActionSkipped   = "Skipped"
@@ -226,6 +227,7 @@ func init() {
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.whereSpace, "where-space", "", "where expression selecting the spaces to promote, instead of naming one")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.filterSpace, "filter-space", "", "filter over spaces selecting the spaces to promote")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.dryRun, "dry-run", false, "preview the units that would be upgraded and added without changing anything")
+	enableTriggersTimeoutFlags(variantPromoteCmd)
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.includeConfigData, "include-config-data", false, "return the configuration each unit write produces, or with --dry-run would produce, as ConfigData in structured output (-o json, -o yaml, -o jq=...)")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.context, "diff-context", false, "with -o mutations, also show the unchanged paths around each change: every unchanged field and element of each map and list a change is in, up to the resource")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.squash, "squash", false, "merge each unit's range as one rebased diff in one revision instead of walking it: by default a promotion re-runs the upstream's recorded function invocations against each unit where it can, and records one revision per upstream revision that has an effect there")
@@ -410,15 +412,14 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 	// Promote waits for the triggers of what it wrote, since publishing a release is what
 	// usually comes next and one issued while evaluation is pending fails on that gate.
 	if !variantPromoteArgs.dryRun {
-		if err := awaitPromotedUnits(result); err != nil {
-			return err
-		}
+		awaitPromotedUnits(result)
 	}
 	return promoteResultError(result, len(args) > 0)
 }
 
 // awaitPromotedUnits waits for the triggers of every Unit the promotion wrote.
-func awaitPromotedUnits(result *goclientnew.PromoteResult) error {
+func awaitPromotedUnits(result *goclientnew.PromoteResult) {
+	var units []unitToAwait
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		for _, unit := range space.Units {
@@ -429,16 +430,10 @@ func awaitPromotedUnits(result *goclientnew.PromoteResult) error {
 			case promoteUnitActionUnchanged, promoteUnitActionSkip:
 				continue
 			}
-			unitDetails, err := resolveUnit(unit.UnitID.String(), space.SpaceID.String(), "*")
-			if err != nil {
-				return err
-			}
-			if err := awaitTriggersRemoval(unitDetails.Unit); err != nil {
-				return err
-			}
+			units = append(units, unitToAwait{unitID: *unit.UnitID, spaceID: space.SpaceID})
 		}
 	}
-	return nil
+	awaitUnitsTriggers(units)
 }
 
 // reasonMessage is what to show for a reason given as a code and in words: the words, or the code
@@ -689,6 +684,9 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 	var errs []error
 	promoted := 0
 	considered := 0
+	// How many Units the promotion wrote, which makes a failure elsewhere a partial one. A Space
+	// that failed or was blocked before it was applied lists the Units it planned to write.
+	wrote := 0
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		failed := false
@@ -716,7 +714,10 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 		for _, unit := range space.Units {
 			if unit.Error != nil {
 				failed = true
-				errs = append(errs, errors.Newf("failed to promote unit %s of %s: %s", unit.Slug, space.SpaceSlug, unit.Error.Message))
+				errs = append(errs, errors.Newf("failed to promote unit %s/%s: %s", space.SpaceSlug, unit.Slug, unit.Error.Message))
+			} else if space.Action == promoteSpaceActionPromote && unit.UnitID != nil &&
+				unit.Action != promoteUnitActionUnchanged && unit.Action != promoteUnitActionSkip {
+				wrote++
 			}
 		}
 		for _, link := range space.Links {
@@ -732,17 +733,18 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 	if len(errs) == 0 {
 		return nil
 	}
+	someWritten := wrote > 0 && !result.DryRun
 	if namedSpace {
-		return errors.Join(errs...)
+		return partialIf(someWritten, errors.Join(errs...))
 	}
 	stage := ""
 	for _, s := range result.Stages {
 		stage = s.Name
 	}
 	if stage != "" {
-		return errors.Wrapf(errors.Join(errs...), "promoted %d of %d Variant(s) of stage '%s'", promoted, considered, stage)
+		return partialIf(someWritten, errors.Wrapf(errors.Join(errs...), "promoted %d of %d Variant(s) of stage '%s'", promoted, considered, stage))
 	}
-	return errors.Wrapf(errors.Join(errs...), "promoted %d of %d space(s)", promoted, considered)
+	return partialIf(someWritten, errors.Wrapf(errors.Join(errs...), "promoted %d of %d space(s)", promoted, considered))
 }
 
 // isRevisionNumberSelector is whether a revision specification is a RevisionNum, with or without

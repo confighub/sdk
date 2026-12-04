@@ -285,8 +285,9 @@ func clusterInstallK8sbot(out io.Writer, spec clusterK8sbotSpec, registerRollbac
 		registerRollback(clusterUndo{
 			what: fmt.Sprintf("k8sbot's Unit %s/%s, in the apps space's Release", appsSlug, k8sbotSlug),
 			fix: []string{
-				fmt.Sprintf("cub unit delete %s/%s", appsSlug, k8sbotSlug),
+				fmt.Sprintf("cub unit update --space %s %s --empty", appsSlug, k8sbotSlug),
 				fmt.Sprintf("cub release publish %s", appsSlug),
+				fmt.Sprintf("cub unit delete %s/%s", appsSlug, k8sbotSlug),
 			},
 			run: func() error {
 				appsSpace, err := resolveSpace(appsSlug, "SpaceID")
@@ -301,16 +302,25 @@ func clusterInstallK8sbot(out io.Writer, spec clusterK8sbotSpec, registerRollbac
 				} else if err != nil {
 					return err
 				}
+				// Emptied and released before it is deleted: a Release that deployed it put the
+				// Released delete gate on it, which a Release of it empty takes off.
 				fmt.Fprintf(out, "Rolling back: removing k8sbot's Unit from apps space %q\n", appsSlug)
-				res, err := cubClientNew.DeleteUnitWithResponse(ctx, appsSpace.Space.SpaceID, unit.Unit.UnitID, &goclientnew.DeleteUnitParams{})
-				if cubapi.IsAPIError(err, res) {
-					return cubapi.InterpretErrorGeneric(err, res)
+				if _, err := cubapi.EmptyUnitData(ctx, cubClient, appsSpace.Space.SpaceID, unit.Unit.UnitID,
+					"Roll back the k8sbot install"); err != nil {
+					return err
 				}
 				if err := clusterPublishRelease(appsSpace.Space.SpaceID); err != nil {
 					return &clusterUndoPartial{
-						fix: []string{fmt.Sprintf("cub release publish %s", appsSlug)},
-						err: fmt.Errorf("k8sbot's Unit is deleted, but publishing the apps space's Release without it failed: %w", err),
+						fix: []string{
+							fmt.Sprintf("cub release publish %s", appsSlug),
+							fmt.Sprintf("cub unit delete %s/%s", appsSlug, k8sbotSlug),
+						},
+						err: fmt.Errorf("k8sbot's Unit is emptied, but publishing the apps space's Release without it failed: %w", err),
 					}
+				}
+				res, err := cubClientNew.DeleteUnitWithResponse(ctx, appsSpace.Space.SpaceID, unit.Unit.UnitID, &goclientnew.DeleteUnitParams{})
+				if cubapi.IsAPIError(err, res) {
+					return cubapi.InterpretErrorGeneric(err, res)
 				}
 				return nil
 			},

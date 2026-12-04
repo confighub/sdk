@@ -9,6 +9,7 @@ import (
 	"github.com/cockroachdb/errors"
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
 
@@ -162,18 +163,18 @@ func uniqueFromUnitsFromLinks(links []*goclientnew.ExtendedLink) []linkFromUnit 
 	return out
 }
 
-// awaitTriggersOnLinkFromUnits awaits trigger removal on each provided
-// from-unit. Errors fetching individual units are silently ignored so the
-// caller can proceed with the remaining units.
+// awaitTriggersOnLinkFromUnits waits for the Triggers of the from-Units of the Links a bulk
+// command changed.
 func awaitTriggersOnLinkFromUnits(fromUnits []linkFromUnit) {
-	printAwaitingTriggers()
+	var units []unitToAwait
 	for _, unit := range fromUnits {
-		unitDetails, err := resolveUnit(unit.UnitID, unit.SpaceID, "*")
-		if err != nil {
-			continue
+		unitID, unitErr := uuid.Parse(unit.UnitID)
+		spaceID, spaceErr := uuid.Parse(unit.SpaceID)
+		if unitErr == nil && spaceErr == nil {
+			units = append(units, unitToAwait{unitID: unitID, spaceID: spaceID})
 		}
-		_ = awaitTriggersRemoval(unitDetails.Unit)
 	}
+	awaitUnitsTriggers(units)
 }
 
 // callBulkDeleteLinks issues a BulkDeleteLinks API call. Used by
@@ -221,16 +222,7 @@ func linkDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	displayDeleteOrArchiveResults("link", args[0], linkDetails.Link.LinkID.String(), deleteRes)
 	if wait {
-		printAwaitingTriggers()
-		fromUnitID := linkDetails.Link.FromUnitID
-		unitDetails, err := resolveUnit(fromUnitID.String(), linkDetails.Link.SpaceID.String(), "*") // get all fields for now
-		if err != nil {
-			return err
-		}
-		err = awaitTriggersRemoval(unitDetails.Unit)
-		if err != nil {
-			return err
-		}
+		awaitUnitsTriggers([]unitToAwait{{unitID: linkDetails.Link.FromUnitID, spaceID: linkDetails.Link.SpaceID}})
 	}
 	return nil
 }

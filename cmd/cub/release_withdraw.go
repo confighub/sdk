@@ -29,12 +29,16 @@ lets the tool deploying it report its live status, but does not let it withdraw 
 The release is located by its ID regardless of which Space it lives in, so --space
 is not required.
 
-If any Unit the release bundled has an outstanding DestroyGate, the withdrawal is
-blocked until the gate clears. The check covers the Units in this release's bundle
-as they are now, even ones since moved to another Target or Space or left with no
-Target. A Unit added to the release Target after this release was published is not
-in its bundle and does not block it, and a bundled Unit since deleted has no gate
-to check.
+Withdrawing the Space's latest release serves the newest release published before
+it for the same Target in its place, or nothing. If that would stop serving the
+configuration the withdrawn release deployed of a Unit with an outstanding
+DestroyGate, the withdrawal is refused until the gate clears. The check covers the
+Units in this release's bundle as they are now, even ones since moved to another
+Space. Withdrawing a release that is not the latest changes nothing served as
+latest, so DestroyGates do not refuse it, and a bundled Unit since deleted has no
+gate to check. Withdrawing the latest release also moves the Released delete gates
+to match the release served in its place: on for each Unit it deploys, off for the
+others either release bundled.
 
 Examples:
 `+"```"+`

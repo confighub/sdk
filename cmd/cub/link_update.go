@@ -154,20 +154,12 @@ func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdate
 			}
 		}
 
-		if len(successfulLinks) > 0 {
-			printAwaitingTriggers()
-			// Wait for triggers on each affected unit
-			for _, link := range successfulLinks {
-				unitDetails, err := resolveUnit(link.FromUnitID.String(), link.SpaceID.String(), "*")
-				if err != nil {
-					return err
-				}
-				err = awaitTriggersRemoval(unitDetails.Unit)
-				if err != nil {
-					return err
-				}
-			}
+		// Wait for triggers on each affected unit
+		var units []unitToAwait
+		for _, link := range successfulLinks {
+			units = append(units, unitToAwait{unitID: link.FromUnitID, spaceID: link.SpaceID})
 		}
+		awaitUnitsTriggers(units)
 	}
 
 	// Call the generic display function
@@ -597,15 +589,7 @@ func runIndividualLinkPatch(cmd *cobra.Command, linkSlug string) error {
 	linkDetails := res.JSON200
 	displayUpdateResults(linkDetails, "link", linkSlug, linkDetails.LinkID.String(), displayLinkDetails)
 	if wait {
-		printAwaitingTriggers()
-		unitDetails, err := resolveUnit(linkDetails.FromUnitID.String(), linkDetails.SpaceID.String(), "*") // get all fields for now
-		if err != nil {
-			return err
-		}
-		err = awaitTriggersRemoval(unitDetails.Unit)
-		if err != nil {
-			return err
-		}
+		awaitUnitsTriggers([]unitToAwait{{unitID: linkDetails.FromUnitID, spaceID: linkDetails.SpaceID}})
 	}
 	return nil
 }
@@ -716,15 +700,7 @@ func linkUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	linkDetails := linkRes.JSON200
 	displayUpdateResults(linkDetails, "link", args[0], linkDetails.LinkID.String(), displayLinkDetails)
 	if wait {
-		printAwaitingTriggers()
-		unitDetails, err := resolveUnit(fromUnitID.String(), spaceID.String(), "*") // get all fields for now
-		if err != nil {
-			return err
-		}
-		err = awaitTriggersRemoval(unitDetails.Unit)
-		if err != nil {
-			return err
-		}
+		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: spaceID}})
 	}
 	return nil
 }

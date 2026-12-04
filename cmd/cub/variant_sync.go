@@ -126,9 +126,7 @@ func variantSyncCmdRun(_ *cobra.Command, args []string) error {
 			awaited[unit.Slug] = true
 			written = append(written, unitToAwait{unitID: unit.Unit.UnitID, spaceID: unit.Unit.SpaceID})
 		}
-		if err := awaitUnitsTriggers(written); err != nil {
-			return err
-		}
+		awaitUnitsTriggers(written)
 	}
 
 	if renderPayload(result) {

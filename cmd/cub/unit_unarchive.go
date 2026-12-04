@@ -112,7 +112,7 @@ func displayBulkUnarchiveResults(entityName string, responses []goclientnew.Unar
 		}
 	}
 	if failed > 0 {
-		return fmt.Errorf("bulk unarchive partially failed: %d succeeded, %d failed", len(responses)-failed, failed)
+		return partialFailure(len(responses)-failed, failed, "bulk unarchive partially failed: %d succeeded, %d failed", len(responses)-failed, failed)
 	}
 	return nil
 }

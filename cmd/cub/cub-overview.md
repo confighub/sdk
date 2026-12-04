@@ -144,6 +144,19 @@ The following flags are deprecated in favor of `-o` / `--show` / the new subcomm
 - `--patch`: Use the PATCH API rather than PUT (Update). Applies to `update`.
 - `--dry-run`: Report what the command would write, and write nothing. The server makes the write, with every check it involves, and then rolls it back, so a dry run fails where the write would. Most commands that write take it: create and update, single and bulk, and commands such as `rename`, `move`, `apply`, `release publish`, `variant promote`, `variant upload` and the function verbs. Delete commands and a few others do not; each command's help lists its flags. A dry-run `unit create` with configuration tries only the create, since the configuration is written to the unit afterwards.
 - `--wait`: Wait for asynchronous work a write starts, such as the Triggers that run after a change to a unit's configuration. The commands that start such work take it, most of them waiting by default; each one's help gives its default.
+- `--timeout`: How long `--wait` waits for Triggers, 2m by default. The write is saved whether or not they finish in time. When they do not, the command prints a warning naming each unit as `space/unit` with its revision, and still exits 0; `cub release publish` waits for the Triggers itself.
+- `--fail-on-timeout`: Exit 4, not 0, when the wait for Triggers runs out. Use it in a script whose next step needs the Triggers' results; do not repeat the write, which was saved.
+
+#### Exit status
+
+| Status | Meaning | What to do next |
+|---|---|---|
+| 0 | The command did everything it was asked to | Continue. A warning on stderr names any unit whose Triggers were still running when the wait ran out, or that the wait could not read |
+| 1 | The command failed | Read the error. Usually nothing was written, but a command that makes more than one request, such as `unit create` with configuration, can fail after an earlier one was saved. Check before running again a change that is not idempotent, such as an append |
+| 3 | It succeeded on some entities and failed on others: a bulk operation, a function on several units, a promotion of several units or spaces | Do not run the whole command again, which would repeat what succeeded. The output names each failure; with `-o json`, each response's `Error` says why |
+| 4 | Only with `--fail-on-timeout`: everything was written, but the Triggers of the units named had not finished, or the wait could not read the units | Do not write again. Wait for the Triggers, for example by reading the units until `awaiting/triggers` leaves their `ValidationErrors` |
+
+Validation errors that Triggers leave on a unit do not change the exit status: they may come from an earlier change. They are printed after the wait, and are in each unit's `ValidationErrors`.
 
 ## Sample commands
 
@@ -459,8 +472,9 @@ cub k8s appconfig extract --space $SPACE dashboard-my-app
 `cub k8s refresh` finds the Unit from the ConfigHub annotations on the live resource, strips
 everything that is cluster state rather than configuration, diffs what is left against the
 Unit's `LastReleasedRevisionNum` — the revision last published in a Release — and patches
-just that difference onto the Unit's head. Only the named resource is touched, and paths the
-Unit protects as local overrides are reported as conflicts rather than overwritten.
+just that difference onto the Unit's head. Only the named resource is touched, and guarded
+paths, such as an `Override` guard on a value set on purpose, are reported as conflicts rather
+than overwritten unless `--clearance` covers the guard.
 
 `cub k8s collect` stores the facts in the Target's `Facts` map under `Cluster.*` keys, which
 can then be used in `where` queries and parameter expansion.

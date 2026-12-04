@@ -36,7 +36,7 @@ func failOnError(err error) {
 			err = renewalErr
 		}
 		tprintErr("Failed: %s", err.Error())
-		os.Exit(1)
+		os.Exit(exitStatusOf(err))
 	}
 }
 
@@ -660,7 +660,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 
 	// Return error based on status code and failure count
 	if statusCode == 207 || failureCount > 0 {
-		return fmt.Errorf("bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
+		return partialFailure(successCount, failureCount, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
 	}
 
 	return nil
@@ -761,7 +761,7 @@ func displayBulkGenericCreateOrUpdateResults[T any](
 
 	// Return error based on status code and failure count
 	if statusCode == 207 || failureCount > 0 {
-		return fmt.Errorf("bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
+		return partialFailure(successCount, failureCount, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
 	}
 
 	return nil

@@ -107,10 +107,7 @@ func unitDataEditCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if wait {
-		err = awaitTriggersRemoval(unitDetails.Unit)
-		if err != nil {
-			return err
-		}
+		unitDetails.Unit = awaitTriggersRemoval(unitDetails.Unit)
 	}
 	displayUpdateResults(unitDetails, "unit", args[0], unitDetails.Unit.UnitID.String(), displayExtendedUnitDetails)
 	if writeResult != nil {

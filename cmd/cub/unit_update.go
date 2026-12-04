@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
@@ -36,11 +35,13 @@ and otherwise read from stdin using the flag --from-stdin or --replace-from-stdi
 Unit configuration data can be provided in multiple ways:
 
   1. From a local or remote configuration file, or from stdin (by specifying "-")
-  2. By restoring to a previous revision (using --restore). A unit created since v0.2.16
-     begins with an empty revision 1 that precedes its first content, so restoring to revision 1
-     empties it; check cub revision list before restoring by number
+  2. By restoring to a previous revision (using --restore)
   3. By upgrading from the upstream unit (using --upgrade)
   4. By performing a 3-way merge with another unit (using --merge-source, --merge-base, --merge-end)
+  5. By emptying it (using --empty). The next release of its space bundles it empty, which removes
+     what earlier releases deployed of it, and takes off the Released delete gate those releases
+     put on it, after which it can be deleted or archived. A destroy gate on the unit refuses that
+     release, not the emptying
 
 Examples:
 ` + "```" + `
@@ -128,6 +129,12 @@ Patch Mode Examples:
   # Bulk restore with change description
   cub unit update --space my-space --patch --where "Slug IN ('unit1', 'unit2')" --restore LastReleasedRevisionNum --change-desc "Restored to last released revision"
 
+  # Empty a unit, so that the next release removes what it deployed
+  cub unit update --space my-space myunit --empty --change-desc "The cache moved to the platform cluster"
+
+  # Empty every unit in a space, to take the whole deployment down at its next release
+  cub unit update --space my-space --patch --where "Slug != ''" --empty
+
   # Leave units out of their space's releases
   cub unit update --space my-space --patch --where "Labels.Tier = 'scratch'" --unreleasable
 
@@ -174,6 +181,7 @@ Key flags for agents:
 - --verbose: Show detailed update information
 - --from-stdin: Read additional metadata from stdin
 - --replace-from-stdin: Replace entire metadata from stdin
+- --empty: Replace the configuration with nothing, so that the next release removes what the unit deployed
 - --restore: Restore to a revision using: revision number (positive/negative), revision ID (UUID), Tag:slug, ChangeSet:slug, ChangeOrder:slug (Before:ChangeOrder:slug undoes a promotion), or special values (HeadRevisionNum/LastReleasedRevisionNum)
 - --upgrade: Upgrade to match the latest version of upstream unit
 - --change-order: With --upgrade or --resolve, promote a change order: it supplies both ends of the range, units its source doesn't cover are passed over, and a unit that has merged past where it starts takes what of the change its link has not merged, and is marked when it has it all. A unit short of it takes the source revisions before the start first, unmarked, unless --prior-revisions says Skip, Error or Defer. An aborted change order is promoted nowhere. With --restore Before:ChangeOrder:<slug>, undo it: the change order must have an AbortedReason, the restored revisions carry its restore tag, a unit already carrying that tag is passed over, the links that follow each restored unit are advanced onto the restored revision, and a unit it never marked is an error
@@ -192,7 +200,7 @@ Post-update workflow:
 3. Use 'variant approve' if the change workflow requires an approval
 4. Use 'release publish' to publish the space, which Argo CD / Flux pull
 
-Important: Only one of config-file, --restore, --upgrade, or --merge-source (with --merge-base and --merge-end) should be specified per update operation.`
+Important: Only one of config-file, --restore, --empty, --upgrade, or --merge-source (with --merge-base and --merge-end) should be specified per update operation.`
 
 	return getCommandHelp(baseHelp, agentContext)
 }
@@ -203,6 +211,7 @@ var unitUpdateUnreleasableSet bool
 var (
 	changeDescription       string
 	restore                 string
+	unitUpdateEmpty         bool
 	resolve                 string
 	isUpgrade               bool
 	isPatch                 bool
@@ -239,6 +248,7 @@ func init() {
 	unitUpdateCmd.Flags().BoolVar(&unitUpdateUnreleasable, "unreleasable", false, "leave the unit out of its space's releases, so it is delivered to no target; --unreleasable=false releases it again")
 	unitUpdateCmd.Flags().StringVar(&restore, "restore", "", "restore to a revision: a tag slug, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, an integer (revision number), a negative delta from head, or one of HeadRevisionNum/LastReleasedRevisionNum, optionally prefixed with Before:")
 	unitUpdateCmd.Flags().StringVar(&resolve, "resolve", "", "resolve links from this unit: Link:* for every link that can resolve, Link:<uuid> or Link:<slug> for one, just <slug> (e.g. space/link-name), or Link:<where expression> to select among them (e.g. \"Link:UpdateType = 'MergeUnits'\") -- the form to use in a bulk operation, where a uuid cannot be. An AutoUpdate link can be resolved by hand and does nothing when it is already level with its source")
+	unitUpdateCmd.Flags().BoolVar(&unitUpdateEmpty, "empty", false, "replace the unit's configuration with nothing; the next release of its space removes what earlier releases deployed of it, unless a destroy gate on the unit refuses that release")
 	unitUpdateCmd.Flags().BoolVar(&isUpgrade, "upgrade", false, "upgrade the unit to the latest version of its upstream unit")
 	unitUpdateCmd.Flags().BoolVar(&protectChange, "protect", false, "record each unit's Override guard (Override=Upstream, or Override=External for a unit with no upstream unit) on the paths this change writes, so a later merge does not overwrite them. Refused on merges: --upgrade, --merge-source other than Self, --merge-external-source, and --resolve of an UpgradeUnit or MergeUnits link")
 	_ = unitUpdateCmd.Flags().MarkDeprecated("protect", "use --guard Override=Upstream, or Override=External for a unit with no upstream unit, with --clearance for it; --protect records that guard on each unit")
@@ -342,8 +352,8 @@ func checkConflictingArgs(args []string) bool {
 			failOnError(fmt.Errorf("--filter, --where, or --unit can only be specified with --patch and no unit positional argument"))
 		}
 
-		if isPatch && !flagPopulateModelFromStdin && flagFilename == "" && restore == "" && resolve == "" && !isUpgrade && mergeSource == "" && mergeExternalSource == "" && len(label) == 0 && len(deleteGate) == 0 && len(destroyGate) == 0 && len(permissionFlag) == 0 && changesetSlug == "" && !unitUpdateUnreleasableSet && unitUpdateToolchainType == "" && !hasMetadataFlags() {
-			failOnError(fmt.Errorf("--patch requires one of: --from-stdin, --filename, --restore, --resolve, --upgrade, --merge-source, --merge-external-source, --label, --annotation, --display-name, --hidden-reason, --delete-gate, --destroy-gate, --permission, --changeset, --unreleasable, or --toolchain"))
+		if isPatch && !flagPopulateModelFromStdin && flagFilename == "" && restore == "" && !unitUpdateEmpty && resolve == "" && !isUpgrade && mergeSource == "" && mergeExternalSource == "" && len(label) == 0 && len(deleteGate) == 0 && len(destroyGate) == 0 && len(permissionFlag) == 0 && changesetSlug == "" && !unitUpdateUnreleasableSet && unitUpdateToolchainType == "" && !hasMetadataFlags() {
+			failOnError(fmt.Errorf("--patch requires one of: --from-stdin, --filename, --restore, --empty, --resolve, --upgrade, --merge-source, --merge-external-source, --label, --annotation, --display-name, --hidden-reason, --delete-gate, --destroy-gate, --permission, --changeset, --unreleasable, or --toolchain"))
 		}
 	}
 
@@ -363,6 +373,9 @@ func checkConflictingArgs(args []string) bool {
 	// Check for mutually exclusive options
 	optionsSet := 0
 	if restore != "" {
+		optionsSet++
+	}
+	if unitUpdateEmpty {
 		optionsSet++
 	}
 	if resolve != "" {
@@ -433,12 +446,12 @@ func checkConflictingArgs(args []string) bool {
 	}
 
 	if optionsSet > 1 {
-		failOnError(fmt.Errorf("only one of --restore, --resolve, --upgrade, --merge-source, or --merge-external-source should be specified"))
+		failOnError(fmt.Errorf("only one of --restore, --empty, --resolve, --upgrade, --merge-source, or --merge-external-source should be specified"))
 	}
 
-	dataFromEntity := restore != "" || resolve != "" || isUpgrade || mergeSource != ""
+	dataFromEntity := restore != "" || unitUpdateEmpty || resolve != "" || isUpgrade || mergeSource != ""
 	if dataFromEntity && len(args) > 1 {
-		failOnError(fmt.Errorf("only one of --restore, --resolve, --upgrade, --merge-source, or config-file should be specified"))
+		failOnError(fmt.Errorf("only one of --restore, --empty, --resolve, --upgrade, --merge-source, or config-file should be specified"))
 	}
 
 	if isPatch && flagReplace {
@@ -669,6 +682,10 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if unitUpdateEmpty {
+		newParams.Empty = &unitUpdateEmpty
+	}
+
 	if resolve != "" {
 		resolveFormatted, err := formatResolveParameter(resolve)
 		if err != nil {
@@ -856,10 +873,7 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	// Wait for trigger+resolve completion
 
 	if wait {
-		err = awaitTriggersRemoval(unitDetails)
-		if err != nil {
-			return err
-		}
+		unitDetails = awaitTriggersRemoval(unitDetails)
 	}
 
 	// Display results
@@ -894,6 +908,8 @@ func unitUpdateChangeDescription(configFile string) string {
 	switch {
 	case restore != "":
 		return "restore to " + restore
+	case unitUpdateEmpty:
+		return "empty"
 	case isUpgrade:
 		return "upgrade"
 	case mergeSource != "":
@@ -1049,6 +1065,9 @@ func runBulkUnitUpdate() error {
 			restoreFormatted = fmt.Sprintf("Revision:%s", restoreFormatted)
 		}
 		params.Restore = &restoreFormatted
+	}
+	if unitUpdateEmpty {
+		params.Empty = &unitUpdateEmpty
 	}
 
 	if mergeEnd != "" && (isUpgrade || resolve != "") {
@@ -1246,126 +1265,6 @@ func showProgress() bool {
 	return !quiet && !isAlternativeOutput() && !hasAlternativeFunctionOutput()
 }
 
-// printAwaitingTriggers says that the command is waiting for the triggers of the units it wrote.
-// Every command that waits says it through here, so that none of them adds it to output a
-// program parses.
-func printAwaitingTriggers() {
-	if showProgress() {
-		tprintRaw("Awaiting triggers...")
-	}
-}
-
-func awaitTriggersRemoval(unitDetails *goclientnew.Unit) error {
-	// TODO: Implement configurable timeout, similar to awaitCompletion
-	unitID := unitDetails.UnitID
-	tries := 0
-	numTries := 100
-	ms := 25
-	maxMs := 250
-	done := false
-	for tries < numTries {
-		if unitDetails.ValidationErrors == nil {
-			done = true
-			break
-		}
-		_, awaitingTriggers := unitDetails.ValidationErrors["awaiting/triggers"]
-		if !awaitingTriggers {
-			done = true
-			break
-		}
-		time.Sleep(time.Duration(ms) * time.Millisecond)
-		ms *= 2
-		if ms > maxMs {
-			ms = maxMs
-		}
-		tries++
-		resolved, err := resolveUnit(unitID.String(), unitDetails.SpaceID.String(), "*") // get all fields for now
-		if err != nil {
-			return err
-		}
-		unitDetails = resolved.Unit
-	}
-	if !done {
-		return errors.New("triggers didn't execute on unit " + unitDetails.Slug)
-	}
-	if len(unitDetails.ValidationErrors) > 0 && showProgress() {
-		tprint("Unit %s (%s) has validation errors: %s", unitDetails.Slug, unitDetails.UnitID.String(), validationErrorsToString(unitDetails.ValidationErrors))
-	}
-	if len(unitDetails.ValidationWarnings) > 0 && showProgress() {
-		tprint("Unit %s (%s) has validation warnings: %s", unitDetails.Slug, unitDetails.UnitID.String(), validationErrorsToString(unitDetails.ValidationWarnings))
-	}
-	return nil
-}
-
-// unitToAwait is a Unit a command wrote, whose Triggers it waits for.
-type unitToAwait struct{ unitID, spaceID uuid.UUID }
-
-// maxTriggerAwaitRounds bounds how many times awaitUnitsTriggers waits again for Units written
-// again after their Triggers finished.
-const maxTriggerAwaitRounds = 10
-
-// awaitUnitsTriggers waits for the Triggers of the Units a command wrote to finish, one Unit at a
-// time, and reports the validation errors and warnings they leave, so that what runs next, such as
-// a publish, does not find a Unit still awaiting them.
-//
-// A Unit can be written again once another's Triggers finish, as when the resolve of a Link from
-// it follows a change to the Unit it is to, after the wait for it has passed. So the Units are
-// waited for again until one listing of each Space, which reads every Unit at the same moment,
-// finds none of them awaiting their Triggers.
-func awaitUnitsTriggers(units []unitToAwait) error {
-	if len(units) == 0 {
-		return nil
-	}
-	printAwaitingTriggers()
-	awaiting := units
-	for rounds := 0; len(awaiting) > 0; rounds++ {
-		if rounds == maxTriggerAwaitRounds {
-			return fmt.Errorf("the triggers of %d unit(s) kept being re-run", len(awaiting))
-		}
-		for _, u := range awaiting {
-			unitDetails, err := resolveUnit(u.unitID.String(), u.spaceID.String(), "*")
-			if err != nil {
-				return err
-			}
-			if err := awaitTriggersRemoval(unitDetails.Unit); err != nil {
-				return err
-			}
-		}
-		var err error
-		if awaiting, err = unitsAwaitingTriggers(units); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// unitsAwaitingTriggers lists, in one listing per Space, which of the Units are awaiting their
-// Triggers.
-func unitsAwaitingTriggers(units []unitToAwait) ([]unitToAwait, error) {
-	bySpace := map[uuid.UUID]map[uuid.UUID]bool{}
-	var spaces []uuid.UUID
-	for _, u := range units {
-		if bySpace[u.spaceID] == nil {
-			bySpace[u.spaceID] = map[uuid.UUID]bool{}
-			spaces = append(spaces, u.spaceID)
-		}
-		bySpace[u.spaceID][u.unitID] = true
-	}
-	var awaiting []unitToAwait
-	for _, spaceID := range spaces {
-		listed, err := apiListUnits(spaceID.String(), "ValidationErrors.awaiting/triggers = true", "UnitID")
-		if err != nil {
-			return nil, err
-		}
-		for _, u := range listed {
-			if bySpace[spaceID][u.UnitID] {
-				awaiting = append(awaiting, unitToAwait{unitID: u.UnitID, spaceID: spaceID})
-			}
-		}
-	}
-	return awaiting, nil
-}
-
 func handleBulkCreateOrUpdateResponse(responses *[]goclientnew.UnitCreateOrUpdateResponse, statusCode int, operationName, contextInfo string) error {
 	if responses == nil {
 		return fmt.Errorf("no response data received")
@@ -1380,8 +1279,11 @@ func handleBulkCreateOrUpdateResponse(responses *[]goclientnew.UnitCreateOrUpdat
 				written = append(written, unitToAwait{unitID: resp.Unit.UnitID, spaceID: resp.Unit.SpaceID})
 			}
 		}
-		if err := awaitUnitsTriggers(written); err != nil {
-			return err
+		latest := awaitUnitsTriggers(written)
+		for i := range *responses {
+			if resp := &(*responses)[i]; resp.Unit != nil && latest[resp.Unit.UnitID] != nil {
+				resp.Unit = latest[resp.Unit.UnitID]
+			}
 		}
 	}
 

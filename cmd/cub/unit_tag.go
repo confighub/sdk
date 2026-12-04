@@ -289,7 +289,7 @@ func handleBulkUnitTagResponse(responses200 *[]goclientnew.UnitTagResponse, resp
 
 	// Return success only if all operations succeeded
 	if statusCode == 207 || failureCount > 0 {
-		return fmt.Errorf("bulk tag operation partially failed: %d succeeded, %d failed", successCount, failureCount)
+		return partialFailure(successCount, failureCount, "bulk tag operation partially failed: %d succeeded, %d failed", successCount, failureCount)
 	}
 
 	return nil
