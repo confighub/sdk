@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"text/template"
+	"time"
 
 	"github.com/confighub/sdk/core/cubapi"
 	"github.com/confighub/sdk/core/ocibundle"
@@ -191,8 +192,10 @@ refused before anything is written.
 
 Once the upload is written, it waits for the Triggers of the Units it wrote to finish, as
 other commands that write Units do, and reports the ValidationErrors and ValidationWarnings
-they found; a release published after it then bundles what the Triggers checked. Pass
---wait=false to return as soon as the upload is written.
+they found; a release published after it then bundles what the Triggers checked. The server
+closes the upload's changeset once the Triggers and link resolves that follow its writes have
+finished, and when that takes longer than the upload waits for them, this command waits for
+the close too, within --timeout. Pass --wait=false to return as soon as the upload is written.
 
 Use --dry-run to see what would be created, updated, emptied, revived, or adopted
 without changing anything. Add -o mutations to see what the upload changes, or would change,
@@ -458,9 +461,51 @@ func variantUploadCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if wait {
-		return awaitUploadTriggers(result)
+		if err := awaitUploadTriggers(result); err != nil {
+			return err
+		}
+		awaitUploadChangeSetsClosed(result)
 	}
 	return nil
+}
+
+// awaitUploadChangeSetsClosed waits, within the wait for Triggers, for the server to close each
+// ChangeSet the upload left open because the Triggers and Link resolves that follow its writes had
+// not finished. Until it closes, a write to one of its Units has to name it, so a script that writes
+// them next would be refused.
+func awaitUploadChangeSetsClosed(result *goclientnew.UploadResult) {
+	for _, c := range result.Components {
+		for _, s := range c.Spaces {
+			if !s.ChangeSetOpen || s.ChangeSetOpenReason != "Unsettled" || s.ChangeSetID == nil {
+				continue
+			}
+			ref := s.ChangeSetID.String()
+			closed := false
+			for {
+				cs, err := cubapi.ResolveChangeSet(ctx, cubClient, cubapi.RefFromID(*s.ChangeSetID), cubapi.ResolveOpts{})
+				if err == nil && cs.ChangeSet != nil {
+					ref = cs.ChangeSet.Slug
+					if cs.ChangeSet.State == "Closed" {
+						closed = true
+						break
+					}
+				}
+				remaining := time.Until(triggersWaitDeadline())
+				if remaining <= 0 {
+					break
+				}
+				time.Sleep(min(2*pollIntervalMax, remaining))
+			}
+			if closed {
+				if showProgress() {
+					tprint("Changeset %s closed once the triggers and link resolves that follow the upload finished.", ref)
+				}
+				continue
+			}
+			tprint("Changeset %s is still open: the server closes it once the triggers and link resolves that follow the upload have finished.", ref)
+			tprint("Until then, a write to its units has to name it.")
+		}
+	}
 }
 
 // awaitUploadTriggers waits for the Triggers of the Units the upload wrote to finish. A Link the
@@ -993,11 +1038,11 @@ func reportUploadRevert(result *goclientnew.UploadResult) {
 					for _, unit := range s.ChangeSetUnsettled {
 						tprint("  %s", unit)
 					}
-					tprint("Once they have, close it with:")
+					tprint("The server closes it once they have.")
 				} else {
 					tprint("Changeset %s is governed by a ChangeWorkflow and was left open; close it with:", ref)
+					tprint("  cub variant changeset close %s %s", s.SpaceSlug, ref)
 				}
-				tprint("  cub variant changeset close %s %s", s.SpaceSlug, ref)
 			}
 			tprint("")
 			tprint("Revert this upload of %s with:", s.SpaceSlug)

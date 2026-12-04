@@ -469,6 +469,21 @@ already needs `--clearance` for its guards, and a ConfigMap of variables
 cub k8s appconfig extract --space $SPACE dashboard-my-app
 ```
 
+`cub k8s appconfig configmap` deploys an AppConfig Unit as a ConfigMap, as an upload does for
+a ConfigMap annotated with `confighub.com/toolchain`: it creates a `render-configmap`
+Invocation, an empty Kubernetes/YAML Unit, `<unit>-rendered`, and an Upsert Link from it to the
+AppConfig Unit that renders the ConfigMap into it whenever the AppConfig Unit changes, guarded
+with `Link=Upsert`. The ConfigMap is immutable, named with a hash of its content, unless
+`--mutable`; for an immutable one it creates the `prune-configmaps` Trigger in a Space that
+runs its own Triggers and lacks one. `--namespace-unit` links the rendered Unit to the Unit
+holding its Namespace, `--changeset` creates the rendered Unit in an open ChangeSet, and
+`--dry-run` reports what it would create.
+
+```
+# Render an AppConfig Unit as a ConfigMap in the namespace the ns Unit holds
+cub k8s appconfig configmap --space $SPACE app-config --namespace-unit ns
+```
+
 `cub k8s refresh` finds the Unit from the ConfigHub annotations on the live resource, strips
 everything that is cluster state rather than configuration, diffs what is left against the
 Unit's `LastReleasedRevisionNum` — the revision last published in a Release — and patches

@@ -228,6 +228,17 @@ func TestValidateRejectsChecksThatCannotRunTogether(t *testing.T) {
 		"other data key twice": func(p *Pack) {
 			p.Checks[5].OtherData = append(netpolData(), netpolData()...)
 		},
+		"except intents differ": func(p *Pack) { p.Checks[3].ExceptIntents = []string{IntentMinimizeCost} },
+		"opt-in intents differ": func(p *Pack) { p.Checks[0].OptInIntent = IntentPrometheus },
+		"unknown except intent": func(p *Pack) { p.Checks[5].ExceptIntents = []string{"cheap"} },
+		"unknown opt-in intent": func(p *Pack) { p.Checks[5].OptInIntent = "scraped" },
+		"intent excepts and opts in": func(p *Pack) {
+			p.Checks[5].ExceptIntents = []string{IntentPrometheus}
+			p.Checks[5].OptInIntent = IntentPrometheus
+		},
+		"rule with an unknown intent": func(p *Pack) {
+			p.Rules = []Rule{{Slug: "declared", Expression: "true", ExceptIntents: []string{"cheap"}}}
+		},
 	} {
 		p := testCatalog()
 		p.Checks = slices.Clone(p.Checks)
@@ -396,5 +407,46 @@ func TestTargetRuleSelectsOnItsTarget(t *testing.T) {
 		WhereResource: "ConfigHub.ResourceType = 'networking.k8s.io/v1/NetworkPolicy'"}
 	if got := rule.otherUnitSelections()["policies"]; got != want {
 		t.Errorf("selection = %+v, want %+v", got, want)
+	}
+}
+
+// A check's intents carry to its rule, and to the rule it is separated into: a resource declaring
+// an excepting intent is skipped, and an opt-in rule checks only the resources declaring its
+// intent.
+func TestLayoutHonorsIntents(t *testing.T) {
+	p := testCatalog()
+	p.Checks = slices.Clone(p.Checks)
+	p.Checks[3].ExceptIntents = []string{IntentMinimizeCost}
+	p.Checks[4].ExceptIntents = []string{IntentMinimizeCost}
+	p.Checks[5].OptInIntent = IntentPrometheus
+	if err := p.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	rules, _, err := p.layout([]installedRule{{Slug: "seccomp", Controls: []string{"CH-0305"}}}, CheckSelection{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const notCheap = "metadata.annotations.intent~1guardrails~1confighub~1com/minimize-cost IS NULL"
+	group := ruleNamed(t, rules, "test-pss")
+	if want := "ConfigHub.ResourceType = 'apps/v1/Deployment' AND metadata.annotations.exceptions~1guardrails~1confighub~1com/test-pss IS NULL AND " + notCheap; group.whereResource() != want {
+		t.Errorf("group where = %s\nwant %s", group.whereResource(), want)
+	}
+	if separated := ruleNamed(t, rules, "seccomp"); !strings.HasSuffix(separated.whereResource(), " AND "+notCheap) {
+		t.Errorf("separated where = %s", separated.whereResource())
+	}
+	if want := "metadata.annotations.exceptions~1guardrails~1confighub~1com/test-schemas IS NULL AND " +
+		"metadata.annotations.intent~1guardrails~1confighub~1com/prometheus IS NOT NULL"; ruleNamed(t, rules, "test-schemas").whereResource() != want {
+		t.Errorf("opt-in where = %s", ruleNamed(t, rules, "test-schemas").whereResource())
+	}
+
+	byIntent := map[string]IntentRules{}
+	for _, ir := range intentRules([]Pack{p}) {
+		byIntent[ir.Name] = ir
+	}
+	if got := byIntent[IntentMinimizeCost]; !slices.Equal(got.Excepts, []string{"test-pss"}) || len(got.OptsInto) != 0 {
+		t.Errorf("minimize-cost = %+v", got)
+	}
+	if got := byIntent[IntentPrometheus]; len(got.Excepts) != 0 || !slices.Equal(got.OptsInto, []string{"test-schemas"}) {
+		t.Errorf("prometheus = %+v", got)
 	}
 }

@@ -112,6 +112,15 @@ type Check struct {
 	// cannot meet the restricted Pod Security Standard. A rule honors the exceptions of each,
 	// so the checks naming one rule name the same ones.
 	ExceptFrom []string
+	// ExceptIntents are intents whose declaration on a resource excepts it from this check: the
+	// intent trades away the practice the check asks for, as a workload run for the least cost
+	// trades away replicas and requests. The checks naming one rule name the same ones.
+	ExceptIntents []string
+	// OptInIntent makes the check opt-in: it checks only the resources declaring this intent,
+	// such as the rule that Prometheus scrapes a Service, which checks only those declaring the
+	// prometheus intent. A filter cannot OR, so a check opts in by one intent at most. The
+	// checks naming one rule name the same one.
+	OptInIntent string
 	// OtherData is what the check reads besides the resource it checks, such as the
 	// NetworkPolicies on the cluster for a check that each workload is covered by one. A cel
 	// check reads it as other.<Key> and otherOrigins.<Key>. The checks naming one rule read the
@@ -206,6 +215,9 @@ func (p Pack) Validate() error {
 		if err := validateOtherData("rule "+r.Slug, r.OtherData); err != nil {
 			return err
 		}
+		if err := validateIntents("rule "+r.Slug, r.ExceptIntents, r.OptInIntent); err != nil {
+			return err
+		}
 	}
 	libraries := map[string]bool{}
 	for _, l := range p.Libraries {
@@ -268,6 +280,9 @@ func (p Pack) Validate() error {
 			return fmt.Errorf("check %s: only cel checks take parameters", c.Name)
 		}
 		if err := validateOtherData("check "+c.Name, c.OtherData); err != nil {
+			return err
+		}
+		if err := validateIntents("check "+c.Name, c.ExceptIntents, c.OptInIntent); err != nil {
 			return err
 		}
 		for _, rule := range c.ExceptFrom {
@@ -337,6 +352,10 @@ func cannotShareRule(a, b Check) string {
 		return "one applies to Targets and the other does not"
 	case !slices.Equal(sortedTypes(a.ExceptFrom), sortedTypes(b.ExceptFrom)):
 		return "they honor the exceptions of different rules"
+	case !slices.Equal(sortedTypes(a.ExceptIntents), sortedTypes(b.ExceptIntents)):
+		return "different intents except a resource from them"
+	case a.OptInIntent != b.OptInIntent:
+		return "they are opted into by different intents"
 	case a.Library != b.Library:
 		return "their policy libraries differ"
 	case !otherDataEqual(a.AppliedTo, a.OtherData, b.OtherData):
@@ -474,6 +493,8 @@ func (p Pack) ruleOf(slug string, checks []Check, params map[string]string) (Rul
 		AppliedTo:     first.AppliedTo,
 		ResourceTypes: sortedTypes(first.ResourceTypes),
 		ExceptFrom:    sortedTypes(first.ExceptFrom),
+		ExceptIntents: sortedTypes(first.ExceptIntents),
+		OptInIntent:   first.OptInIntent,
 		OtherData:     first.OtherData,
 	}
 	for _, c := range checks {

@@ -98,6 +98,13 @@ var AuditReports = []AuditReport{
 		},
 	},
 	{
+		Name:        "Archives",
+		Description: "Every archive. Each event's Before and After hold the fields it changed, which -o json and -o yaml show",
+		Filters: func(AuditReportParams) []string {
+			return []string{"Action = 'Archive'"}
+		},
+	},
+	{
 		Name:        "Denied",
 		Description: "Every refused write, with the User who attempted it, or only those of one User",
 		Optional:    AuditReportRequiresUser,

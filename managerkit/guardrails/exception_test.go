@@ -103,10 +103,10 @@ func TestExceptionsHonoredBy(t *testing.T) {
 	if got := honoredByLines(honoredBy, []string{"test-baseline"}); len(got) != 0 {
 		t.Errorf("honoredByLines of an unrelated rule = %q", got)
 	}
-	if help := ExceptionCmd(nil, p).Long; !strings.Contains(help, "\n\n"+want[0]+"\n\nAn exception is part") {
+	if help := ExceptionCmd(nil, p).Long; !strings.Contains(help, "\n\n"+want[0]+"\n\nTo except a resource") {
 		t.Errorf("help does not list the honored exceptions:\n%s", help)
 	}
-	if help := ExceptionCmd(nil, testCatalog()).Long; !strings.Contains(help, "reads them all back.\n\nAn exception is part") {
+	if help := ExceptionCmd(nil, testCatalog()).Long; !strings.Contains(help, "reads them all back.\n\nTo except a resource") {
 		t.Errorf("help without honored exceptions:\n%s", help)
 	}
 }
@@ -151,5 +151,40 @@ func TestExceptionReportTemporary(t *testing.T) {
 	}
 	if text := print(exceptionReport(all()[:1], listed, nil, true, ""), true); !strings.Contains(text, "No resources are temporarily excepted") {
 		t.Errorf("--temporary with none:\n%s", text)
+	}
+}
+
+func TestParseIntents(t *testing.T) {
+	if got, _ := parseIntents(""); !slices.Equal(got, intentNames()) {
+		t.Errorf("empty: got %v", got)
+	}
+	if got, _ := parseIntents("prometheus, minimize-cost,prometheus"); !slices.Equal(got, []string{IntentMinimizeCost, IntentPrometheus}) {
+		t.Errorf("list: got %v", got)
+	}
+	if _, err := parseIntents("cheap"); err == nil || !strings.Contains(err.Error(), `"cheap"`) {
+		t.Errorf("unknown: err = %v", err)
+	}
+}
+
+func TestWellKnownIntentsAreSortedAndNamedLikeAnnotationKeys(t *testing.T) {
+	names := intentNames()
+	if !slices.IsSorted(names) {
+		t.Errorf("intents are not sorted: %v", names)
+	}
+	for _, in := range WellKnownIntents() {
+		if !namePattern.MatchString(in.Name) || in.Description == "" {
+			t.Errorf("intent %+v needs a name of lowercase letters, digits and '-', and a description", in)
+		}
+	}
+}
+
+func TestIntentReportCountsEveryIntentListed(t *testing.T) {
+	declared := []DeclaredIntent{{Intent: IntentMinimizeCost, Space: "dev", Unit: "web", ResourceType: "apps/v1/Deployment", ResourceName: "shop/web", Reason: "true"}}
+	rep := intentReport(declared, intentNames(), intentRules(nil), "")
+	if rep.Total != 1 || rep.ByIntent[IntentMinimizeCost] != 1 || rep.ByIntent[IntentPrometheus] != 0 || len(rep.Intents) != 2 {
+		t.Errorf("report = %+v", rep)
+	}
+	if rep = intentReport(nil, []string{IntentPrometheus}, intentRules(nil), ""); len(rep.Intents) != 1 || rep.Intents[0].Name != IntentPrometheus {
+		t.Errorf("one intent: %+v", rep)
 	}
 }

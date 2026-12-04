@@ -215,7 +215,7 @@ func clusterRequireRegistryToken(token string, userID uuid.UUID, serviceAccountS
 		return err
 	}
 	req.SetBasicAuth("token", token)
-	req.Header.Set("User-Agent", "cub/"+Version)
+	req.Header.Set("User-Agent", cubapi.AgentUserAgent("cub/"+Version))
 	resp, err := clusterCredentialCheckClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("try it at the registry: %w", err)

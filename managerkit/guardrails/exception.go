@@ -69,6 +69,35 @@ type ExceptionReport struct {
 // annotation is present but cannot match a prefix of annotation keys, so the
 // rules have to be named.
 func ListExceptions(ctx context.Context, client *cubapi.Client, rules []string, where string) ([]Exception, error) {
+	keys := make([]string, len(rules))
+	for i, rule := range rules {
+		keys[i] = ExceptionAnnotation(rule)
+	}
+	found, err := listAnnotated(ctx, client, keys, where)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Exception, len(found))
+	for i, a := range found {
+		out[i] = Exception{
+			Rule: rules[a.key], Space: a.space, Unit: a.unit,
+			ResourceType: a.resourceType, ResourceName: a.resourceName, Reason: a.value,
+			Temporary: IsTemporary(a.value),
+		}
+	}
+	return out, nil
+}
+
+// annotated is one resource carrying the annotation keys[key] that listAnnotated looked for.
+type annotated struct {
+	key                                     int
+	space, unit, resourceType, resourceName string
+	value                                   string
+}
+
+// listAnnotated finds the resources carrying each of keys, in the Units where selects; an empty
+// where means every Unit the caller can view. They are sorted by Space, Unit, resource and key.
+func listAnnotated(ctx context.Context, client *cubapi.Client, keys []string, where string) ([]annotated, error) {
 	var inScope map[goclientnew.UUID]bool
 	var unitIDs []goclientnew.UUID
 	if where != "" {
@@ -86,13 +115,12 @@ func ListExceptions(ctx context.Context, client *cubapi.Client, rules []string, 
 			}
 		}
 		if len(unitIDs) == 0 {
-			return []Exception{}, nil
+			return []annotated{}, nil
 		}
 	}
 
-	out := []Exception{}
-	for _, rule := range rules {
-		key := ExceptionAnnotation(rule)
+	out := []annotated{}
+	for i, key := range keys {
 		w := cubapi.Where{}.Eq("ToolchainType", cubapi.DefaultToolchainType).
 			And("Data." + annotationPath(key) + " IS NOT NULL")
 		// The Unit IDs only narrow the read; the inScope check below is what
@@ -105,33 +133,30 @@ func ListExceptions(ctx context.Context, client *cubapi.Client, rules []string, 
 		}
 		resources, err := cubapi.ListResources(ctx, client, w, cubapi.ListOpts{})
 		if err != nil {
-			return nil, fmt.Errorf("list exceptions to %s: %w", rule, err)
+			return nil, fmt.Errorf("list the resources annotated %s: %w", key, err)
 		}
 		for _, er := range resources {
 			r := er.Resource
 			if r == nil || (inScope != nil && !inScope[r.UnitID]) {
 				continue
 			}
-			reason, _ := annotations(r.Data)[key].(string)
-			out = append(out, Exception{
-				Rule: rule, Space: r.SpaceSlug, Unit: r.UnitSlug,
-				ResourceType: r.ResourceType, ResourceName: r.ResourceName, Reason: reason,
-				Temporary: IsTemporary(reason),
-			})
+			value, _ := annotations(r.Data)[key].(string)
+			out = append(out, annotated{key: i, space: r.SpaceSlug, unit: r.UnitSlug,
+				resourceType: r.ResourceType, resourceName: r.ResourceName, value: value})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
-		if a.Space != b.Space {
-			return a.Space < b.Space
+		if a.space != b.space {
+			return a.space < b.space
 		}
-		if a.Unit != b.Unit {
-			return a.Unit < b.Unit
+		if a.unit != b.unit {
+			return a.unit < b.unit
 		}
-		if a.Resource() != b.Resource() {
-			return a.Resource() < b.Resource()
+		if ra, rb := resourceRef(a.resourceType, a.resourceName), resourceRef(b.resourceType, b.resourceName); ra != rb {
+			return ra < rb
 		}
-		return a.Rule < b.Rule
+		return keys[a.key] < keys[b.key]
 	})
 	return out, nil
 }
@@ -155,6 +180,10 @@ warning, or after the rule is promoted, no error, from that rule, and from the
 rules whose checks a resource excepted from it cannot pass, which honor its
 exceptions too. The value records why, and 'exception list' reads them all back.
 ` + honoredByHelp(honoredBy) + `
+To except a resource from several rules for one reason, such as a workload run
+at the least cost from the rules asking for replicas and requests, declare the
+intent instead, with 'intent add': the rules honoring it skip the resource.
+
 An exception is part of the resource's configuration: adding or removing one is
 a change to its Unit, dry-run unless --commit --change-desc, and released like
 any other.
@@ -222,20 +251,9 @@ Rules, and those installed with --policy-unit, named after their Units:
 			if err != nil {
 				return err
 			}
-			fns := make([]api.FunctionInvocation, 0, len(chosen))
-			for _, r := range chosen {
-				where, err := r.whereResource()
-				if err != nil {
-					return err
-				}
-				fns = append(fns, api.FunctionInvocation{
-					FunctionName: "set-annotation",
-					Arguments: []api.FunctionArgument{
-						{ParameterName: "annotation-key", Value: ExceptionAnnotation(rule)},
-						{ParameterName: "annotation-value", Value: reason},
-					},
-					WhereResource: where,
-				})
+			fns, err := setAnnotation(chosen, ExceptionAnnotation(rule), reason)
+			if err != nil {
+				return err
 			}
 			res, err := cubapi.InvokeFunctions(cmd.Context(), client, fns, ref.Selector(), change)
 			if err != nil {
@@ -307,26 +325,9 @@ Rules, and those installed with --policy-unit, named after their Units:
 					return fmt.Errorf("%s in %s has no exception to %s", chosen[0].ref(), args[0], rule)
 				}
 			}
-			fns := make([]api.FunctionInvocation, 0, len(chosen))
-			for _, r := range chosen {
-				where, err := r.whereResource()
-				if err != nil {
-					return err
-				}
-				// The last annotation takes the map with it, so that adding and
-				// removing an exception leaves the resource as it was.
-				path := annotationPath(key)
-				if len(r.annotations) == 1 {
-					path = "metadata.annotations"
-				}
-				fns = append(fns, api.FunctionInvocation{
-					FunctionName: "delete-path",
-					Arguments: []api.FunctionArgument{
-						{ParameterName: "resource-type", Value: r.resourceType},
-						{ParameterName: "path", Value: path},
-					},
-					WhereResource: where,
-				})
+			fns, err := deleteAnnotation(chosen, key)
+			if err != nil {
+				return err
 			}
 			res, err := cubapi.InvokeFunctions(cmd.Context(), client, fns, ref.Selector(), change)
 			if err != nil {
@@ -619,6 +620,52 @@ func parseRules(flag string, rules []string) ([]string, error) {
 	}
 	slices.Sort(out)
 	return slices.Compact(out), nil
+}
+
+// setAnnotation is the function invocations writing key: value on each resource.
+func setAnnotation(resources []unitResource, key, value string) ([]api.FunctionInvocation, error) {
+	fns := make([]api.FunctionInvocation, 0, len(resources))
+	for _, r := range resources {
+		where, err := r.whereResource()
+		if err != nil {
+			return nil, err
+		}
+		fns = append(fns, api.FunctionInvocation{
+			FunctionName: "set-annotation",
+			Arguments: []api.FunctionArgument{
+				{ParameterName: "annotation-key", Value: key},
+				{ParameterName: "annotation-value", Value: value},
+			},
+			WhereResource: where,
+		})
+	}
+	return fns, nil
+}
+
+// deleteAnnotation is the function invocations deleting the annotation key from each resource.
+// The last annotation takes the map with it, so that adding and removing one leaves the resource
+// as it was.
+func deleteAnnotation(resources []unitResource, key string) ([]api.FunctionInvocation, error) {
+	fns := make([]api.FunctionInvocation, 0, len(resources))
+	for _, r := range resources {
+		where, err := r.whereResource()
+		if err != nil {
+			return nil, err
+		}
+		path := annotationPath(key)
+		if len(r.annotations) == 1 {
+			path = "metadata.annotations"
+		}
+		fns = append(fns, api.FunctionInvocation{
+			FunctionName: "delete-path",
+			Arguments: []api.FunctionArgument{
+				{ParameterName: "resource-type", Value: r.resourceType},
+				{ParameterName: "path", Value: path},
+			},
+			WhereResource: where,
+		})
+	}
+	return fns, nil
 }
 
 // annotationPath is the path of annotation key in a resource, with the dots in

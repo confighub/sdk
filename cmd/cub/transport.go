@@ -40,7 +40,8 @@ func InitializeClient(ctx *Context) (*goclientnew.ClientWithResponses, error) {
 		ServerURL: ctx.Coordinate.ServerURL,
 		// Version rather than a bare "cub": the server records the User-Agent on
 		// revisions and queued operations, so which cub made a change is worth
-		// knowing after the fact, and it lets the server flag a skewed client.
+		// knowing after the fact, and it lets the server flag a skewed client. NewClient marks it
+		// as an agent's when CONFIGHUB_AGENT is set.
 		UserAgent: "cub/" + Version,
 		Debug:     debug,
 		// A --where bulk command acts on any number of entities, more than one request can

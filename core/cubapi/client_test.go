@@ -69,6 +69,7 @@ func TestNewClientFromEnvironmentRequiresCredentials(t *testing.T) {
 }
 
 func TestClientSendsAuthAndUserAgent(t *testing.T) {
+	t.Setenv(AgentEnvVar, "")
 	var gotAuth, gotAgent, gotPath string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")

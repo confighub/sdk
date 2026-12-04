@@ -32,7 +32,11 @@ TOML, INI, properties, .env and plain text -- that Kubernetes resources carry in
 
 "extract" moves a file out of a ConfigMap into an AppConfig unit of its own, where it is
 edited, validated and diffed as the format it is, and a link writes it back into the
-ConfigMap.`, ""),
+ConfigMap.
+
+"configmap" goes the other way: it creates a Kubernetes/YAML unit holding a ConfigMap
+rendered from an AppConfig unit, and a link that renders it again whenever the AppConfig unit
+changes.`, ""),
 }
 
 var k8sAppConfigExtractArgs struct {
@@ -110,6 +114,7 @@ and remove the guard with "cub unit set-guard --remove-guard".`),
 func init() {
 	addSpaceFlags(k8sAppConfigExtractCmd)
 	enableOptionalSpace(k8sAppConfigExtractCmd)
+	enableQuietFlag(k8sAppConfigExtractCmd)
 	flags := k8sAppConfigExtractCmd.Flags()
 	flags.StringVar(&k8sAppConfigExtractArgs.configMap, "configmap", "", "the ConfigMap to extract from, by name or namespace/name; needed when the unit holds more than one")
 	flags.StringSliceVar(&k8sAppConfigExtractArgs.keys, "key", nil, "data key to extract (repeatable); every key when omitted")

@@ -59,6 +59,8 @@ type ClientOptions struct {
 	// Session are the credentials to start with, if given, and are renewed like any other.
 	Authenticator Authenticator
 
+	// UserAgent identifies the tool, [DefaultUserAgent] when empty. It is marked as an AI
+	// agent's when CONFIGHUB_AGENT is set ([AgentUserAgent]).
 	UserAgent  string
 	Debug      bool         // dump requests and responses to stdout
 	HTTPClient *http.Client // base client; defaults to a client using http.DefaultTransport
@@ -107,6 +109,7 @@ func NewClient(opts ClientOptions) (*Client, error) {
 	if agent == "" {
 		agent = DefaultUserAgent
 	}
+	agent = AgentUserAgent(agent)
 
 	base := opts.HTTPClient
 	if base == nil {

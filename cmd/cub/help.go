@@ -7,6 +7,8 @@ import (
 	"embed"
 	"os"
 	"path/filepath"
+
+	"github.com/confighub/sdk/core/cubapi"
 )
 
 const (
@@ -19,7 +21,8 @@ var overviewFS embed.FS
 //go:embed cub-agent-overview.md
 var agentsFS embed.FS
 
-var IsAgent bool = os.Getenv("CONFIGHUB_AGENT") != ""
+// IsAgent says that an AI agent runs cub: CONFIGHUB_AGENT is set.
+var IsAgent bool = cubapi.IsAgent()
 
 // Helper functions for dynamic help text generation
 
@@ -68,7 +71,7 @@ func getFormattedOverview() string {
 func getSimpleHelp() string {
 	return `Command line tool for using ConfigHub
 
-AI agents should set CONFIGHUB_AGENT=1 for all cub commands with --help, and execute cub --help-overview to display a detailed overview.`
+AI agents should set CONFIGHUB_AGENT to their name, or to 1, for every cub command, and execute cub --help-overview to display a detailed overview.`
 }
 
 func saveAgentsFile() error {

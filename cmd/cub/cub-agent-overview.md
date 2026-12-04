@@ -2,7 +2,9 @@
 
 This is what `cub --help-overview` prints when `CONFIGHUB_AGENT` is set: what an agent needs to
 know before it uses `cub`, followed by the CLI conventions every command shares. Set
-`CONFIGHUB_AGENT=1` for every `cub ... --help` you run; it adds the sections written for agents.
+`CONFIGHUB_AGENT` for every `cub` command you run, to your name, such as
+`CONFIGHUB_AGENT=claude-code`, or to 1: `--help` then adds the sections written for agents, and
+the server records the changes you make as an agent's.
 
 ## What ConfigHub is
 

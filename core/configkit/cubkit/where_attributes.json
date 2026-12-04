@@ -355,6 +355,9 @@
       "CloseOverride": {
         "dataType": "JSON"
       },
+      "CloseWhenSettled": {
+        "dataType": "bool"
+      },
       "CreatedAt": {
         "dataType": "time"
       },

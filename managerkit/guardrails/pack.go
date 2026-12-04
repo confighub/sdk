@@ -119,6 +119,10 @@ type Rule struct {
 	// own: those its checks name, and those of the rule a check was separated
 	// from.
 	ExceptFrom []string
+	// ExceptIntents are intents whose declaration on a resource excepts it from this rule.
+	ExceptIntents []string
+	// OptInIntent, when set, is the intent a resource has to declare for this rule to check it.
+	OptInIntent string
 	// OtherUnitIDs are Units passed to Function as OtherData, by key.
 	OtherUnitIDs map[string]goclientnew.UUID
 	// OtherData is what the rule reads besides its resources, selected for each Space that
@@ -133,7 +137,8 @@ type Rule struct {
 }
 
 // whereResource is the rule's Trigger's WhereResource: the resources of its
-// types, but those excepted from it.
+// types, but those excepted from it, by an exception or an intent, and, for a
+// rule opted into by an intent, only those declaring it.
 func (r Rule) whereResource() string {
 	clauses := []string{}
 	if types := resourceTypesWhere(r.ResourceTypes); types != "" {
@@ -142,6 +147,12 @@ func (r Rule) whereResource() string {
 	clauses = append(clauses, exceptionWhereResource(r.Slug))
 	for _, rule := range r.ExceptFrom {
 		clauses = append(clauses, exceptionWhereResource(rule))
+	}
+	for _, intent := range r.ExceptIntents {
+		clauses = append(clauses, intentWhereResource(intent, false))
+	}
+	if r.OptInIntent != "" {
+		clauses = append(clauses, intentWhereResource(r.OptInIntent, true))
 	}
 	return strings.Join(clauses, " AND ")
 }
