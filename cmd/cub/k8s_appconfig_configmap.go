@@ -38,7 +38,8 @@ configmap creates, in the AppConfig unit's space:
 
   1. A render-configmap invocation, <unit>-render, that renders the AppConfig unit's file as
      a ConfigMap holding it under one data key, named by the file's configHub.configName or
-     else by the unit's slug with the toolchain's extension.
+     else by the unit's slug with the toolchain's extension. An invocation in the space that
+     does the same, by its hash, is used instead, whatever its slug.
   2. An empty Kubernetes/YAML unit, <unit>-rendered unless --slug names it, that the
      ConfigMap is rendered into. This is the unit that is released; the AppConfig unit is
      never released itself.
@@ -94,8 +95,8 @@ Examples:
   cub k8s appconfig configmap --space app app-config --changeset app-config-cm --dry-run
 `+"```"+`
 `, `Use this to deploy an AppConfig unit created on its own, or extracted from a ConfigMap
-that is no longer wanted, as a ConfigMap. To undo, delete the link, the rendered unit and the
-invocation.`),
+that is no longer wanted, as a ConfigMap. To undo, delete the link and the rendered unit, and
+the invocation unless another link runs it.`),
 	Args:    cobra.ExactArgs(1),
 	PreRunE: spacePreRunE,
 	RunE:    k8sAppConfigConfigMapCmdRun,
@@ -223,7 +224,7 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 			invocation.Slug, rendered.Slug, unit.Slug, err)
 	}
 	if !quiet {
-		tprint("Created link %s, which renders unit %s into unit %s", link.Slug, unit.Slug, rendered.Slug)
+		tprint("Created link %s, which renders unit %s into unit %s with invocation %s", link.Slug, unit.Slug, rendered.Slug, invocation.Slug)
 	}
 	if namespaceUnit != nil {
 		nsLink, err := createRenderedNamespaceLink(rendered, namespaceUnit)
@@ -313,31 +314,15 @@ func describeInvocation(args []api.FunctionArgument) string {
 	return s
 }
 
-// ensureRenderInvocation returns the render-configmap invocation with the slug, creating it if it is
-// missing. One that exists is used only if it runs render-configmap with the same arguments, so
-// that a leftover from an earlier rendering, or someone else's invocation, is not taken for it.
+// ensureRenderInvocation returns an invocation in the AppConfig unit's space that runs
+// render-configmap with args on its toolchain, creating one with the slug if there is none, and
+// whether it created it. An invocation does the same as another with its Hash, so one rendering
+// another AppConfig unit alike, or a leftover from an earlier rendering, is used; one with the
+// slug is preferred. The slug taken by an invocation that does something else is refused, so that
+// someone else's invocation is not taken for it.
 func ensureRenderInvocation(unit *goclientnew.Unit, slug string, args []api.FunctionArgument) (*goclientnew.Invocation, bool, error) {
-	existing, err := cubapi.ListInvocations(ctx, cubClient, cubapi.Where{}.Eq("SpaceID", unit.SpaceID.String()).Eq("Slug", slug),
-		cubapi.ListOpts{IncludeHidden: "*"})
-	if err != nil {
-		return nil, false, err
-	}
-	want := api.FunctionInvocationList{{FunctionName: renderFunction, Arguments: args}}
-	if len(existing) > 0 {
-		var have api.FunctionInvocationList
-		if existing[0].Invocation.FunctionInvocations != nil {
-			if err := convertJSON(*existing[0].Invocation.FunctionInvocations, &have); err != nil {
-				return nil, false, err
-			}
-		}
-		if existing[0].Invocation.ToolchainType != unit.ToolchainType || !sameInvocations(have, want) {
-			return nil, false, fmt.Errorf("the space already has an invocation %s that does not run %s on %s, so nothing was created",
-				slug, describeInvocation(args), unit.ToolchainType)
-		}
-		return existing[0].Invocation, false, nil
-	}
 	var functionInvocations goclientnew.FunctionInvocationList
-	if err := convertJSON(want, &functionInvocations); err != nil {
+	if err := convertJSON(api.FunctionInvocationList{{FunctionName: renderFunction, Arguments: args}}, &functionInvocations); err != nil {
 		return nil, false, err
 	}
 	invocation := goclientnew.Invocation{
@@ -347,22 +332,38 @@ func ensureRenderInvocation(unit *goclientnew.Unit, slug string, args []api.Func
 		ToolchainType:       unit.ToolchainType,
 		FunctionInvocations: &functionInvocations,
 	}
+	hash, err := cubapi.InvocationHash(ctx, cubClient, invocation)
+	if err != nil {
+		return nil, false, fmt.Errorf("checking invocation %s: %w", slug, err)
+	}
+	same, err := cubapi.FindInvocationsByHash(ctx, cubClient, hash, &unit.SpaceID)
+	if err != nil {
+		return nil, false, err
+	}
+	if len(same) > 0 {
+		if i := slices.IndexFunc(same, func(i *goclientnew.Invocation) bool { return i.Slug == slug }); i >= 0 {
+			return same[i], false, nil
+		}
+		return same[0], false, nil
+	}
+	// A hidden invocation is not found by its Hash, but holds its slug.
+	taken, err := cubapi.ListInvocations(ctx, cubClient, cubapi.Where{}.SpaceID(unit.SpaceID).Eq("Slug", slug),
+		cubapi.ListOpts{IncludeHidden: "*"})
+	if err != nil {
+		return nil, false, err
+	}
+	if len(taken) > 0 && taken[0].Invocation != nil {
+		if taken[0].Invocation.Hash == hash {
+			return taken[0].Invocation, false, nil
+		}
+		return nil, false, fmt.Errorf("the space already has an invocation %s that does not run %s on %s, so nothing was created",
+			slug, describeInvocation(args), unit.ToolchainType)
+	}
 	res, err := cubClientNew.CreateInvocationWithResponse(ctx, unit.SpaceID, &goclientnew.CreateInvocationParams{DryRun: dryRunParam()}, invocation)
 	if cubapi.IsAPIError(err, res) {
 		return nil, false, fmt.Errorf("creating invocation %s: %w", slug, cubapi.InterpretErrorGeneric(err, res))
 	}
 	return res.JSON200, true, nil
-}
-
-// sameInvocations reports whether two function invocation lists run the same functions with the
-// same arguments, comparing the arguments by their JSON form, since one read back from the server
-// holds what was stored, such as a bool given as true, as JSON decodes it.
-func sameInvocations(a, b api.FunctionInvocationList) bool {
-	return slices.EqualFunc(a, b, func(x, y api.FunctionInvocation) bool {
-		return x.FunctionName == y.FunctionName && slices.EqualFunc(x.Arguments, y.Arguments, func(p, q api.FunctionArgument) bool {
-			return p.ParameterName == q.ParameterName && fmt.Sprint(p.Value) == fmt.Sprint(q.Value)
-		})
-	})
 }
 
 // createRenderedUnit creates the empty Kubernetes/YAML unit the ConfigMap is rendered into, in the
