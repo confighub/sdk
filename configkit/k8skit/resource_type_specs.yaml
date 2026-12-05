@@ -75,6 +75,12 @@
 #                    that namespace, rather than in the referring resource's own, which a
 #                    cluster-scoped referrer does not have.
 #
+#                    A field that can name more than one type is declared once per type, and the
+#                    `kind` beside the name narrows it to one: a RoleBinding's roleRef names a Role
+#                    or a ClusterRole. Where the API takes an omitted kind to mean one of them, that
+#                    target declares `defaultTarget: true`; without one, a reference with no kind
+#                    may name any of them.
+#
 #                    A `|` prefix on a leaf segment (`service.|namespace`) gates upsert: the
 #                    parent chain up to that segment must already exist for the path to resolve,
 #                    but the leaf is created if missing. That keeps set-namespace from inventing
@@ -1243,9 +1249,12 @@ resourceTypes:
     scope: Namespaced
     attributes:
       resource-name:
-        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1/SecretStore}
-        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1/SecretStore}
-        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1/SecretStore}
+        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1/ClusterSecretStore}
+        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1/SecretStore, defaultTarget: true}
+        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1/ClusterSecretStore}
+        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1/SecretStore, defaultTarget: true}
+        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1/ClusterSecretStore}
+        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1/SecretStore, defaultTarget: true}
         - {path: spec.target.name, target: v1/Secret}
         - {path: spec.target.template.templateFrom.*.configMap.name, target: v1/ConfigMap}
         - {path: spec.target.template.templateFrom.*.secret.name, target: v1/Secret}
@@ -1266,9 +1275,12 @@ resourceTypes:
     scope: Namespaced
     attributes:
       resource-name:
-        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/SecretStore}
-        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/SecretStore}
-        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1beta1/SecretStore}
+        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/ClusterSecretStore}
+        - {path: spec.data.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/SecretStore, defaultTarget: true}
+        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/ClusterSecretStore}
+        - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/SecretStore, defaultTarget: true}
+        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1beta1/ClusterSecretStore}
+        - {path: spec.secretStoreRef.name, target: external-secrets.io/v1beta1/SecretStore, defaultTarget: true}
         - {path: spec.target.name, target: v1/Secret}
         - {path: spec.target.template.templateFrom.*.configMap.name, target: v1/ConfigMap}
         - {path: spec.target.template.templateFrom.*.secret.name, target: v1/Secret}

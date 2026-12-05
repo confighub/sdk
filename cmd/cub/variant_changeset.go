@@ -175,17 +175,14 @@ func variantChangeSetCloseCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	var gates *goclientnew.ChangeSetCloseResult
-	detached, failed := 0, 0
-	var firstFailure *goclientnew.ResponseError
+	detached := 0
+	var failed []*goclientnew.ResponseError
 	for _, response := range responses {
 		if gates == nil && response.ChangeSetClose != nil {
 			gates = response.ChangeSetClose
 		}
 		if response.Error != nil {
-			failed++
-			if firstFailure == nil {
-				firstFailure = response.Error
-			}
+			failed = append(failed, response.Error)
 			continue
 		}
 		detached++
@@ -193,10 +190,10 @@ func variantChangeSetCloseCmdRun(cmd *cobra.Command, args []string) error {
 	if gates != nil {
 		displayChangeSetCloseGates(gates)
 	}
-	if failed > 0 {
+	if len(failed) > 0 {
 		// Every Unit of a ChangeSet whose gates refused it fails the same way, so one says it.
-		displayBulkFailure("close the changeset on", "unit", firstFailure)
-		return errors.Errorf("changeset %s was not closed: %d unit(s) could not be taken out of it", args[1], failed)
+		displayBulkFailure("close the changeset on", "unit", failed[0])
+		return changeSetCloseFailure(args[1], detached, failed)
 	}
 	verb := "Closed"
 	if variantChangeSetCloseArgs.dryRun {
@@ -208,6 +205,18 @@ func variantChangeSetCloseCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	tprint("%s changeset %s%s, taking %d unit(s) out of it", verb, args[1], forced, detached)
 	return nil
+}
+
+// changeSetCloseFailure is the error of a close that could not take the failed Units out of the
+// changeset. Taking the first Unit out closes the changeset, so when any was taken out it closed,
+// and the Units whose writes then failed for reasons of their own stay in it: the command did
+// part of what it was asked. When none was, the changeset is still open, and the command exits as
+// its Units were refused.
+func changeSetCloseFailure(changeSet string, detached int, failed []*goclientnew.ResponseError) error {
+	if detached > 0 {
+		return bulkFailure(detached, failed, "changeset %s was closed, but %d unit(s) could not be taken out of it", changeSet, len(failed))
+	}
+	return bulkFailure(detached, failed, "changeset %s was not closed: %d unit(s) could not be taken out of it", changeSet, len(failed))
 }
 
 // patchUnitsChangeSet bulk-patches the units the where clause selects with patch, returning each

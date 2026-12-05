@@ -434,9 +434,14 @@ func runSingleUnitCreate(args []string) error {
 		newParams.UpstreamUnitId = &upstreamUnitID
 	}
 	if unitCreateArgs.upstreamRevision != "" {
-		// The revision named is one of the *upstream* unit's, so a delta relative to head is
-		// resolved against its head rather than this unit's -- which does not exist yet.
-		upstreamRevision, err := parseUpstreamRevision(unitCreateArgs.upstreamRevision, newUnit.HeadRevisionNum)
+		// The revision named is one of the *upstream* unit's, so it is looked up in the upstream
+		// unit's space, and a delta relative to head is resolved against its head rather than this
+		// unit's -- which does not exist yet.
+		revisionSpaceID := spaceID
+		if upstreamSpaceID != uuid.Nil {
+			revisionSpaceID = upstreamSpaceID
+		}
+		upstreamRevision, err := parseUpstreamRevision(revisionSpaceID.String(), unitCreateArgs.upstreamRevision, newUnit.HeadRevisionNum)
 		if err != nil {
 			return err
 		}
@@ -619,7 +624,7 @@ func runBulkUnitCreate() error {
 	if unitCreateArgs.upstreamRevision != "" {
 		// Each clone resolves it against its own source unit, so there is no single head to
 		// measure a delta from.
-		upstreamRevision, err := parseUpstreamRevision(unitCreateArgs.upstreamRevision, 0)
+		upstreamRevision, err := parseUpstreamRevision(defaultSpaceID(), unitCreateArgs.upstreamRevision, 0)
 		if err != nil {
 			return err
 		}

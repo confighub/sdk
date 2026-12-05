@@ -25,6 +25,10 @@ type Separation struct {
 	// Reevaluated is how many Units the rules were run on again: those the rule failed, whose
 	// findings of the separated checks move to the new rules.
 	Reevaluated int `json:"reevaluated,omitempty"`
+	// Failed are the Spaces and Targets whose Triggers could not be re-listed, and why, so the
+	// new rules do not run there yet. The separation skipped them and went on with the rest, and
+	// fails once it has reported them.
+	Failed []Skip `json:"failed,omitempty"`
 
 	pack  Pack
 	rules []Rule // the rule, and a rule per separated check
@@ -115,10 +119,10 @@ func ExecuteSeparation(ctx context.Context, client *cubapi.Client, sep *Separati
 	if err != nil {
 		return err
 	}
-	for _, w := range plan.AlreadyWired {
-		if err := patchSelection(ctx, client, w, map[string]any{}); err != nil {
-			return fmt.Errorf("refresh %s: %w", w.Name(), err)
-		}
+	sep.Failed, err = updateSelections(ctx, client, plan.AlreadyWired, "re-listing its Triggers",
+		func(string) {}, func(Wiring) map[string]any { return map[string]any{} }, func(Wiring) {})
+	if err != nil {
+		return err
 	}
 	sep.Committed = true
 	if sep.Reevaluated, err = reevaluateFailing(ctx, client, sep.group.TriggerID, ids, sep.group.ToolchainType); err != nil {

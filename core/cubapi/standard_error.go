@@ -128,7 +128,28 @@ func errorResponseMessage(body any) (string, bool) {
 	return "", false
 }
 
+// APIError is an error response of the ConfigHub API, as InterpretErrorGeneric returns it. Its
+// message is what InterpretErrorGeneric has always returned; the fields let a caller act on the
+// error without parsing it, as RefusalOf does.
+type APIError struct {
+	// StatusCode is the response's HTTP status.
+	StatusCode int
+	// RequestID is the server's ID for the request, from its X-Request-Id header.
+	RequestID string
+	// Response is the error the body carries, nil if it carries none.
+	Response *goclientnew.ResponseError
+	// Body is the decoded body: a *goclientnew.StandardErrorResponse, or the operation's own
+	// response type for an operation that refuses in it, such as a
+	// *goclientnew.ReleasePublishResponse. Nil when the body could not be decoded.
+	Body any
+
+	message string
+}
+
+func (e *APIError) Error() string { return e.message }
+
 // InterpretErrorGeneric checks the response for any errors and returns an error if found.
+// An error response is returned as an *APIError.
 // If we found no non-nil JSON4xx or JSON5xx, presumably it is a 2xx success or client initiated termination.
 func InterpretErrorGeneric(err error, resp interface{}) error {
 	if err != nil {
@@ -159,15 +180,22 @@ func InterpretErrorGeneric(err error, resp interface{}) error {
 	if statusCode := reflect.ValueOf(resp).MethodByName("StatusCode"); statusCode.IsValid() {
 		code = int(statusCode.Call(nil)[0].Int())
 	}
+	apiError := func(body any, format string, args ...any) error {
+		e := &APIError{StatusCode: code, RequestID: requestID, Body: body, message: fmt.Sprintf(format, args...)}
+		if body != nil {
+			e.Response = errorResponseError(body)
+		}
+		return e
+	}
 	reportError := func(name string, body any) error {
 		message, ok := errorResponseMessage(body)
 		if !ok {
-			return fmt.Errorf("unexpected response type for %s status %d req %s: %T", name, code, requestID, body)
+			return apiError(body, "unexpected response type for %s status %d req %s: %T", name, code, requestID, body)
 		}
 		if code == http.StatusUnauthorized {
-			return fmt.Errorf("authentication problem. Try logging in (again).\nDetailed message: %s. ", message)
+			return apiError(body, "authentication problem. Try logging in (again).\nDetailed message: %s. ", message)
 		}
-		return fmt.Errorf("HTTP %d for req %s: %s", code, requestID, message)
+		return apiError(body, "HTTP %d for req %s: %s", code, requestID, message)
 	}
 
 	// Iterate over fields, looking for JSON<StatusCode> that isn't 200.
@@ -194,9 +222,9 @@ func InterpretErrorGeneric(err error, resp interface{}) error {
 			if json.Unmarshal(field.Bytes(), &standard) == nil && (standard.Message != "" || standard.Error != nil) {
 				return reportError("Body", &standard)
 			}
-			return fmt.Errorf("HTTP %d for req %s: %s", code, requestID, strings.TrimSpace(string(field.Bytes())))
+			return apiError(nil, "HTTP %d for req %s: %s", code, requestID, strings.TrimSpace(string(field.Bytes())))
 		}
-		return fmt.Errorf("HTTP %d for req %s with no response body", code, requestID)
+		return apiError(nil, "HTTP %d for req %s with no response body", code, requestID)
 	}
 	// This should be a nil JSON200 response
 	return errors.New("no response body from server for req " + requestID)

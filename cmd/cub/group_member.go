@@ -14,9 +14,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const groupMemberAuthorization = `An organization admin or manager may change a group's service accounts. So may a member of the
-group who has Manage permission on the service account. An admin or manager who is not a member
-names the group by ID, since only members can look a group up by slug.`
+const groupMemberAuthorization = `Changing a group's service accounts takes Manage permission on the service account, whoever
+you are, since the service account gets whatever the group is granted. An organization admin or
+manager has Manage on every service account through their role, and may change a group they are
+not a member of; anyone else must also be a member of the group. An admin or manager who is not a
+member names the group by ID, since only members can look a group up by slug.`
 
 var groupAddCmd = &cobra.Command{
 	Use:   "add <group> <member>",

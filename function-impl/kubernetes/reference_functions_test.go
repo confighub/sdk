@@ -372,6 +372,71 @@ roleRef:
 		api.PropertyValueAlternatives(required["web/to-unknown"]))
 }
 
+// An ExternalSecret's store reference names a SecretStore or a ClusterSecretStore, and says
+// which beside the name, so its reference requires that one type. With no kind it names a
+// SecretStore, as the external-secrets API defaults it.
+func TestSecretStoreReferencesRequireTheKindTheyName(t *testing.T) {
+	const bundle = `apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: from-default
+  namespace: web
+spec:
+  secretStoreRef:
+    name: vault
+  data:
+  - secretKey: password
+    sourceRef:
+      storeRef:
+        name: other
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: from-store
+  namespace: web
+spec:
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: from-cluster-store
+  namespace: web
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault
+  dataFrom:
+  - sourceRef:
+      storeRef:
+        kind: ClusterSecretStore
+        name: other
+`
+	resp, err := testFunctionHandler.InvokeCore(context.Background(), &api.FunctionInvocationRequest{
+		ConfigData:          bundle,
+		FunctionInvocations: []api.FunctionInvocation{{FunctionName: "get-references"}},
+	})
+	require.NoError(t, err)
+	require.True(t, resp.Success, "get-references should succeed; errors: %v", resp.ErrorMessages)
+	var values api.AttributeValueList
+	require.NoError(t, json.Unmarshal(resp.Outputs[api.OutputTypeAttributeValueList], &values))
+
+	required := map[string]string{}
+	for _, v := range values {
+		if v.Details != nil {
+			required[string(v.ResourceName)+" "+string(v.Path)] = v.Details.NeededRequired[api.PropertyKeyResourceType]
+		}
+	}
+	assert.Equal(t, "external-secrets.io/v1/SecretStore", required["web/from-default spec.secretStoreRef.name"])
+	assert.Equal(t, "external-secrets.io/v1/SecretStore", required["web/from-default spec.data.0.sourceRef.storeRef.name"])
+	assert.Equal(t, "external-secrets.io/v1/SecretStore", required["web/from-store spec.secretStoreRef.name"])
+	assert.Equal(t, "external-secrets.io/v1/ClusterSecretStore", required["web/from-cluster-store spec.secretStoreRef.name"])
+	assert.Equal(t, "external-secrets.io/v1/ClusterSecretStore", required["web/from-cluster-store spec.dataFrom.0.sourceRef.storeRef.name"])
+}
+
 // A ConfigMap rendered from AppConfig is consumed one way, and says which; any other ConfigMap
 // can be mounted as files or read as environment variables, so it satisfies both kinds of
 // reference.

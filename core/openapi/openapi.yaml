@@ -70551,11 +70551,11 @@ components:
           x-go-type-skip-optional-pointer: true
         Reason:
           description: 'Why the gate does not hold, as a code: NotPromoted, PreviousStageEmpty,
-            NotReleased, ValidationErrors, NotChecked, NotMarked, NoReleaseTarget,
-            NoRelease, NoLiveStatus, NotSynced, Deploying, DeployFailed, Unhealthy,
-            AttestationsMissing, AttestationRejected, DuplicateResources, ExpressionFalse,
-            EvaluationFailed, or UnknownPrerequisite. A client that does not know
-            a code shows Message.'
+            NotReleased, ValidationErrors, AwaitingTriggers, NotChecked, NotMarked,
+            NoReleaseTarget, NoRelease, NoLiveStatus, NotSynced, Deploying, DeployFailed,
+            Unhealthy, AttestationsMissing, AttestationRejected, DuplicateResources,
+            ExpressionFalse, EvaluationFailed, or UnknownPrerequisite. A client that
+            does not know a code shows Message.'
           type: string
           x-go-type-skip-optional-pointer: true
         Satisfied:
@@ -71962,6 +71962,18 @@ components:
           description: Structured error details like field violations
         Message:
           description: The primary error message
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Reason:
+          description: 'What refused the request, as a code, where Type is only its
+            category; empty for an error no code names. A conflict, which reading
+            the state again says whether retrying can get past: VersionConflict, ConcurrentChange,
+            AlreadyExists, AwaitingTriggers, NotSettled, PlanChanged, Archived, or
+            CommandRunsInFlight. A safeguard, which retrying the same request cannot
+            get past: DeleteGated, DestroyGated, ValidationErrors, ReleaseTriggersFailed,
+            PrerequisitesUnmet, ChangeSetCloseGated, PriorRevisions, ChangeSetIncomplete,
+            ChangeSetLocked, ChangeTrackingRequired, StillReferenced, or QuotaExceeded.
+            A client that does not know a code reads Message'
           type: string
           x-go-type-skip-optional-pointer: true
         Status:

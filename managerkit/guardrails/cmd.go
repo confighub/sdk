@@ -151,17 +151,35 @@ func (p Pack) BindInstallFlags(cmd *cobra.Command, policySpace *string, commit *
 func (p Pack) Report(cmd *cobra.Command, client *cubapi.Client, plan Plan, commit bool, output string) error {
 	if commit {
 		out := managerkit.ProgressWriter(cmd, output)
-		if err := p.Execute(cmd.Context(), client, plan.PolicySpace, plan,
-			func(line string) { cliutil.Fprintln(out, line) }); err != nil {
+		failed, err := p.Execute(cmd.Context(), client, plan.PolicySpace, plan,
+			func(line string) { cliutil.Fprintln(out, line) })
+		if err != nil {
 			return err
 		}
 		plan.Committed = true
+		plan.Failed = failed
 	}
-	if done, err := managerkit.Render(cmd.OutOrStdout(), output, plan); done || err != nil {
+	done, err := managerkit.Render(cmd.OutOrStdout(), output, plan)
+	if err != nil {
 		return err
 	}
-	PrintPlan(cmd, plan)
-	return nil
+	if !done {
+		PrintPlan(cmd, plan)
+	}
+	return failedError(plan.Failed)
+}
+
+// failedError is the error of a commit that skipped the Spaces and Targets in failed, which wrote
+// the rest: these are writes it meant to make and did not, unlike those the plan chose to skip.
+func failedError(failed []Skip) error {
+	if len(failed) == 0 {
+		return nil
+	}
+	names := make([]string, len(failed))
+	for i, s := range failed {
+		names[i] = s.Name()
+	}
+	return fmt.Errorf("could not update %d Space(s) or Target(s), which it skipped: %s", len(failed), strings.Join(names, ", "))
 }
 
 // exampleSelection is the selection of a Space that has opted into this group
@@ -330,6 +348,14 @@ func PrintPlan(cmd *cobra.Command, plan Plan) {
 		tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
 		fmt.Fprintln(tw, "  SKIPPED\tREASON")
 		for _, s := range plan.Skipped {
+			fmt.Fprintf(tw, "  %s\t%s\n", s.Name(), s.Reason)
+		}
+		_ = tw.Flush()
+	}
+	if len(plan.Failed) > 0 {
+		tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, "  FAILED\tREASON")
+		for _, s := range plan.Failed {
 			fmt.Fprintf(tw, "  %s\t%s\n", s.Name(), s.Reason)
 		}
 		_ = tw.Flush()

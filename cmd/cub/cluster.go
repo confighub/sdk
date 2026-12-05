@@ -180,7 +180,7 @@ in the cluster (Argo CD, Sveltos or Flux) pulls its config from ConfigHub's OCI
 registry as the cluster's service account, so adding an Argo Application is a
 single cub unit create.
 
-  cub cluster attach   wire a cluster you already have into ConfigHub (Argo CD only)
+  cub cluster attach   wire a cluster you already have into ConfigHub
   cub cluster detach   the inverse: remove the wiring, leave the cluster running
   cub cluster create   create a local kind cluster, without attaching it
   cub cluster controller-install

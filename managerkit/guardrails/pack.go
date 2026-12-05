@@ -16,8 +16,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"regexp"
 	"slices"
 	"sort"
@@ -324,6 +326,10 @@ type Plan struct {
 	// so that a rule the install adds runs there too.
 	AlreadyWired []Wiring `json:"alreadyWired"`
 	Skipped      []Skip   `json:"skipped"`
+	// Failed are the Spaces and Targets a commit could not wire or re-list, and
+	// why. The install skipped them and went on with the rest, and fails once it
+	// has reported them.
+	Failed []Skip `json:"failed,omitempty"`
 	// Priority and EnforcedBy, when set, are written to every rule's Trigger as
 	// its enforcement annotations; empty leaves what a Trigger has.
 	Priority   string `json:"priority,omitempty"`
@@ -564,8 +570,13 @@ func (p Pack) decide(plan *Plan, w Wiring, policySpace, where, triggerFilterID s
 // of the Spaces and Targets already wired, which would not otherwise run a
 // rule added since.
 //
+// A Space or Target that cannot be wired or re-listed, such as one the server
+// refuses to update, is skipped rather than stopping the install, so that one
+// broken Space does not leave the rest of the fleet without the group's rules.
+// Execute returns those it skipped, and why.
+//
 // progress, when non-nil, is called with a line per step for a CLI to print.
-func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace string, plan Plan, progress func(string)) error {
+func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace string, plan Plan, progress func(string)) ([]Skip, error) {
 	say := func(s string) {
 		if progress != nil {
 			progress(s)
@@ -578,41 +589,87 @@ func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace st
 		Labels: map[string]string{"role": "policy"},
 	})
 	if err != nil {
-		return fmt.Errorf("create policy space %s: %w", policySpace, err)
+		return nil, fmt.Errorf("create policy space %s: %w", policySpace, err)
 	}
 	rules := plan.rules
 	if rules == nil {
 		// A plan not built by PlanFor installs the declared rules and the default checks.
 		if rules, _, err = p.layout(nil, CheckSelection{}); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	rules = slices.Clone(rules)
 	if err := p.ensureLibraries(ctx, client, ps.SpaceID, rules); err != nil {
-		return err
+		return nil, err
 	}
 	for _, r := range rules {
 		if _, err := p.ensureRule(ctx, client, ps.SpaceID, r, nil, plan.enforcementAnnotations()); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	say(fmt.Sprintf("Guardrail group %q ready in %s.", p.Group, policySpace))
 
-	for _, w := range plan.Wire {
-		if err := patchSelection(ctx, client, w, map[string]any{"WhereTrigger": w.WhereTrigger}); err != nil {
-			return fmt.Errorf("wire %s: %w", w.Name(), err)
+	failed, err := updateSelections(ctx, client, plan.Wire, "wiring it", say,
+		func(w Wiring) map[string]any { return map[string]any{"WhereTrigger": w.WhereTrigger} },
+		func(w Wiring) { say("  wired " + w.Name()) })
+	if err != nil {
+		return failed, err
+	}
+	relisted := 0
+	notRelisted, err := updateSelections(ctx, client, plan.AlreadyWired, "re-listing its Triggers", say,
+		func(Wiring) map[string]any { return map[string]any{} },
+		func(Wiring) { relisted++ })
+	failed = append(failed, notRelisted...)
+	if relisted > 0 {
+		say(fmt.Sprintf("  re-listed the Triggers of %d already wired", relisted))
+	}
+	return failed, err
+}
+
+// updateSelections merge-patches each of wirings with what fields gives for it, which re-lists its
+// Triggers, and calls done for each one updated. One the server refuses to update is skipped, and
+// returned with the server's reason, so that one broken Space does not leave the rest without the
+// rules; say reports each skip. An error every other update would meet too, such as no answer
+// from the server, stops it, and is returned with those skipped so far.
+func updateSelections(ctx context.Context, client *cubapi.Client, wirings []Wiring, what string, say func(string),
+	fields func(Wiring) map[string]any, done func(Wiring)) ([]Skip, error) {
+	var skipped []Skip
+	for _, w := range wirings {
+		err := patchSelection(ctx, client, w, fields(w))
+		var stop stopsEveryUpdate
+		switch {
+		case errors.As(err, &stop):
+			return skipped, fmt.Errorf("%s %s: %w", what, w.Name(), stop.error)
+		case err != nil:
+			s := Skip{Space: w.Space, Target: w.Target, Reason: fmt.Sprintf("%s failed: %v", what, err)}
+			skipped = append(skipped, s)
+			say(fmt.Sprintf("  skipped %s: %s", s.Name(), s.Reason))
+		default:
+			done(w)
 		}
-		say("  wired " + w.Name())
 	}
-	for _, w := range plan.AlreadyWired {
-		if err := patchSelection(ctx, client, w, map[string]any{}); err != nil {
-			return fmt.Errorf("refresh %s: %w", w.Name(), err)
-		}
+	return skipped, nil
+}
+
+// stopsEveryUpdate is an error updating one Space or Target that every other update would meet
+// too: the request was cancelled or got no answer, or the server answered that the caller is not
+// signed in or that it is unavailable. Anything else, a 403 included, since permissions differ
+// from Space to Space, is about the one being updated.
+type stopsEveryUpdate struct{ error }
+
+func (e stopsEveryUpdate) Unwrap() error { return e.error }
+
+// selectionError is the error of a Space's or Target's update that err and res describe.
+func selectionError(ctx context.Context, err error, res cubapi.APIResponse) error {
+	interpreted := cubapi.InterpretErrorGeneric(err, res)
+	if ctx.Err() != nil || err != nil {
+		return stopsEveryUpdate{interpreted}
 	}
-	if len(plan.AlreadyWired) > 0 {
-		say(fmt.Sprintf("  re-listed the Triggers of %d already wired", len(plan.AlreadyWired)))
+	switch res.StatusCode() {
+	case http.StatusUnauthorized, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		return stopsEveryUpdate{interpreted}
 	}
-	return nil
+	return interpreted
 }
 
 // ensureRule writes rule r's Trigger in the policy Space, and returns it. A
@@ -710,14 +767,14 @@ func patchSelection(ctx context.Context, client *cubapi.Client, w Wiring, fields
 		res, err := client.API.PatchSpaceWithBodyWithResponse(ctx, w.spaceID,
 			&goclientnew.PatchSpaceParams{RefreshTriggers: &refresh}, mergePatchContentType, bytes.NewReader(body))
 		if cubapi.IsAPIError(err, res) {
-			return cubapi.InterpretErrorGeneric(err, res)
+			return selectionError(ctx, err, res)
 		}
 		return nil
 	}
 	res, err := client.API.PatchTargetWithBodyWithResponse(ctx, w.spaceID, w.targetID,
 		&goclientnew.PatchTargetParams{RefreshTriggers: &refresh}, mergePatchContentType, bytes.NewReader(body))
 	if cubapi.IsAPIError(err, res) {
-		return cubapi.InterpretErrorGeneric(err, res)
+		return selectionError(ctx, err, res)
 	}
 	return nil
 }

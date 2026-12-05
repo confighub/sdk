@@ -865,7 +865,7 @@ func confirmEmpties(emptied []string, what, noConsole string) error {
 	tprint("Their resources are withdrawn from the cluster by the next Release. Nothing is deleted.")
 
 	if noConsole != "" {
-		return fmt.Errorf("refusing to empty %d Unit(s): %s; pass --yes", len(emptied), noConsole)
+		return cubapi.Refused(cubapi.RefusedBySafeguard, fmt.Errorf("refusing to empty %d Unit(s): %s; pass --yes", len(emptied), noConsole))
 	}
 	tprint("")
 	fmt.Print("Continue? [y/N]: ")

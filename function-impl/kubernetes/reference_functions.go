@@ -36,6 +36,8 @@ type referenceSpec struct {
 	// targetScope is where, relative to the object holding the reference, it names its
 	// target's namespace. Empty for a reference within the referrer's own namespace.
 	targetScope string
+	// defaultTarget says target is the one a reference with no kind beside its name names.
+	defaultTarget bool
 }
 
 // initReferenceFunctions registers the needs and provides for every reference the
@@ -68,6 +70,7 @@ func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
 			path:          api.UnresolvedPath(reference.Path),
 			target:        reference.Target,
 			targetScope:   reference.TargetScope,
+			defaultTarget: reference.DefaultTarget,
 		})
 	}
 
@@ -136,9 +139,13 @@ func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
 	for key, specs := range needsByPath {
 		var enrichers []yamlkit.AttributeEnricher
 		var targetTypes []api.ResourceType
+		var defaultType api.ResourceType
 		configMap, targetScope := false, ""
 		for _, spec := range specs {
 			targetTypes = append(targetTypes, spec.target)
+			if spec.defaultTarget {
+				defaultType = spec.target
+			}
 			// Attach the ConfigMap enricher for needed paths that reference ConfigMaps.
 			if spec.target == "v1/ConfigMap" {
 				configMap = true
@@ -154,7 +161,7 @@ func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
 			enrichers = append(enrichers, neededNamespaceEnricher(targetScope))
 		}
 		if len(targetTypes) > 1 {
-			enrichers = append(enrichers, neededKindEnricher(targetTypes))
+			enrichers = append(enrichers, neededKindEnricher(targetTypes, defaultType))
 		}
 		enricherByPath[key] = chainEnrichers(enrichers...)
 	}
@@ -232,9 +239,11 @@ func neededNamespaceEnricher(targetScope string) yamlkit.AttributeEnricher {
 // object holding the reference names beside it: a RoleBinding's roleRef.kind says whether
 // roleRef.name is a Role or a ClusterRole, and an autoscaler's scaleTargetRef.kind which workload
 // it scales. Without it the reference is satisfied by a resource of any of its types with that
-// name, so a binding to a Role also matches a same-named ClusterRole. A kind that is not one of
-// the types, or no kind at all, leaves every type acceptable.
-func neededKindEnricher(targetTypes []api.ResourceType) yamlkit.AttributeEnricher {
+// name, so a binding to a Role also matches a same-named ClusterRole. No kind at all requires
+// defaultType, the type the API takes an omitted kind to mean -- an ExternalSecret's
+// secretStoreRef names a SecretStore unless it says otherwise -- or, for a reference that has
+// none, leaves every type acceptable, as does a kind that is not one of the types.
+func neededKindEnricher(targetTypes []api.ResourceType, defaultType api.ResourceType) yamlkit.AttributeEnricher {
 	return func(doc *gaby.YamlDoc, attr *api.AttributeValue, isProvided bool) error {
 		if isProvided || doc == nil {
 			return nil
@@ -246,6 +255,9 @@ func neededKindEnricher(targetTypes []api.ResourceType) yamlkit.AttributeEnriche
 		}
 		kind, found, _ := yamlkit.YamlSafePathGetValue[string](doc, api.ResolvedPath(path[:dot+1]+"kind"), true)
 		if !found || kind == "" {
+			if defaultType != "" {
+				requireResourceType(attr, defaultType)
+			}
 			return nil
 		}
 		for _, targetType := range targetTypes {
@@ -254,17 +266,22 @@ func neededKindEnricher(targetTypes []api.ResourceType) yamlkit.AttributeEnriche
 			if !strings.EqualFold(typeString[strings.LastIndex(typeString, "/")+1:], kind) {
 				continue
 			}
-			if attr.Details == nil {
-				attr.Details = &api.AttributeDetails{}
-			}
-			if attr.Details.NeededRequired == nil {
-				attr.Details.NeededRequired = make(map[string]string)
-			}
-			attr.Details.NeededRequired[api.PropertyKeyResourceType] = string(targetType)
+			requireResourceType(attr, targetType)
 			return nil
 		}
 		return nil
 	}
+}
+
+// requireResourceType narrows a reference's ResourceType requirement to one type.
+func requireResourceType(attr *api.AttributeValue, resourceType api.ResourceType) {
+	if attr.Details == nil {
+		attr.Details = &api.AttributeDetails{}
+	}
+	if attr.Details.NeededRequired == nil {
+		attr.Details.NeededRequired = make(map[string]string)
+	}
+	attr.Details.NeededRequired[api.PropertyKeyResourceType] = string(resourceType)
 }
 
 // providedNamespaceEnricher offers a target's namespace on its name, for a type some reference

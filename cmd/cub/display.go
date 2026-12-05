@@ -615,6 +615,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 	failureCount := 0
 	var failureLines []string
 	var successMessages []string
+	var failures []*goclientnew.ResponseError
 
 	for _, resp := range *responses {
 		if resp.Error == nil {
@@ -624,6 +625,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 			}
 		} else {
 			failureCount++
+			failures = append(failures, resp.Error)
 			failureLines = append(failureLines, bulkFailureLines(operationName, entityName, "", resp.Error)...)
 		}
 	}
@@ -660,7 +662,7 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 
 	// Return error based on status code and failure count
 	if statusCode == 207 || failureCount > 0 {
-		return partialFailure(successCount, failureCount, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
+		return bulkFailure(successCount, failures, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
 	}
 
 	return nil
@@ -703,11 +705,13 @@ func displayBulkGenericCreateOrUpdateResults[T any](
 	failureCount := 0
 	var successNames []string
 	var failureLines []string
+	var failures []*goclientnew.ResponseError
 
 	for i := range *responses {
 		resp := &(*responses)[i]
 		if err := getError(resp); err != nil {
 			failureCount++
+			failures = append(failures, err)
 			failureLines = append(failureLines, bulkFailureLines(operationName, entityName, getName(resp), err)...)
 		} else {
 			successCount++
@@ -761,7 +765,7 @@ func displayBulkGenericCreateOrUpdateResults[T any](
 
 	// Return error based on status code and failure count
 	if statusCode == 207 || failureCount > 0 {
-		return partialFailure(successCount, failureCount, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
+		return bulkFailure(successCount, failures, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
 	}
 
 	return nil

@@ -246,7 +246,7 @@ func init() {
 	unitUpdateCmd.Flags().StringVar(&priorRevisions, "prior-revisions", "", "with --change-order and --upgrade or --resolve, what to do for a unit that has not merged as far as the change order's start on its source -- typically because a link in the source's space, such as a TransformPaths link, wrote revisions after the unit last merged: Include (the default) merges those revisions first, as revisions that do not carry the change order, and puts the start tag after them; Skip merges only the change order's range, as though the unit had already merged as far as its start, and those revisions do not arrive later; Error refuses, naming the unit, the link, and the revisions; All merges them as Include does; Defer merges only the change order's range and leaves those revisions pending, to be taken or skipped later, with the link's merge pointer where it was and the range marked merged above it. Defaults to the change order's PriorRevisions")
 	unitUpdateCmd.Flags().StringVarP(&unitUpdateToolchainType, "toolchain", "t", "", "toolchain type to change the unit to, for a unit created with the wrong one; the unit's data is not converted")
 	unitUpdateCmd.Flags().BoolVar(&unitUpdateUnreleasable, "unreleasable", false, "leave the unit out of its space's releases, so it is delivered to no target; --unreleasable=false releases it again")
-	unitUpdateCmd.Flags().StringVar(&restore, "restore", "", "restore to a revision: a tag slug, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, an integer (revision number), a negative delta from head, or one of HeadRevisionNum/LastReleasedRevisionNum, optionally prefixed with Before:")
+	unitUpdateCmd.Flags().StringVar(&restore, "restore", "", "restore to a revision: a tag slug, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, an integer (revision number), a negative delta from head, or one of HeadRevisionNum/LastReleasedRevisionNum, optionally prefixed with Before:. A unit the named Tag, ChangeSet, ChangeOrder or Release does not mark is reported and left as it is")
 	unitUpdateCmd.Flags().StringVar(&resolve, "resolve", "", "resolve links from this unit: Link:* for every link that can resolve, Link:<uuid> or Link:<slug> for one, just <slug> (e.g. space/link-name), or Link:<where expression> to select among them (e.g. \"Link:UpdateType = 'MergeUnits'\") -- the form to use in a bulk operation, where a uuid cannot be. An AutoUpdate link can be resolved by hand and does nothing when it is already level with its source")
 	unitUpdateCmd.Flags().BoolVar(&unitUpdateEmpty, "empty", false, "replace the unit's configuration with nothing; the next release of its space removes what earlier releases deployed of it, unless a destroy gate on the unit refuses that release")
 	unitUpdateCmd.Flags().BoolVar(&isUpgrade, "upgrade", false, "upgrade the unit to the latest version of its upstream unit")
@@ -325,7 +325,8 @@ func checkConflictingArgs(args []string) bool {
 					checkRestore = strings.TrimPrefix(restore, "Before:")
 				}
 
-				// Check for Tag:, ChangeSet:, or Revision: prefixed values, or special values
+				// Check for Tag:, ChangeSet:, ChangeOrder:, Release: or Revision: prefixed values, or
+				// special values. Each names a Revision of every Unit, rather than of one.
 				parts := strings.Split(checkRestore, ":")
 				var isValidPrefix bool
 
@@ -333,7 +334,7 @@ func checkConflictingArgs(args []string) bool {
 				case 2:
 					// EntityType:Identifier format
 					isValidPrefix = parts[0] == "Tag" || parts[0] == "ChangeSet" ||
-						parts[0] == "ChangeOrder" || parts[0] == "Revision"
+						parts[0] == "ChangeOrder" || parts[0] == "Release" || parts[0] == "Revision"
 				case 1:
 					// Simple identifier - check if it's a valid restore value
 					_, isValidPrefix = restoreValues[parts[0]]
@@ -342,7 +343,7 @@ func checkConflictingArgs(args []string) bool {
 				}
 
 				if !isValidPrefix {
-					failOnError(fmt.Errorf("bulk patch mode doesn't support revision UUID or number restore values, only unit revision fields like LastReleasedRevisionNum, Tag:slug, ChangeSet:slug, Revision:uuid, or Before:value"))
+					failOnError(fmt.Errorf("bulk patch mode doesn't support revision UUID or number restore values, only unit revision fields like LastReleasedRevisionNum, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, or Before:value"))
 				}
 			}
 		}
@@ -1002,12 +1003,14 @@ func runBulkUnitUpdate() error {
 	if mergeSource != "" {
 		var mergeSourceStr string
 		var mergeHeadRevisionNum int64
+		var mergeSpaceID string
 
 		// Note: For bulk operations, "Self" means different units for each item, so there is no
 		// single head to count a delta back from.
 		if mergeSource == "Self" {
 			mergeSourceStr = "Self"
 			mergeHeadRevisionNum = 0
+			mergeSpaceID = defaultSpaceID()
 		} else {
 			// Parse merge source unit
 			mergeSourceUnit, err := resolveUnit(mergeSource, defaultSpaceID(), "UnitID,SpaceID,HeadRevisionNum")
@@ -1017,9 +1020,12 @@ func runBulkUnitUpdate() error {
 
 			mergeSourceStr = mergeSourceUnit.Unit.UnitID.String()
 			mergeHeadRevisionNum = mergeSourceUnit.Unit.HeadRevisionNum
+			// The merge range is the source's Revisions, so what names them is looked up in
+			// its Space, as for a single unit.
+			mergeSpaceID = mergeSourceUnit.Unit.SpaceID.String()
 		}
 		params.MergeSource = &mergeSourceStr
-		mergeBaseFormatted, mergeBaseIsUUID, err := parseSelectedRevisionParameter(mergeBase, serverResolvedRevision, mergeHeadRevisionNum)
+		mergeBaseFormatted, mergeBaseIsUUID, err := parseSelectedRevisionParameterIn(mergeSpaceID, mergeBase, serverResolvedRevision, mergeHeadRevisionNum)
 		if err != nil {
 			return fmt.Errorf("invalid merge base specification: %w", err)
 		}
@@ -1029,7 +1035,7 @@ func runBulkUnitUpdate() error {
 		}
 		params.MergeBase = &mergeBaseFormatted
 
-		mergeEndFormatted, mergeEndIsUUID, err := parseSelectedRevisionParameter(mergeEnd, serverResolvedRevision, mergeHeadRevisionNum)
+		mergeEndFormatted, mergeEndIsUUID, err := parseSelectedRevisionParameterIn(mergeSpaceID, mergeEnd, serverResolvedRevision, mergeHeadRevisionNum)
 		if err != nil {
 			return fmt.Errorf("invalid merge end specification: %w", err)
 		}
@@ -1348,15 +1354,16 @@ func parseSourceEndRevision(revisionSpec string, currentUnit *goclientnew.Unit, 
 
 // parseUpstreamRevision formats --upstream-revision for the API.
 //
-// The revision named is one of the *upstream* unit's, so a delta relative to head is resolved
-// against upstreamHeadRevisionNum. In bulk mode there is no single upstream unit -- each clone
-// resolves the spec against its own source -- so pass 0, which rejects a delta rather than
+// The revision named is one of the *upstream* unit's, so a bare Tag, ChangeSet or ChangeOrder
+// slug, or a Release number, is looked up in upstreamSpaceID, and a delta relative to head is
+// resolved against upstreamHeadRevisionNum. In bulk mode there is no single upstream unit -- each
+// clone resolves the spec against its own source -- so pass 0, which rejects a delta rather than
 // measuring it from the wrong unit.
-func parseUpstreamRevision(revisionSpec string, upstreamHeadRevisionNum int64) (string, error) {
+func parseUpstreamRevision(upstreamSpaceID string, revisionSpec string, upstreamHeadRevisionNum int64) (string, error) {
 	if strings.HasPrefix(revisionSpec, "-") && upstreamHeadRevisionNum == 0 {
 		return "", fmt.Errorf("--upstream-revision relative to head is not supported here, since the source is not a single unit; name a Tag, a ChangeSet, a ChangeOrder, or an absolute revision")
 	}
-	formatted, isUUID, err := parseSelectedRevisionParameter(revisionSpec, serverResolvedRevision, upstreamHeadRevisionNum)
+	formatted, isUUID, err := parseSelectedRevisionParameterIn(upstreamSpaceID, revisionSpec, serverResolvedRevision, upstreamHeadRevisionNum)
 	if err != nil {
 		return "", fmt.Errorf("invalid upstream revision specification: %w", err)
 	}

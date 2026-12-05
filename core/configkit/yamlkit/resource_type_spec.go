@@ -143,6 +143,12 @@ type AttributePath struct {
 	// targets in different scopes apart.
 	TargetScope string `json:"targetScope,omitempty"`
 
+	// DefaultTarget marks, among the targets declared for one path, the one the reference names
+	// when the object holding it leaves out the kind beside the name: an ExternalSecret's
+	// secretStoreRef names a SecretStore unless its kind says ClusterSecretStore. Without one, a
+	// reference with no kind may name any of the path's targets.
+	DefaultTarget bool `json:"defaultTarget,omitempty"`
+
 	// Optional says a reference may be left unset, so a resource can be created without it and
 	// given it afterwards: how an applier breaks a cycle of references.
 	Optional bool `json:"optional,omitempty"`
@@ -490,6 +496,10 @@ func (c *CompiledSpecs) addDeclaration(
 						attributeName, attributePath.Path, attributePath.TargetScope)
 				}
 			}
+			if attributePath.DefaultTarget && attributePath.Target == "" {
+				return fmt.Errorf("attribute %q path %q declares defaultTarget without target; "+
+					"only a reference has a target to default to", attributeName, attributePath.Path)
+			}
 			if attributePath.Selects != "" && attributePath.Target != "" {
 				return fmt.Errorf("attribute %q path %q declares both selects and target; "+
 					"a path holds either a selector or a reference", attributeName, attributePath.Path)
@@ -742,6 +752,9 @@ type DeclaredReference struct {
 	// reference, the reference names its target's scope. Empty for a reference within the
 	// referring resource's own scope.
 	TargetScope string
+	// DefaultTarget is AttributePath.DefaultTarget: Target is the one a reference with no kind
+	// beside its name names.
+	DefaultTarget bool
 	// Optional is AttributePath.Optional.
 	Optional bool
 }
@@ -768,6 +781,7 @@ func (c *CompiledSpecs) ReferencePaths(toolchainType workerapi.ToolchainType) []
 					Path:          declared.Path,
 					Target:        declared.Target,
 					TargetScope:   declared.TargetScope,
+					DefaultTarget: declared.DefaultTarget,
 					Optional:      declared.Optional,
 				})
 			}
@@ -866,7 +880,7 @@ func (c *CompiledSpecs) RenderAttributes(toolchainType workerapi.ToolchainType) 
 	var b strings.Builder
 	// A target or a selected type is written only where there is one, so that adding references
 	// or selectors to a type leaves every line that has none untouched in the capture.
-	b.WriteString("# declared attributes: resourceType\tattributeName\tpath\tdataType[\ttarget][\tselects=type[,prefixes]]\n")
+	b.WriteString("# declared attributes: resourceType\tattributeName\tpath\tdataType[\ttarget[,default]][\tselects=type[,prefixes]]\n")
 	for _, rt := range resourceTypesFor(toolchainType, c.attributes) {
 		byAttribute := c.attributes[specKey{toolchainType, rt}]
 		for _, attributeName := range sortedAttributeNames(byAttribute) {
@@ -881,6 +895,9 @@ func (c *CompiledSpecs) RenderAttributes(toolchainType workerapi.ToolchainType) 
 				fmt.Fprintf(&b, "attribute\t%s\t%s\t%s\t%s", rt, attributeName, path.Path, path.DataType)
 				if path.Target != "" {
 					fmt.Fprintf(&b, "\t%s", path.Target)
+					if path.DefaultTarget {
+						b.WriteString(",default")
+					}
 				}
 				if path.Selects != "" {
 					fmt.Fprintf(&b, "\tselects=%s", path.Selects)

@@ -50,8 +50,11 @@ Revision References:
   - Absolute: 123, 456
   - Named: HeadRevisionNum, LastReleasedRevisionNum
   - Relative: -1, -2, -3 (N revisions back from HeadRevisionNum)
-  - Tag: Tag:release-v1.0
+  - Tag: Tag:release-v1.0, or the bare slug release-v1.0
   - ChangeSet: ChangeSet:feature-deploy
+  - ChangeOrder: ChangeOrder:release-v452
+  - Release: Release:41, by its number in the unit's space
+  - Before: any of the last four prefixed with Before:, the revision before it
 
 Output Formats:
   - Default: Line-numbered format with color
@@ -76,6 +79,10 @@ Examples:
   # Relative to head
   cub unit diff my-unit --from=-1
   cub unit diff my-unit --from=-2 --to=-1
+
+  # What a changeset did, and what changed since a tag
+  cub unit diff my-unit --from=Before:ChangeSet:feature-deploy --to=ChangeSet:feature-deploy
+  cub unit diff my-unit --from=release-v1.0
 
   # Unified diff format
   cub unit diff -u my-unit
@@ -125,48 +132,6 @@ func init() {
 	_ = unitDiffCmd.Flags().MarkDeprecated("display-mutations", "use -o mutations")
 	enableOptionalSpace(unitDiffCmd)
 	unitCmd.AddCommand(unitDiffCmd)
-}
-
-// TODO: Support [Before:] Tag, ChangeSet, and ChangeOrder
-// See parseSelectedRevisionParameter.
-
-// resolveRevisionNumber resolves a revision reference to an actual revision number
-// Supports:
-// - Absolute revision numbers: 123, 456
-// - API field names: HeadRevisionNum, LastReleasedRevisionNum
-// - Negative numbers (relative to HeadRevisionNum): -1, -2, -3
-func resolveRevisionNumber(unitSlug string, revSpec string) (int64, error) {
-	// Get unit data (we'll need it for most cases)
-	unit, err := resolveUnit(unitSlug, selectedSpaceID, "*")
-	if err != nil {
-		return 0, fmt.Errorf("failed to get unit %s: %v", unitSlug, err)
-	}
-
-	// Check for API field names
-	switch revSpec {
-	case "HeadRevisionNum":
-		return unit.Unit.HeadRevisionNum, nil
-	case "LastReleasedRevisionNum":
-		return unit.Unit.LastReleasedRevisionNum, nil
-	}
-
-	// Try parsing as a number (could be positive absolute or negative relative)
-	num, err := strconv.ParseInt(revSpec, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("invalid revision reference '%s': must be a revision number, -N (relative to head), or one of HeadRevisionNum/LastReleasedRevisionNum", revSpec)
-	}
-
-	// Handle negative numbers (relative to HeadRevisionNum)
-	if num < 0 {
-		resolved := unit.Unit.HeadRevisionNum + num
-		if resolved < 1 {
-			return 0, fmt.Errorf("revision delta %d results in revision %d which is out of range (must be >= 1)", num, resolved)
-		}
-		return resolved, nil
-	}
-
-	// Positive number - treat as absolute revision number
-	return num, nil
 }
 
 func ComputeStructuredDiff(oldText, newText string) []diffSegment {
@@ -605,17 +570,15 @@ func resolveFormattedRevision(formatted string, isUUID bool, unit *goclientnew.U
 		return unit.LastReleasedRevisionNum, nil
 	}
 
-	if num, ok, err := resolveReleaseRevision(formatted, unit); ok {
-		return num, err
-	}
-
-	// Check for Tag: or ChangeSet: prefix - these need API lookup
-	if strings.HasPrefix(formatted, "Tag:") || strings.HasPrefix(formatted, "ChangeSet:") ||
-		strings.HasPrefix(formatted, "Before:") {
-		// Use the API restore parameter to let the server resolve this
-		// For now, fall back to resolveRevisionNumber for simple numeric cases
-		// By ID: the unit is already resolved, and its bare slug may be held in other spaces too.
-		return resolveRevisionNumber(unit.UnitID.String(), formatted)
+	// A Tag, ChangeSet, ChangeOrder or Release, with or without Before:, names a Revision by rules
+	// only the server knows -- an open ChangeSet is the head, a ChangeOrder's start Tag already marks
+	// the Revision before it -- so the server resolves it, as it does for --restore.
+	if strings.Contains(formatted, ":") {
+		resolved, err := fetchUnitDiff(unit.SpaceID, unit.UnitID, formatted, formatted, false)
+		if err != nil {
+			return 0, err
+		}
+		return resolved.ToRevisionNum, nil
 	}
 
 	// Try parsing as number
@@ -624,30 +587,6 @@ func resolveFormattedRevision(formatted string, isUUID bool, unit *goclientnew.U
 		return 0, fmt.Errorf("could not resolve revision '%s'", formatted)
 	}
 	return num, nil
-}
-
-// resolveReleaseRevision resolves Release:<id>, or Before:Release:<id>, to the number of the
-// Revision of unit that the Release bundled, or the one before it. ok is false for any other
-// selector.
-func resolveReleaseRevision(formatted string, unit *goclientnew.Unit) (int64, bool, error) {
-	spec, before := strings.CutPrefix(formatted, "Before:")
-	releaseID, isRelease := strings.CutPrefix(spec, "Release:")
-	if !isRelease {
-		return 0, false, nil
-	}
-	where := fmt.Sprintf("Releases ? '%s'", releaseID)
-	revisions, err := apiListRevisions(unit.SpaceID.String(), unit.UnitID.String(), where, "RevisionNum", "")
-	if err != nil {
-		return 0, true, err
-	}
-	if len(revisions) == 0 || revisions[0].Revision == nil {
-		return 0, true, fmt.Errorf("the release bundles no revision of unit %s", unit.Slug)
-	}
-	num := revisions[0].Revision.RevisionNum
-	if before {
-		num--
-	}
-	return num, true, nil
 }
 
 // apiGetRevisionFromUUID fetches a revision by UUID.

@@ -544,8 +544,12 @@ func runSeparate(cmd *cobra.Command, preflight Preflight, policySpace string, pa
 			return err
 		}
 	}
-	if done, err := managerkit.Render(cmd.OutOrStdout(), output, sep); done || err != nil {
+	done, err := managerkit.Render(cmd.OutOrStdout(), output, sep)
+	if err != nil {
 		return err
+	}
+	if done {
+		return failedError(sep.Failed)
 	}
 	out := cmd.OutOrStdout()
 	verb := "Would separate"
@@ -556,10 +560,13 @@ func runSeparate(cmd *cobra.Command, preflight Preflight, policySpace string, pa
 	if sep.Reevaluated > 0 {
 		cliutil.Fprintln(out, fmt.Sprintf("  ran the rules again on the %d Unit(s) %s fails", sep.Reevaluated, sep.Rule))
 	}
+	for _, f := range sep.Failed {
+		cliutil.Fprintln(out, fmt.Sprintf("  skipped %s, where the new rules do not run yet: %s", f.Name(), f.Reason))
+	}
 	if !sep.Committed {
 		cliutil.Fprintln(out, "\nNothing changed. Re-run with --commit to apply.")
 	}
-	return nil
+	return failedError(sep.Failed)
 }
 
 func printEnforcementChanges(cmd *cobra.Command, changes []EnforcementChange, commit bool) {

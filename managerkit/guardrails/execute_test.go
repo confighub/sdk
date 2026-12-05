@@ -25,6 +25,11 @@ const (
 	testSpaceID = "11111111-1111-1111-1111-111111111111"
 	promotedID  = "22222222-2222-2222-2222-222222222222"
 	warnedID    = "33333333-3333-3333-3333-333333333333"
+	appID       = "55555555-5555-5555-5555-555555555555"
+	brokenAppID = "66666666-6666-6666-6666-666666666666"
+	deniedAppID = "77777777-7777-7777-7777-777777777777"
+	downAppID   = "88888888-8888-8888-8888-888888888888"
+	signedOutID = "99999999-9999-9999-9999-999999999999"
 )
 
 // fakeServer answers the reads and writes Execute makes for a plan that wires
@@ -32,6 +37,9 @@ const (
 //
 // The policy Space exists. Of the Triggers, promoted exists with Warn false,
 // warned exists with Warn true, new does not exist, and reading broken fails.
+// Of the other Spaces, updating the one with appID succeeds, recorded as
+// "space app", and updating the others fails: the one with brokenAppID with a 500, deniedAppID
+// with a 403, downAppID with a 503, and signedOutID with a 401.
 func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
 	t.Helper()
 	var mu sync.Mutex
@@ -57,6 +65,21 @@ func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
 			fmt.Fprintf(w, `[{"Space":{"SpaceID":%q,"Slug":"common"}}]`, testSpaceID)
 		case r.Method == http.MethodPatch && path == "/space/"+testSpaceID:
 			fmt.Fprintf(w, `{"SpaceID":%q,"Slug":"common"}`, testSpaceID)
+		case r.Method == http.MethodPatch && path == "/space/"+appID:
+			sent["space app"] = record(r)
+			fmt.Fprintf(w, `{"SpaceID":%q,"Slug":"app"}`, appID)
+		case r.Method == http.MethodPatch && path == "/space/"+brokenAppID:
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"Code":500,"Message":"UpstreamSpaceID names a Space which does not exist"}`))
+		case r.Method == http.MethodPatch && path == "/space/"+deniedAppID:
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"Code":403,"Message":"not permitted to update the Space"}`))
+		case r.Method == http.MethodPatch && path == "/space/"+downAppID:
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"Code":503,"Message":"unavailable"}`))
+		case r.Method == http.MethodPatch && path == "/space/"+signedOutID:
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"Code":401,"Message":"token expired"}`))
 		case r.Method == http.MethodGet && path == "/trigger":
 			for slug, trigger := range existing {
 				if strings.Contains(where, "'"+slug+"'") {
@@ -113,7 +136,7 @@ func packOf(slugs ...string) Pack {
 // blocking; a new rule installs as a warning.
 func TestExecuteKeepsAPromotedRuleBlocking(t *testing.T) {
 	c, sent := fakeServer(t)
-	if err := packOf("promoted", "warned", "new").Execute(context.Background(), c, "common", Plan{}, nil); err != nil {
+	if _, err := packOf("promoted", "warned", "new").Execute(context.Background(), c, "common", Plan{}, nil); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
 	for slug, want := range map[string]bool{"promoted": false, "warned": true, "new": true} {
@@ -132,12 +155,94 @@ func TestExecuteKeepsAPromotedRuleBlocking(t *testing.T) {
 // would demote it if it had been promoted.
 func TestExecuteStopsWhenATriggerCannotBeRead(t *testing.T) {
 	c, sent := fakeServer(t)
-	err := packOf("broken").Execute(context.Background(), c, "common", Plan{}, nil)
+	_, err := packOf("broken").Execute(context.Background(), c, "common", Plan{}, nil)
 	if err == nil || !strings.Contains(err.Error(), "read trigger broken") {
 		t.Fatalf("err = %v, want it to name the trigger it could not read", err)
 	}
 	if _, ok := sent["broken"]; ok {
 		t.Errorf("broken was written after its read failed: %v", sent["broken"])
+	}
+}
+
+// A Space the server refuses to update is skipped, and reported, rather than
+// stopping the install before the Spaces after it.
+func TestExecuteSkipsASpaceItCannotUpdate(t *testing.T) {
+	c, sent := fakeServer(t)
+	plan := Plan{AlreadyWired: []Wiring{
+		{Space: "broken-app", spaceID: uuid.MustParse(brokenAppID)},
+		{Space: "app", spaceID: uuid.MustParse(appID)},
+	}}
+	var progress []string
+	failed, err := packOf("warned").Execute(context.Background(), c, "common", plan,
+		func(line string) { progress = append(progress, line) })
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if len(failed) != 1 || failed[0].Space != "broken-app" ||
+		!strings.Contains(failed[0].Reason, "re-listing its Triggers failed") ||
+		!strings.Contains(failed[0].Reason, "does not exist") {
+		t.Fatalf("failed = %+v, want broken-app with the server's reason", failed)
+	}
+	if _, ok := sent["space app"]; !ok {
+		t.Errorf("app, after broken-app, was not re-listed")
+	}
+	if got := strings.Join(progress, "\n"); !strings.Contains(got, "skipped broken-app") ||
+		!strings.Contains(got, "re-listed the Triggers of 1 already wired") {
+		t.Errorf("progress = %q, want the skip and one re-listed", got)
+	}
+}
+
+// An error about one Space, a 403 included, skips it. One that every other update would meet too
+// stops the updates, before the Spaces after it, rather than skipping each of them.
+func TestUpdateSelectionsStopsOnAnErrorEveryUpdateWouldMeet(t *testing.T) {
+	c, sent := fakeServer(t)
+	wiring := func(space, id string) Wiring { return Wiring{Space: space, spaceID: uuid.MustParse(id)} }
+	update := func(ctx context.Context, wirings ...Wiring) ([]Skip, error) {
+		clear(sent)
+		return updateSelections(ctx, c, wirings, "re-listing its Triggers", func(string) {},
+			func(Wiring) map[string]any { return map[string]any{} }, func(Wiring) {})
+	}
+
+	skipped, err := update(context.Background(), wiring("denied", deniedAppID), wiring("broken", brokenAppID), wiring("app", appID))
+	if err != nil {
+		t.Fatalf("err = %v, want the refusals skipped", err)
+	}
+	if len(skipped) != 2 || skipped[0].Space != "denied" || skipped[1].Space != "broken" {
+		t.Errorf("skipped = %+v, want denied and broken", skipped)
+	}
+	if _, ok := sent["space app"]; !ok {
+		t.Errorf("app, after the skipped Spaces, was not updated")
+	}
+
+	for _, stopper := range []Wiring{wiring("down", downAppID), wiring("signed-out", signedOutID)} {
+		skipped, err = update(context.Background(), wiring("broken", brokenAppID), stopper, wiring("app", appID))
+		if err == nil || !strings.Contains(err.Error(), stopper.Space) {
+			t.Errorf("%s: err = %v, want it to stop there", stopper.Space, err)
+		}
+		if len(skipped) != 1 || skipped[0].Space != "broken" {
+			t.Errorf("%s: skipped = %+v, want only broken, before it", stopper.Space, skipped)
+		}
+		if _, ok := sent["space app"]; ok {
+			t.Errorf("%s: app, after it, was updated", stopper.Space)
+		}
+	}
+
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if skipped, err = update(cancelled, wiring("app", appID)); err == nil || len(skipped) != 0 {
+		t.Errorf("cancelled: skipped = %+v, err = %v, want it to stop", skipped, err)
+	}
+}
+
+// A commit that skipped some Spaces fails, once it has reported them, naming them: it meant to
+// update them and did not.
+func TestFailedErrorNamesWhatWasSkipped(t *testing.T) {
+	if err := failedError(nil); err != nil {
+		t.Errorf("nothing skipped: err = %v", err)
+	}
+	err := failedError([]Skip{{Space: "broken"}, {Space: "prod", Target: "oci"}})
+	if err == nil || !strings.Contains(err.Error(), "2 Space(s) or Target(s)") || !strings.Contains(err.Error(), "broken, prod/oci") {
+		t.Errorf("err = %v", err)
 	}
 }
 

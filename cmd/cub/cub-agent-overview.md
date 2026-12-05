@@ -115,7 +115,11 @@ instead: a service account, which logs in with a key and renews from it without 
   so check before rerunning a change that is not idempotent. 3 means it succeeded on some entities
   and failed on others: rerun only what failed, never the whole command. 4 (with
   `--fail-on-timeout`) means everything was written and only the Triggers had not finished, or
-  could not be checked: do not write again.
+  could not be checked: do not write again. 5 means a conflict refused it: what it names changed,
+  already exists, is archived, or has Triggers still running, so read the current state again before deciding
+  to run it again. 6 means a safeguard refused it, such as a gate, validation errors, a
+  prerequisite, references to what a delete would remove, or a change set that holds the unit: do
+  not run it again unchanged or get past the safeguard; fix what the error names, or ask the user.
 
 ## Core workflows
 

@@ -511,6 +511,20 @@ func TestCompileSpecsRejectsTargetScopeWithoutTarget(t *testing.T) {
 	assert.Contains(t, err.Error(), "targetScope without target")
 }
 
+func TestCompileSpecsRejectsDefaultTargetWithoutTarget(t *testing.T) {
+	_, err := CompileSpecSets(SpecSet{
+		ToolchainType: testToolchain,
+		ResourceTypes: []ResourceTypeSpec{{
+			Type: api.ResourceType("example.com/v1/Widget"),
+			Declaration: Declaration{Attributes: map[api.AttributeName][]AttributePath{
+				"resource-name": {{Path: "spec.ref.name", DefaultTarget: true}},
+			}},
+		}},
+	})
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "defaultTarget without target")
+}
+
 func TestCompileSpecsRejectsWildcardTargetScope(t *testing.T) {
 	_, err := CompileSpecSets(SpecSet{
 		ToolchainType: testToolchain,

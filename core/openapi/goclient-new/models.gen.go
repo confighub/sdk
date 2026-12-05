@@ -6425,7 +6425,7 @@ type PromoteGateResult struct {
 	// Prerequisite Promoted, Validated, Released, Healthy, Distinct, or the name of a custom or attestation prerequisite.
 	Prerequisite string `json:"Prerequisite,omitempty" yaml:"Prerequisite,omitempty"`
 
-	// Reason Why the gate does not hold, as a code: NotPromoted, PreviousStageEmpty, NotReleased, ValidationErrors, NotChecked, NotMarked, NoReleaseTarget, NoRelease, NoLiveStatus, NotSynced, Deploying, DeployFailed, Unhealthy, AttestationsMissing, AttestationRejected, DuplicateResources, ExpressionFalse, EvaluationFailed, or UnknownPrerequisite. A client that does not know a code shows Message.
+	// Reason Why the gate does not hold, as a code: NotPromoted, PreviousStageEmpty, NotReleased, ValidationErrors, AwaitingTriggers, NotChecked, NotMarked, NoReleaseTarget, NoRelease, NoLiveStatus, NotSynced, Deploying, DeployFailed, Unhealthy, AttestationsMissing, AttestationRejected, DuplicateResources, ExpressionFalse, EvaluationFailed, or UnknownPrerequisite. A client that does not know a code shows Message.
 	Reason    string `json:"Reason,omitempty" yaml:"Reason,omitempty"`
 	Satisfied bool   `json:"Satisfied,omitempty" yaml:"Satisfied,omitempty"`
 
@@ -7105,6 +7105,9 @@ type ResponseError struct {
 
 	// Message The primary error message
 	Message string `json:"Message,omitempty" yaml:"Message,omitempty"`
+
+	// Reason What refused the request, as a code, where Type is only its category; empty for an error no code names. A conflict, which reading the state again says whether retrying can get past: VersionConflict, ConcurrentChange, AlreadyExists, AwaitingTriggers, NotSettled, PlanChanged, Archived, or CommandRunsInFlight. A safeguard, which retrying the same request cannot get past: DeleteGated, DestroyGated, ValidationErrors, ReleaseTriggersFailed, PrerequisitesUnmet, ChangeSetCloseGated, PriorRevisions, ChangeSetIncomplete, ChangeSetLocked, ChangeTrackingRequired, StillReferenced, or QuotaExceeded. A client that does not know a code reads Message
+	Reason string `json:"Reason,omitempty" yaml:"Reason,omitempty"`
 
 	// Status HTTP status code
 	Status int `json:"Status,omitempty" yaml:"Status,omitempty"`
