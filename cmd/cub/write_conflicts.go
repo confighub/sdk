@@ -31,6 +31,26 @@ func displayWriteConflicts(space, unit string, conflicts *goclientnew.MutationCo
 	} else {
 		tprint("Withheld %s on unit %s:", count, unit)
 	}
+	displayWithheld(space, unit, withheld, dryRun)
+}
+
+// displayConflictsSinceWrite reports what was withheld on a unit after the command wrote it, by
+// what wrote it next, such as the resolve of a Link from it that a guard kept from filling in a
+// value. The command caused it as much as what it withheld itself, and a 0 exit would otherwise
+// hide it. Printed as displayWriteConflicts is.
+func displayConflictsSinceWrite(space, unit string, conflicts []goclientnew.MutationConflict) {
+	if len(conflicts) == 0 || !showWithheld() {
+		return
+	}
+	tprintRaw("")
+	tprint("After the write, %d %s withheld on unit %s:", len(conflicts), plural("change", len(conflicts)),
+		prefixedSlug(space, unit))
+	displayWithheld(space, unit, conflicts, false)
+}
+
+// displayWithheld lists withheld changes and names the command that acts on them, with the
+// clearance that covers the guarded ones.
+func displayWithheld(space, unit string, withheld []goclientnew.MutationConflict, dryRun bool) {
 	displayConflicts(withheld)
 
 	guarded := 0

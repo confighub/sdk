@@ -893,7 +893,7 @@ func clusterAttachRequireUnwired(ctx context.Context, out io.Writer, kubeconfigP
 	}
 	left := clusterLeftoverCreds{namespace: namespace, secret: secret, cluster: checked,
 		named: verdict == clusterCredsLeftover, server: clusterServerURL()}
-	replace, err := clusterAllowLeftoverCreds(out, os.Stdin, clusterStdinIsTerminal(), left)
+	replace, err := clusterAllowLeftoverCreds(out, os.Stdin, canPrompt(), left)
 	if err != nil {
 		return err
 	}

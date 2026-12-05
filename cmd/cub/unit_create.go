@@ -186,6 +186,7 @@ func init() {
 	// default to ToolchainKubernetesYAML
 	unitCreateCmd.Flags().StringVarP(&unitCreateArgs.toolchainType, "toolchain", "t", string(workerapi.ToolchainKubernetesYAML), "toolchain type (single mode only)")
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.changeDescription, "change-desc", "", "change description")
+	requireForAgents(unitCreateCmd, "change-desc")
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.mergeExternalSource, "merge-external-source", "", "external source identifier (sets source type to MergeExternal)")
 	unitCreateCmd.Flags().BoolVar(&unitCreateArgs.syncback, "syncback", false, "also link each clone back to the unit it was cloned from, with a MergeUnits link in the upstream unit's space, so changes made in the clone can be merged home with \"cub unit update --patch --resolve\"; requires cloning (--upstream-unit in single mode)")
 
@@ -477,6 +478,7 @@ func runSingleUnitCreate(args []string) error {
 		return err
 	}
 	writeDiff := unitRes.JSON200.Diff
+	writeConflicts := unitRes.JSON200.Conflicts
 
 	// Configuration is not part of a Unit, so creating one with configuration is a create
 	// followed by a write to its data endpoint. The Unit is left in place if the write
@@ -500,7 +502,17 @@ func runSingleUnitCreate(args []string) error {
 		}
 		if dataWrite != nil {
 			writeDiff = dataWrite.Diff
+			writeConflicts = dataWrite.Conflicts
+			if dataWrite.Unit != nil {
+				unitDetails = dataWrite.Unit
+			}
 		}
+	}
+
+	// The Revision the create made, read before the Unit is read again, by when a resolve may
+	// have written it.
+	writtenRevisionNum := unitDetails.HeadRevisionNum
+	if configDataSupplied && !dryRun {
 		// Re-read so what is displayed reflects the configuration that was just written.
 		if refreshed, refreshErr := resolveUnit(unitDetails.UnitID.String(), spaceID.String(), "*"); refreshErr == nil {
 			unitDetails = refreshed.Unit
@@ -508,9 +520,14 @@ func runSingleUnitCreate(args []string) error {
 	}
 
 	if wait && !dryRun {
-		unitDetails = awaitTriggersRemoval(unitDetails)
+		unitDetails = awaitWrittenUnit(unitDetails, writtenRevisionNum)
 	}
 	displayCreateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
+	space := selectedSpaceSlug
+	if space == "" || space == "*" {
+		space = unitDetails.SpaceID.String()
+	}
+	displayWriteConflicts(space, args[0], writeConflicts, dryRun)
 
 	// What the Unit was created with. A dry run with a file did not try the configuration, so
 	// it has nothing to show beyond the note above.
@@ -671,6 +688,7 @@ func runBulkUnitCreate() error {
 	}
 
 	bulkErr := handleBulkCreateOrUpdateResponse(responses, statusCode, "create", "")
+	displayUnitWritesWithheld(*responses)
 	if shouldDisplayMutations() {
 		displayDiffsForUnitWrites(responses, "create")
 	}

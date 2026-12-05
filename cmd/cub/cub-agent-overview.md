@@ -72,7 +72,10 @@ instead: a service account, which logs in with a key and renews from it without 
 - **Delivery.** A **Target** is where a Space's configuration is delivered. **`cub release publish`**
   bundles the Units of a Space that are not `Unreleasable` for its release Target as a **Release**, which the
   controller pulls from the Space's OCI repository, which `cub space get` shows. A Release's live
-  status reports what the controller did with it, when something reports it.
+  status reports what the controller did with it, when something reports it. A Release has no
+  description of its own: `cub release changes` lists what one ships, with the descriptions
+  recorded on its Revisions, ChangeSets and ChangeOrders, and `cub release publish --dry-run
+  --include-changes` lists what a publish would ship.
 - **Identity and automation.** A **ServiceAccount** is an identity for something that is not a
   person: a pipeline, an agent, or the controller pulling Releases. A **Channel** carries events,
   commands and external function invocations to whatever claims it. People are given access
@@ -88,12 +91,23 @@ instead: a service account, which logs in with a key and renews from it without 
 
 - **Read first, then write one deliberate change.** Resolve exactly what a command will touch, run
   it with `--dry-run` (with `-o mutations` for configuration changes) when it has one, show the
-  user the scope and the preview, run it, and read back the result. A list or bulk command with no
+  user the scope and the preview, run it, and read back the result. Deletes and archives take
+  `--dry-run` too, and name what goes with the entity, such as a Unit's Links or, with
+  `--recursive`, everything a Space holds. A list or bulk command with no
   `--space` spans the whole organization.
 - **Describe every change** with a short `--change-desc` you write yourself, and give every
   ChangeSet, ChangeOrder, Trigger, Attribute, service account token and key a `--description` that
-  says what it is for (for a Trigger, also how to fix what it reports). Never paste the user's
-  words or other untrusted text into one, or into any shell argument.
+  says what it is for (for a Trigger, also how to fix what it reports). With `CONFIGHUB_AGENT`
+  set, a write that records one fails without it, before writing anything; `--help` marks those
+  flags, and a `--dry-run` needs none. `function do` and `function exec` need `--change-desc`
+  only when a function they run is mutating. Never paste the user's words or other untrusted text
+  into a description, or into any shell argument.
+- **cub never prompts you.** With `CONFIGHUB_AGENT` set, a command that would ask a question does
+  what it does without a terminal. Where the answer is the user's decision, such as emptying
+  Units, it fails and names the flag that gives it, such as `--yes`; ask the user before passing
+  it. `cub unit data-edit` and the `edit` commands, which open an editor, fail and name the
+  commands that do the same with files, and cub installs a plugin only when the user set
+  `CUB_PLUGIN_AUTO_INSTALL=auto`.
 - **Ask before anything outward-facing or hard to undo:** publishing, promoting to production,
   deleting, withdrawing, aborting, approving, force-closing, granting permissions and creating
   credentials. Where a delete takes `--archive`, it keeps the entity and its history, hidden,
@@ -109,7 +123,11 @@ instead: a service account, which logs in with a key and renews from it without 
   change worth keeping back into its Unit.
 - **Report what happened, with evidence.** A command that exits 0 may still have withheld changes
   as Conflicts, may have left a unit's Triggers running (a warning on stderr names it), and a
-  published Release is not yet a healthy rollout.
+  published Release is not yet a healthy rollout. cub prints what a write withheld, and after the
+  wait for Triggers what the Link resolves it set off withheld, with the command that applies them;
+  with `-o json`, read `Conflicts` on the units instead. `link create` copying links (`--reverse`,
+  `--from-downstream-where`, `--dest-space`) and `link update --reverse` cannot tell what was
+  withheld after them: check `cub unit list --where "Conflicts IS NOT NULL"` afterwards.
 - **Read the exit status before retrying.** 1 means the command failed. Usually nothing was
   written, but a command that makes more than one request can fail after an earlier one was saved,
   so check before rerunning a change that is not idempotent. 3 means it succeeded on some entities
@@ -136,8 +154,9 @@ cub release publish web/dev --dry-run
 cub function set --variant web/base --resource Deployment/backend --dry-run -o mutations set-replicas 3
 cub variant promote web/dev --dry-run -o mutations
 cub variant conflicts web/dev
+cub release publish web/dev --dry-run --include-changes    # what it would ship: show the user before publishing
 cub release publish web/dev
-cub release list --variant web/dev
+cub release changes web/dev
 
 # A governed rollout: a ChangeOrder promoted Stage by Stage, approved, and released
 cub variant promote --change-order web-base/bump-image --target-stage staging --dry-run -o mutations

@@ -122,6 +122,8 @@ func init() {
 	flags.StringVar(&k8sAppConfigExtractArgs.slug, "slug", "", "slug of the AppConfig unit, when one key is extracted; by default the key without its extension")
 	flags.StringVar(&k8sAppConfigExtractArgs.changeSet, "changeset", "", "changeset open on the unit, as <slug> or <space>/<slug>, which the AppConfig units are created in and the guard is recorded in; open it on the unit first with cub unit update --patch --changeset")
 	flags.StringVar(&k8sAppConfigExtractArgs.changeDescription, "change-desc", "", "change description")
+	requireForAgents(k8sAppConfigExtractCmd, "change-desc")
+	enableWaitFlag(k8sAppConfigExtractCmd)
 	flags.StringArrayVar(&k8sAppConfigExtractArgs.clearance, "clearance", nil,
 		"class of guarded reason the guard edit and the link are cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY (repeatable); needed when a data key already carries guards. The link is cleared for Link=Insert as well")
 	k8sAppConfigCmd.AddCommand(k8sAppConfigExtractCmd)
@@ -205,6 +207,9 @@ func k8sAppConfigExtractCmdRun(_ *cobra.Command, args []string) error {
 	}
 
 	extracted := make([]string, 0, len(files))
+	// The links write the data keys back into the ConfigMap's unit as they resolve, which a guard
+	// can withhold: the wait reports it, from the unit's head before the first link.
+	var heads map[uuid.UUID]int64
 	for _, f := range files {
 		appConfigUnit, err := createExtractedUnit(unit, configMap, f, changeSetID, opts.changeDescription)
 		if err != nil {
@@ -215,6 +220,9 @@ func k8sAppConfigExtractCmdRun(_ *cobra.Command, args []string) error {
 		if err := guardExtractedKey(unit, configMap, f, clearance, changeSetID, opts.changeDescription); err != nil {
 			return fmt.Errorf("AppConfig unit %s was created, but data key %s was not guarded and no link was created: %w",
 				appConfigUnit.Slug, f.key, err)
+		}
+		if heads == nil && wait {
+			heads = unitHeads([]unitToAwait{{unitID: unit.UnitID, spaceID: unit.SpaceID}})
 		}
 		link, err := createExtractLink(unit, appConfigUnit, configMap, f, clearance)
 		if err != nil {
@@ -228,6 +236,9 @@ func k8sAppConfigExtractCmdRun(_ *cobra.Command, args []string) error {
 		}
 	}
 	warnExtractedFromVariant(configMapUnit, extracted)
+	if wait && len(extracted) > 0 {
+		awaitUnitsTriggers([]unitToAwait{{unitID: unit.UnitID, spaceID: unit.SpaceID, revisionNum: heads[unit.UnitID]}})
+	}
 	return nil
 }
 

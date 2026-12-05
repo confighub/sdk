@@ -356,5 +356,5 @@ func variantSkipCmdRun(cmd *cobra.Command, args []string, skip bool) error {
 	if failed {
 		status = 207
 	}
-	return handleBulkLinkUpdateResponse(&responses, &responses, status, operation, space.Space.Slug)
+	return handleBulkLinkUpdateResponse(&responses, &responses, status, operation, space.Space.Slug, nil)
 }

@@ -59,3 +59,19 @@ func TestClientMarksAgentUserAgent(t *testing.T) {
 		t.Errorf("User-Agent = %q, want %q", gotAgent, want)
 	}
 }
+
+func TestAgentMark(t *testing.T) {
+	for userAgent, want := range map[string]string{
+		"cub/v1.2.3 (agent)":              "(agent)",
+		"cub/v1.2.3 (agent: claude-code)": "(agent: claude-code)",
+		"(agent: claude-code)":            "(agent: claude-code)",
+		"cub/v1.2.3":                      "",
+		"Mozilla/5.0 (agentless)":         "",
+		"cub/v1.2.3 (agent":               "",
+		"":                                "",
+	} {
+		if got := AgentMark(userAgent); got != want {
+			t.Errorf("AgentMark(%q) = %q, want %q", userAgent, got, want)
+		}
+	}
+}

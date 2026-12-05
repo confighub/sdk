@@ -130,7 +130,8 @@ Examples:
 		if err != nil {
 			return err
 		}
-		deleteRes, err := cubClientNew.DeleteServiceAccountUserKeyWithResponse(ctx, serviceAccountID, key.UserKeyID.String())
+		deleteRes, err := cubClientNew.DeleteServiceAccountUserKeyWithResponse(ctx, serviceAccountID, key.UserKeyID.String(),
+			&goclientnew.DeleteServiceAccountUserKeyParams{DryRun: dryRunParam()})
 		if cubapi.IsAPIError(err, deleteRes) {
 			return cubapi.InterpretErrorGeneric(err, deleteRes)
 		}
@@ -195,6 +196,7 @@ func init() {
 	serviceAccountKeyAddCmd.Flags().StringVar(&userKeyDescription, "description", "",
 		"note recording which host or pipeline holds the private key")
 	enableDryRunFlag(serviceAccountKeyAddCmd)
+	requireForAgents(serviceAccountKeyAddCmd, "description")
 	serviceAccountKeyCmd.AddCommand(serviceAccountKeyAddCmd)
 
 	// The endpoint takes no filter or view.
@@ -208,6 +210,7 @@ func init() {
 	addStandardDisplayFlags(serviceAccountKeyGetCmd)
 	serviceAccountKeyCmd.AddCommand(serviceAccountKeyGetCmd)
 
+	addStandardDeleteFlags(serviceAccountKeyDeleteCmd)
 	serviceAccountKeyCmd.AddCommand(serviceAccountKeyDeleteCmd)
 }
 

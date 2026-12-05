@@ -531,8 +531,12 @@ func addUpdateFlagsWithoutDisplayName(cmd *cobra.Command) {
 	addStandardDisplayFlags(cmd)
 }
 
+// addStandardDeleteFlags adds the flags every delete takes, --dry-run among them. A delete the
+// server cannot roll back, of what the identity provider holds, takes addStandardDisplayFlags
+// instead.
 func addStandardDeleteFlags(cmd *cobra.Command) {
 	addStandardDisplayFlags(cmd)
+	enableDryRunFlag(cmd)
 }
 
 var deleteDetach bool

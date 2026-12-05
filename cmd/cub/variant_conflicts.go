@@ -262,10 +262,11 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 		}
 	}
 	if !dryRun && wait && len(touched) > 0 {
-		printAwaitingTriggers()
+		units := make([]unitToAwait, 0, len(touched))
 		for _, unit := range touched {
-			awaitTriggersRemoval(unit)
+			units = append(units, unitToAwait{unitID: unit.UnitID, spaceID: unit.SpaceID, revisionNum: unit.HeadRevisionNum})
 		}
+		awaitUnitsTriggers(units)
 	}
 	if len(outstanding) > 0 {
 		label := "Still outstanding:"

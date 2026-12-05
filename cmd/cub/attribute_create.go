@@ -79,6 +79,7 @@ func init() {
 	addAttributeParameterFlag(attributeCreateCmd)
 	enableCreatePermissionFlag(attributeCreateCmd)
 	attributeCreateCmd.Flags().StringVar(&attributeDescription, "description", "", "Description for the attribute")
+	requireForAgents(attributeCreateCmd, "description")
 	enableWhereFlag(attributeCreateCmd)
 	enableFilterFlag(attributeCreateCmd)
 

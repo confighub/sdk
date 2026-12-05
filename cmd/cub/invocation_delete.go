@@ -113,6 +113,7 @@ func runBulkInvocationDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID"
 	params := &goclientnew.BulkDeleteInvocationsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -146,7 +147,7 @@ func invocationDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteInvocationWithResponse(ctx, invocationDetails.Invocation.SpaceID, invocationDetails.Invocation.InvocationID,
-		&goclientnew.DeleteInvocationParams{Archive: archiveParam()})
+		&goclientnew.DeleteInvocationParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

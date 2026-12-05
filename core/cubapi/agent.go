@@ -63,3 +63,22 @@ func AgentUserAgent(userAgent string) string {
 	}
 	return userAgent + " " + mark
 }
+
+// AgentMark is the mark [AgentUserAgent] put in a recorded User-Agent, such as "(agent)" or
+// "(agent: claude-code)", or "" when the User-Agent has none: a person, or a tool that does not
+// mark agents, sent the request.
+func AgentMark(userAgent string) string {
+	start := strings.Index(userAgent, "(agent")
+	if start < 0 {
+		return ""
+	}
+	end := strings.IndexByte(userAgent[start:], ')')
+	if end < 0 {
+		return ""
+	}
+	mark := userAgent[start : start+end+1]
+	if mark != "(agent)" && !strings.HasPrefix(mark, "(agent: ") {
+		return ""
+	}
+	return mark
+}

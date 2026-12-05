@@ -91,6 +91,7 @@ func init() {
 		c.Flags().StringArrayVar(&invocationParamFlags, "param", []string{}, "value for a declared parameter, as name=value (can be repeated)")
 		invocationInvokeCmd.AddCommand(c)
 	}
+	requireForAgents(invocationInvokeSetCmd, "change-desc")
 	invocationCmd.AddCommand(invocationInvokeCmd)
 }
 

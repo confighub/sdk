@@ -361,7 +361,7 @@ func runSingleLinkCreate(cmd *cobra.Command, args []string) error {
 	linkDetails := linkRes.JSON200
 	displayCreateResults(linkDetails, "link", linkDetails.Slug, linkDetails.LinkID.String(), displayLinkDetails)
 	if wait && !dryRun {
-		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: linkDetails.SpaceID}})
+		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: linkDetails.SpaceID, revisionNum: fromUnit.Unit.HeadRevisionNum}})
 	}
 	return nil
 }
@@ -420,10 +420,11 @@ func runBulkLinkCreate(cmd *cobra.Command) error {
 		return cubapi.InterpretErrorGeneric(err, bulkRes)
 	}
 
-	// Handle the response
+	// The server picks the from-units of the copies, so their heads before the write are not
+	// known, and the wait reports nothing withheld on them after it.
 	return handleBulkLinkUpdateResponse(bulkRes.JSON200, bulkRes.JSON207, bulkRes.StatusCode(), "create",
 		fmt.Sprintf("where: %s, reverse: %v, from_downstream_where: %s, where_space: %s, filter_space: %s",
-			where, linkCreateArgs.reverse, linkCreateArgs.fromDownstreamWhere, whereSpace, filterSpaceID))
+			where, linkCreateArgs.reverse, linkCreateArgs.fromDownstreamWhere, whereSpace, filterSpaceID), nil)
 }
 
 // runLinkCreateFromBackingUnits creates a link from each ConfigHub/YAML unit --where-unit,
@@ -444,13 +445,17 @@ func runLinkCreateFromBackingUnits(cmd *cobra.Command) error {
 		params.AllowExists = &s
 	}
 	params.DryRun = dryRunParam()
+	var heads map[uuid.UUID]int64
+	if wait && !dryRun {
+		heads = selectedUnitHeads(params.WhereUnit, params.FilterUnit)
+	}
 	bulkRes, err := cubClientNew.BulkCreateLinksWithBodyWithResponse(ctx, params, "application/merge-patch+json",
 		bytes.NewReader(patchJSON))
 	if cubapi.IsAPIError(err, bulkRes) {
 		return cubapi.InterpretErrorGeneric(err, bulkRes)
 	}
 	return handleBulkLinkUpdateResponse(bulkRes.JSON200, bulkRes.JSON207, bulkRes.StatusCode(), "create",
-		fmt.Sprintf("from backing units: %s", backingUnitArgs.whereUnit))
+		fmt.Sprintf("from backing units: %s", backingUnitArgs.whereUnit), heads)
 }
 
 // runLinkCreateFromRefs creates the NeedsProvides links between the Kubernetes/YAML units
@@ -467,6 +472,10 @@ func runLinkCreateFromRefs(cmd *cobra.Command) error {
 	}
 	params.WithBackingUnits = withBackingUnitsParam()
 	params.DryRun = dryRunParam()
+	var heads map[uuid.UUID]int64
+	if wait && !dryRun {
+		heads = selectedUnitHeads(params.WhereUnit, params.FilterUnit)
+	}
 	bulkRes, err := cubClientNew.BulkCreateLinksWithBodyWithResponse(ctx, params, "application/merge-patch+json",
 		bytes.NewReader(patchJSON))
 	if cubapi.IsAPIError(err, bulkRes) {
@@ -477,7 +486,7 @@ func runLinkCreateFromRefs(cmd *cobra.Command) error {
 		selection = *params.WhereUnit
 	}
 	return handleBulkLinkUpdateResponse(bulkRes.JSON200, bulkRes.JSON207, bulkRes.StatusCode(), "create",
-		fmt.Sprintf("from refs: %s", selection))
+		fmt.Sprintf("from refs: %s", selection), heads)
 }
 
 // callBulkCreateLinks issues a BulkCreateLinks API call. Source links are

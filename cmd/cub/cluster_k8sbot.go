@@ -22,7 +22,6 @@ import (
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/confighub/sdk/core/workerapi"
 	"github.com/google/uuid"
-	"golang.org/x/term"
 	"oras.land/oras-go/v2/registry/remote/credentials"
 	"sigs.k8s.io/yaml"
 )
@@ -889,7 +888,7 @@ func clusterChooseK8sbotBase(out io.Writer, controller, flag string) (string, er
 	if err != nil {
 		return "", err
 	}
-	if !exists || !term.IsTerminal(int(os.Stdin.Fd())) {
+	if !exists || !canPrompt() {
 		return clusterK8sbotBaseUpdate, nil
 	}
 

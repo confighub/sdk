@@ -174,7 +174,7 @@ func awaitInvocationTriggers(respMsgs *[]goclientnew.FunctionInvocationsResponse
 	for i := range *respMsgs {
 		respMsg := &(*respMsgs)[i]
 		if !invocationFailed(respMsg) && respMsg.RevisionID == uuid.Nil && invocationChangedData(respMsg) {
-			written = append(written, unitToAwait{unitID: respMsg.UnitID, spaceID: respMsg.SpaceID})
+			written = append(written, unitToAwait{unitID: respMsg.UnitID, spaceID: respMsg.SpaceID, revisionNum: respMsg.HeadRevisionNum})
 		}
 	}
 	awaitUnitsTriggers(written)

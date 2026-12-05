@@ -74,7 +74,7 @@ func releaseDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	deleteRes, err := cubClientNew.DeleteReleaseWithResponse(ctx,
 		releaseSpaceID,
 		releaseID,
-		&goclientnew.DeleteReleaseParams{Detach: detachParam(), Archive: archiveParam()},
+		&goclientnew.DeleteReleaseParams{DryRun: dryRunParam(), Detach: detachParam(), Archive: archiveParam()},
 	)
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)

@@ -38,7 +38,7 @@ func init() {
 }
 
 func runBulkServiceAccountDelete() error {
-	params := &goclientnew.BulkDeleteServiceAccountsParams{Where: &where}
+	params := &goclientnew.BulkDeleteServiceAccountsParams{DryRun: dryRunParam(), Where: &where}
 	params.IncludeHidden = includeHiddenParam()
 	bulkRes, err := cubClientNew.BulkDeleteServiceAccountsWithResponse(ctx, params)
 	if cubapi.IsAPIError(err, bulkRes) {
@@ -62,7 +62,8 @@ func serviceAccountDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	serviceAccountID := serviceAccountDetails.ServiceAccount.ServiceAccountID
-	deleteRes, err := cubClientNew.DeleteServiceAccountWithResponse(ctx, serviceAccountID)
+	deleteRes, err := cubClientNew.DeleteServiceAccountWithResponse(ctx, serviceAccountID,
+		&goclientnew.DeleteServiceAccountParams{DryRun: dryRunParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

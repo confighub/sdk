@@ -109,6 +109,17 @@ func TestBulkPagingTransport(t *testing.T) {
 		}
 	})
 
+	t.Run("DryRunDeleteDoesNotSweepAgain", func(t *testing.T) {
+		// The fake deletes what a real run would; a dry run's second sweep would find it all again.
+		fake := &fakeBulkServer{total: 5, perPage: 10, gone: map[int]bool{}, failOnce: map[int]bool{2: true}}
+		server := httptest.NewServer(fake)
+		defer server.Close()
+		status, results := sendBulk(t, server, http.MethodDelete, "where=x&dry_run=true", "")
+		assert.Equal(t, http.StatusMultiStatus, status)
+		assert.Len(t, results, 5, "each entity once")
+		assert.Len(t, fake.queries, 1)
+	})
+
 	t.Run("PatchDoesNotSweepAgain", func(t *testing.T) {
 		fake := &fakeBulkServer{total: 5, perPage: 10, gone: map[int]bool{}, failOnce: map[int]bool{2: true}}
 		server := httptest.NewServer(fake)

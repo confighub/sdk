@@ -39,6 +39,11 @@ var bulkCollectionPath = regexp.MustCompile(`/api/[a-z_]+$`)
 // maxBulkDeleteSweeps times; what was deleted no longer matches it. The results are the deletes of
 // every sweep and the failures of the last.
 //
+// A dry run deletes nothing, so a second sweep would select the same entities and report them
+// again: a dry run sweeps once. Its pages do not see one another's deletes, so where a real run's
+// later sweep would delete an entity referenced from a later page, a dry run that spans pages
+// reports it as still referenced.
+//
 // An endpoint that does not page ignores limit and answers in one response with no continue token,
 // and so does a server that predates paging, so the transport is safe to apply to every bulk
 // request.
@@ -70,10 +75,16 @@ func (t *bulkPagingTransport) RoundTrip(req *http.Request) (*http.Response, erro
 		succeeded, failed := splitBulkResults(results)
 		failed = append(failed, pageErrors...)
 		deleted = append(deleted, succeeded...)
-		if req.Method != http.MethodDelete || len(failed) == 0 || len(succeeded) == 0 || sweep == maxBulkDeleteSweeps {
+		if req.Method != http.MethodDelete || isDryRun(req) || len(failed) == 0 || len(succeeded) == 0 || sweep == maxBulkDeleteSweeps {
 			return mergedBulkResponse(req, last, deleted, failed)
 		}
 	}
+}
+
+// isDryRun reports whether req asks for a dry run, which writes nothing.
+func isDryRun(req *http.Request) bool {
+	dryRun, err := strconv.ParseBool(req.URL.Query().Get("dry_run"))
+	return err == nil && dryRun
 }
 
 // isPageableBulkRequest reports whether req is an organization-level bulk patch, create or delete

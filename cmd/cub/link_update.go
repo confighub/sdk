@@ -131,7 +131,11 @@ func init() {
 	linkCmd.AddCommand(linkUpdateCmd)
 }
 
-func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdateResponse, responses207 *[]goclientnew.LinkCreateOrUpdateResponse, statusCode int, operationName, contextInfo string) error {
+// handleBulkLinkUpdateResponse waits for the Triggers of the from-Units of the Links a bulk command
+// wrote, then displays the results. heads is the from-Units' head Revisions read before the write
+// (unitHeads), from which the wait reports what their resolves withheld; nil when the command
+// could not tell them beforehand.
+func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdateResponse, responses207 *[]goclientnew.LinkCreateOrUpdateResponse, statusCode int, operationName, contextInfo string, heads map[uuid.UUID]int64) error {
 	var responses *[]goclientnew.LinkCreateOrUpdateResponse
 	if statusCode == 200 && responses200 != nil {
 		responses = responses200
@@ -145,8 +149,8 @@ func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdate
 		return fmt.Errorf("no response data received")
 	}
 
-	// Wait for triggers BEFORE calling the generic display function
-	if wait {
+	// Wait for triggers BEFORE calling the generic display function. A dry run wrote nothing.
+	if wait && !dryRun {
 		successfulLinks := []*goclientnew.Link{}
 		for _, resp := range *responses {
 			if resp.Error == nil && resp.Link != nil {
@@ -157,7 +161,7 @@ func handleBulkLinkUpdateResponse(responses200 *[]goclientnew.LinkCreateOrUpdate
 		// Wait for triggers on each affected unit
 		var units []unitToAwait
 		for _, link := range successfulLinks {
-			units = append(units, unitToAwait{unitID: link.FromUnitID, spaceID: link.SpaceID})
+			units = append(units, unitToAwait{unitID: link.FromUnitID, spaceID: link.SpaceID, revisionNum: heads[link.FromUnitID]})
 		}
 		awaitUnitsTriggers(units)
 	}
@@ -288,6 +292,14 @@ func runBulkLinkUpdate(cmd *cobra.Command) error {
 	}
 
 	params.DryRun = dryRunParam()
+	var heads map[uuid.UUID]int64
+	if wait && !dryRun {
+		links, err := apiListAllLinks(cubapi.NewWhere(effectiveWhere), "*", filterID)
+		if err != nil {
+			return err
+		}
+		heads = unitHeads(linkFromUnits(links))
+	}
 	// Call the bulk patch API
 	res, err := cubClientNew.BulkPatchLinksWithBodyWithResponse(
 		ctx,
@@ -300,7 +312,7 @@ func runBulkLinkUpdate(cmd *cobra.Command) error {
 	}
 
 	// Handle the response
-	return handleBulkLinkUpdateResponse(res.JSON200, res.JSON207, res.StatusCode(), "update", effectiveWhere)
+	return handleBulkLinkUpdateResponse(res.JSON200, res.JSON207, res.StatusCode(), "update", effectiveWhere, heads)
 }
 
 // runBulkLinkMakeCurrent applies --make-current across every matched link.
@@ -313,6 +325,10 @@ func runBulkLinkMakeCurrent(cmd *cobra.Command, effectiveWhere, filterID string)
 		return err
 	}
 
+	var heads map[uuid.UUID]int64
+	if wait && !dryRun {
+		heads = unitHeads(linkFromUnits(extLinks))
+	}
 	responses := make([]goclientnew.LinkCreateOrUpdateResponse, 0, len(extLinks))
 	anyFailed := false
 	for _, el := range extLinks {
@@ -371,9 +387,9 @@ func runBulkLinkMakeCurrent(cmd *cobra.Command, effectiveWhere, filterID string)
 	}
 
 	if anyFailed {
-		return handleBulkLinkUpdateResponse(nil, &responses, 207, "update", effectiveWhere)
+		return handleBulkLinkUpdateResponse(nil, &responses, 207, "update", effectiveWhere, heads)
 	}
-	return handleBulkLinkUpdateResponse(&responses, nil, 200, "update", effectiveWhere)
+	return handleBulkLinkUpdateResponse(&responses, nil, 200, "update", effectiveWhere, heads)
 }
 
 // runBulkLinkUpdateReverse handles bulk --reverse for both same-space and
@@ -453,7 +469,7 @@ func runSameSpaceLinkPatchReverse(linkIDs []uuid.UUID, patchJSON []byte) error {
 	if cubapi.IsAPIError(err, res) {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}
-	return handleBulkLinkUpdateResponse(res.JSON200, res.JSON207, res.StatusCode(), "update", ssWhere)
+	return handleBulkLinkUpdateResponse(res.JSON200, res.JSON207, res.StatusCode(), "update", ssWhere, nil)
 }
 
 // runCrossSpaceLinkReverse reverses cross-space links by creating reversed
@@ -468,7 +484,7 @@ func runCrossSpaceLinkReverse(linkIDs []uuid.UUID, patchJSON []byte) error {
 	}
 
 	var firstErr error
-	if err := handleBulkLinkUpdateResponse(createRes.JSON200, createRes.JSON207, createRes.StatusCode(), "create", csWhere); err != nil {
+	if err := handleBulkLinkUpdateResponse(createRes.JSON200, createRes.JSON207, createRes.StatusCode(), "create", csWhere, nil); err != nil {
 		firstErr = err
 	}
 
@@ -483,13 +499,14 @@ func runCrossSpaceLinkReverse(linkIDs []uuid.UUID, patchJSON []byte) error {
 	// If wait was requested, await triggers on the reversed-copy from-units
 	// (handled by handleBulkLinkUpdateResponse above) AND on the original
 	// from-units that the delete will affect.
-	var fromUnits []linkFromUnit
-	if wait {
+	var fromUnits []unitToAwait
+	if wait && !dryRun {
 		links, err := apiListAllLinks(cubapi.NewWhere(delWhere), "*", "")
 		if err != nil {
 			return err
 		}
-		fromUnits = uniqueFromUnitsFromLinks(links)
+		fromUnits = linkFromUnits(links)
+		fromUnits = atRevisions(fromUnits, unitHeads(fromUnits))
 	}
 
 	delRes, err := callBulkDeleteLinks(delWhere, "", "")
@@ -497,8 +514,8 @@ func runCrossSpaceLinkReverse(linkIDs []uuid.UUID, patchJSON []byte) error {
 		return cubapi.InterpretErrorGeneric(err, delRes)
 	}
 
-	if wait && len(fromUnits) > 0 && delRes.StatusCode() == 200 {
-		awaitTriggersOnLinkFromUnits(fromUnits)
+	if len(fromUnits) > 0 && delRes.StatusCode() == 200 {
+		awaitUnitsTriggers(fromUnits)
 	}
 
 	if err := handleBulkLinkDeleteResponse(delRes.JSON200, delRes.JSON207, delRes.StatusCode(), "delete", delWhere); err != nil && firstErr == nil {
@@ -574,6 +591,10 @@ func runIndividualLinkPatch(cmd *cobra.Command, linkSlug string) error {
 		params.Reverse = &linkReverse
 	}
 	params.DryRun = dryRunParam()
+	var heads map[uuid.UUID]int64
+	if wait && !dryRun {
+		heads = unitHeads([]unitToAwait{{unitID: currentLink.FromUnitID, spaceID: currentLink.SpaceID}})
+	}
 	res, err := cubClientNew.PatchLinkWithBodyWithResponse(
 		ctx,
 		spaceID,
@@ -588,8 +609,9 @@ func runIndividualLinkPatch(cmd *cobra.Command, linkSlug string) error {
 
 	linkDetails := res.JSON200
 	displayUpdateResults(linkDetails, "link", linkSlug, linkDetails.LinkID.String(), displayLinkDetails)
-	if wait {
-		awaitUnitsTriggers([]unitToAwait{{unitID: linkDetails.FromUnitID, spaceID: linkDetails.SpaceID}})
+	if wait && !dryRun {
+		awaitUnitsTriggers([]unitToAwait{{unitID: linkDetails.FromUnitID, spaceID: linkDetails.SpaceID,
+			revisionNum: heads[linkDetails.FromUnitID]}})
 	}
 	return nil
 }
@@ -699,8 +721,8 @@ func linkUpdateCmdRun(cmd *cobra.Command, args []string) error {
 
 	linkDetails := linkRes.JSON200
 	displayUpdateResults(linkDetails, "link", args[0], linkDetails.LinkID.String(), displayLinkDetails)
-	if wait {
-		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: spaceID}})
+	if wait && !dryRun {
+		awaitUnitsTriggers([]unitToAwait{{unitID: fromUnitID, spaceID: spaceID, revisionNum: fromUnit.Unit.HeadRevisionNum}})
 	}
 	return nil
 }

@@ -89,6 +89,10 @@ An edit that cannot be saved is left in a file, whose name is reported.`, edit.e
 // runEntityEdit edits the entity ref names: through its backing Unit if it has one, and otherwise as
 // the document the server renders.
 func runEntityEdit(edit entityEdit, ref string) error {
+	command := edit.parent.Name()
+	if err := noEditorForAgents("cub "+command+" edit", fmt.Sprintf("read it with cub %[1]s get %[2]s and change it with cub %[1]s update %[2]s, with flags or --filename", command, ref)); err != nil {
+		return err
+	}
 	entity, err := edit.resolve(ref)
 	if err != nil {
 		return err

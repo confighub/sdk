@@ -51,7 +51,7 @@ func channelDeleteCmdRun(_ *cobra.Command, args []string) error {
 		if where == "" {
 			return errors.New("--where is required to delete multiple channels")
 		}
-		params := &goclientnew.BulkDeleteChannelsParams{Where: &where}
+		params := &goclientnew.BulkDeleteChannelsParams{DryRun: dryRunParam(), Where: &where}
 		params.IncludeHidden = includeHiddenParam()
 		params.Archive = archiveParam()
 		bulkRes, err := cubClientNew.BulkDeleteChannelsWithResponse(ctx, params)
@@ -68,7 +68,7 @@ func channelDeleteCmdRun(_ *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteChannelWithResponse(ctx, channel.Channel.SpaceID, channel.Channel.ChannelID,
-		&goclientnew.DeleteChannelParams{Archive: archiveParam()})
+		&goclientnew.DeleteChannelParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

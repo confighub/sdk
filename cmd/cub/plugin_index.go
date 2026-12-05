@@ -154,6 +154,12 @@ func installKnownPlugin(token string) (known bool, err error) {
 		return true, fmt.Errorf("command %q is provided by the plugin %s, which is not installed; install it with: %s",
 			token, entry.Source, manual)
 	}
+	// Installing code is the user's decision, which an agent does not make for
+	// them unless they said so by setting the variable to auto.
+	if IsAgent && mode != pluginAutoInstallAuto {
+		return true, fmt.Errorf("command %q is provided by the plugin %s, which is not installed, and cub does not install plugins when CONFIGHUB_AGENT is set unless %s=%s; the user can install it with: %s",
+			token, entry.Source, pluginAutoInstallEnv, pluginAutoInstallAuto, manual)
+	}
 	if mode == pluginAutoInstallAsk || (mode == "" && entry.asks()) {
 		if !pluginStdinIsTerminal() {
 			return true, fmt.Errorf("command %q is provided by the plugin %s, which is not installed, and there is no terminal to ask on; install it with: %s, or set %s=%s",

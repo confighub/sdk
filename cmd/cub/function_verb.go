@@ -111,69 +111,12 @@ func validateFunctionKinds(mode FunctionKindMode, body *goclientnew.FunctionInvo
 		return nil
 	}
 
-	// Gather function names from direct invocations and referenced triggers/invocations.
-	var names []string
-	if body.FunctionInvocations != nil {
-		for _, inv := range *body.FunctionInvocations {
-			if inv.FunctionName != "" {
-				names = append(names, inv.FunctionName)
-			}
-		}
-	}
-	for _, t := range resolvedTriggers {
-		if t.FunctionName != "" {
-			names = append(names, t.FunctionName)
-		}
-	}
-	// An Invocation calls a list of functions, and the verb has to permit every one of them.
-	for _, inv := range resolvedInvocations {
-		if inv.FunctionInvocations == nil {
-			continue
-		}
-		for _, function := range *inv.FunctionInvocations {
-			if function.FunctionName != "" {
-				names = append(names, function.FunctionName)
-			}
-		}
-	}
-
+	names := invokedFunctionNames(body)
 	if len(names) == 0 {
 		return fmt.Errorf("no functions specified")
 	}
 
-	// Load the cached function signature catalog; refresh if the cache is empty
-	// or missing entries we need.
-	cached, _ := loadFunctions()
-	sigs := flattenFunctionSignatures(cached)
-	missing := false
-	for _, n := range names {
-		if _, ok := sigs[n]; !ok {
-			missing = true
-			break
-		}
-	}
-	if missing {
-		// Best-effort refresh. Include --channel if set so the
-		// functions they serve are validated against their own catalog. Such a
-		// listing is not cached, so its signatures are merged from the response.
-		if _, funcs, err := listAndMaybeSaveFunctions(currentFunctionHost(), ""); err == nil {
-			addFunctionSignatures(sigs, funcs)
-		}
-		// If that refresh didn't resolve everything, top up with builtin.
-		stillMissing := false
-		for _, n := range names {
-			if _, ok := sigs[n]; !ok {
-				stillMissing = true
-				break
-			}
-		}
-		if stillMissing && !currentFunctionHost().isBuiltin() {
-			if _, funcs, err := listAndMaybeSaveFunctions(functionHost{}, ""); err == nil {
-				addFunctionSignatures(sigs, funcs)
-			}
-		}
-	}
-
+	sigs := functionSignaturesFor(names)
 	for _, n := range names {
 		sig, ok := sigs[n]
 		if !ok {
@@ -187,6 +130,70 @@ func validateFunctionKinds(mode FunctionKindMode, body *goclientnew.FunctionInvo
 		}
 	}
 	return nil
+}
+
+// invokedFunctionNames lists the functions a request runs: those it invokes
+// directly, and those of the Triggers and Invocations it names, which
+// newFunctionInvocationsRequest resolved while building it.
+func invokedFunctionNames(body *goclientnew.FunctionInvocationsRequest) []string {
+	var names []string
+	if body.FunctionInvocations != nil {
+		for _, inv := range *body.FunctionInvocations {
+			if inv.FunctionName != "" {
+				names = append(names, inv.FunctionName)
+			}
+		}
+	}
+	for _, t := range resolvedTriggers {
+		if t.FunctionName != "" {
+			names = append(names, t.FunctionName)
+		}
+	}
+	// An Invocation calls a list of functions, and each of them counts.
+	for _, inv := range resolvedInvocations {
+		if inv.FunctionInvocations == nil {
+			continue
+		}
+		for _, function := range *inv.FunctionInvocations {
+			if function.FunctionName != "" {
+				names = append(names, function.FunctionName)
+			}
+		}
+	}
+	return names
+}
+
+// functionSignaturesFor returns the signatures of functions by name, from the
+// on-disk cache of functions populated by listAndMaybeSaveFunctions, topped up
+// from a fresh listing when it lacks one of names. A name it cannot find is
+// left out.
+func functionSignaturesFor(names []string) map[string]goclientnew.FunctionSignature {
+	cached, _ := loadFunctions()
+	sigs := flattenFunctionSignatures(cached)
+	missing := func() bool {
+		for _, n := range names {
+			if _, ok := sigs[n]; !ok {
+				return true
+			}
+		}
+		return false
+	}
+	if !missing() {
+		return sigs
+	}
+	// Best-effort refresh. Include --channel if set so the
+	// functions they serve are validated against their own catalog. Such a
+	// listing is not cached, so its signatures are merged from the response.
+	if _, funcs, err := listAndMaybeSaveFunctions(currentFunctionHost(), ""); err == nil {
+		addFunctionSignatures(sigs, funcs)
+	}
+	// If that refresh didn't resolve everything, top up with builtin.
+	if missing() && !currentFunctionHost().isBuiltin() {
+		if _, funcs, err := listAndMaybeSaveFunctions(functionHost{}, ""); err == nil {
+			addFunctionSignatures(sigs, funcs)
+		}
+	}
+	return sigs
 }
 
 // flattenFunctionSignatures collapses the entity→toolchain→function map into

@@ -4,10 +4,12 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
@@ -184,8 +186,15 @@ func pendingTriggersError() error {
 	return &triggersPendingError{pending: unitsWithTriggersPending, unread: unitsUnreadForTriggers, timeout: triggersTimeout}
 }
 
-// unitToAwait is a Unit a command wrote, whose Triggers it waits for.
-type unitToAwait struct{ unitID, spaceID uuid.UUID }
+// unitToAwait is a Unit a command wrote, whose Triggers it waits for. revisionNum is the
+// Revision the command left it at -- the one its write made, or for a Unit it wrote only through
+// a Link from it, the one it was at before -- from which the wait tells what was withheld on the
+// Unit after the command, by the resolves the command set off. 0 when not known, which reports
+// nothing.
+type unitToAwait struct {
+	unitID, spaceID uuid.UUID
+	revisionNum     int64
+}
 
 // maxTriggerAwaitRounds bounds how many times awaitUnitsTriggers waits again for Units written
 // again after their Triggers finished.
@@ -201,12 +210,31 @@ const maxTriggerAwaitRounds = 10
 // waited for again until one listing of each Space, which reads every Unit at the same moment,
 // finds none of them awaiting their Triggers. Those still awaiting them when the wait runs out, or
 // whose Triggers keep being re-run, are noted as pending.
+//
+// Then it reports what was withheld on each Unit after the command's write, as a Link resolve
+// withholds a value a guard holds (reportConflictsSinceWrite).
 func awaitUnitsTriggers(units []unitToAwait) map[uuid.UUID]*goclientnew.Unit {
-	latest := map[uuid.UUID]*goclientnew.Unit{}
 	if len(units) == 0 {
-		return latest
+		return map[uuid.UUID]*goclientnew.Unit{}
 	}
 	printAwaitingTriggers()
+	return waitForUnits(units)
+}
+
+// awaitWrittenUnit is awaitUnitsTriggers for the one Unit a command wrote, at revisionNum, and
+// returns the Unit as the wait last read it, or as written when the wait could not read it. It
+// says nothing about waiting, as a command writing one Unit never has.
+func awaitWrittenUnit(unit *goclientnew.Unit, revisionNum int64) *goclientnew.Unit {
+	latest := waitForUnits([]unitToAwait{{unitID: unit.UnitID, spaceID: unit.SpaceID, revisionNum: revisionNum}})
+	if read := latest[unit.UnitID]; read != nil {
+		return read
+	}
+	return unit
+}
+
+// waitForUnits is awaitUnitsTriggers without saying that it waits.
+func waitForUnits(units []unitToAwait) map[uuid.UUID]*goclientnew.Unit {
+	latest := map[uuid.UUID]*goclientnew.Unit{}
 	awaiting := units
 	for rounds := 0; len(awaiting) > 0; rounds++ {
 		last := rounds == maxTriggerAwaitRounds || !time.Now().Before(triggersWaitDeadline())
@@ -242,7 +270,143 @@ func awaitUnitsTriggers(units []unitToAwait) map[uuid.UUID]*goclientnew.Unit {
 			break
 		}
 	}
+	reportConflictsSinceWrite(units, latest)
 	return latest
+}
+
+// reportConflictsSinceWrite reports, for each Unit the wait read, the conflicts it holds that the
+// Revision the command left it at did not: what was withheld on it since, by the resolves of its
+// Links the command set off. A Unit's Conflicts is everything outstanding, so what was already
+// outstanding at the command's Revision is earlier work, not the command's, and is not reported.
+func reportConflictsSinceWrite(units []unitToAwait, latest map[uuid.UUID]*goclientnew.Unit) {
+	if !showWithheld() {
+		return
+	}
+	for _, u := range units {
+		unit := latest[u.unitID]
+		if u.revisionNum == 0 || unit == nil || unit.HeadRevisionNum <= u.revisionNum ||
+			unit.Conflicts == nil || len(*unit.Conflicts) == 0 {
+			continue
+		}
+		before, err := revisionConflicts(unit, u.revisionNum)
+		if err != nil {
+			tprintErr("Warning: could not read revision %d of unit %s to tell what was withheld on it after the write: %s",
+				u.revisionNum, qualifiedUnitName(unit), err)
+			continue
+		}
+		displayConflictsSinceWrite(waitSpaceSlug(unit.SpaceID), unit.Slug, newConflicts(*unit.Conflicts, before))
+	}
+}
+
+// revisionConflicts is what was outstanding on a Unit as of one of its Revisions.
+func revisionConflicts(unit *goclientnew.Unit, revisionNum int64) ([]goclientnew.MutationConflict, error) {
+	revisions, err := apiListRevisions(unit.SpaceID.String(), unit.UnitID.String(),
+		fmt.Sprintf("RevisionNum = %d", revisionNum), "RevisionNum,Conflicts", "")
+	if err != nil {
+		return nil, err
+	}
+	if len(revisions) == 0 || revisions[0].Revision == nil {
+		return nil, fmt.Errorf("no revision %d", revisionNum)
+	}
+	if conflicts := revisions[0].Revision.Conflicts; conflicts != nil {
+		return *conflicts, nil
+	}
+	return nil, nil
+}
+
+// newConflicts is the conflicts in now that were not in before. A conflict that took the place of
+// an earlier one about the same path differs from it, and is new.
+func newConflicts(now, before []goclientnew.MutationConflict) []goclientnew.MutationConflict {
+	seen := make(map[string]bool, len(before))
+	for i := range before {
+		seen[conflictKey(&before[i])] = true
+	}
+	var added []goclientnew.MutationConflict
+	for i := range now {
+		if !seen[conflictKey(&now[i])] {
+			added = append(added, now[i])
+		}
+	}
+	return added
+}
+
+// conflictKey identifies a conflict by its whole content. One that cannot be encoded is keyed by
+// its address, which matches nothing else, so it is reported rather than hidden.
+func conflictKey(conflict *goclientnew.MutationConflict) string {
+	key, err := json.Marshal(conflict)
+	if err != nil {
+		return fmt.Sprintf("%p", conflict)
+	}
+	return string(key)
+}
+
+// unitHeadsChunk bounds how many Units one listing in unitHeads names.
+const unitHeadsChunk = 100
+
+// unitHeads reads the head Revision of each Unit now, naming the Units in each listing, a bounded
+// number at a time. A command that writes Units only through Links from them reads them before it
+// writes the Links: what is withheld on them after that is the work of the resolves the command
+// sets off. A Unit that cannot be read is left out, and nothing is reported for it.
+func unitHeads(units []unitToAwait) map[uuid.UUID]int64 {
+	ids := make([]string, 0, len(units))
+	seen := map[uuid.UUID]bool{}
+	for _, u := range units {
+		if !seen[u.unitID] {
+			seen[u.unitID] = true
+			ids = append(ids, "'"+u.unitID.String()+"'")
+		}
+	}
+	heads := map[uuid.UUID]int64{}
+	for len(ids) > 0 {
+		chunk := ids[:min(len(ids), unitHeadsChunk)]
+		ids = ids[len(chunk):]
+		listed, err := apiListAllUnits(cubapi.NewWhere("UnitID IN ("+strings.Join(chunk, ", ")+")"), "", "", "", "", false,
+			"UnitID,SpaceID,HeadRevisionNum", "", "")
+		if err != nil {
+			continue
+		}
+		for _, u := range listed {
+			if u.Unit != nil {
+				heads[u.Unit.UnitID] = u.Unit.HeadRevisionNum
+			}
+		}
+	}
+	return heads
+}
+
+// selectedUnitHeads is unitHeads for the Units a --where-unit and --filter-unit selection names,
+// which a bulk Link create makes the from-Units of its Links.
+func selectedUnitHeads(whereUnit, filterUnit *string) map[uuid.UUID]int64 {
+	where, filterID := "", ""
+	if whereUnit != nil {
+		where = *whereUnit
+	}
+	if filterUnit != nil {
+		filterID = *filterUnit
+	}
+	heads := map[uuid.UUID]int64{}
+	if where == "" && filterID == "" {
+		// Not a selection, which would read every Unit in the organization.
+		return heads
+	}
+	listed, err := apiListAllUnits(cubapi.NewWhere(where), "", "", "", "", false, "UnitID,SpaceID,HeadRevisionNum", filterID, "")
+	if err != nil {
+		return heads
+	}
+	for _, u := range listed {
+		if u.Unit != nil {
+			heads[u.Unit.UnitID] = u.Unit.HeadRevisionNum
+		}
+	}
+	return heads
+}
+
+// atRevisions is units, each at its Revision in heads.
+func atRevisions(units []unitToAwait, heads map[uuid.UUID]int64) []unitToAwait {
+	for i := range units {
+		units[i].revisionNum = heads[units[i].unitID]
+	}
+	return units
 }
 
 // unitsAwaitingTriggers lists, in one listing per Space, which of the Units are awaiting their

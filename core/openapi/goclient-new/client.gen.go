@@ -1251,7 +1251,7 @@ type ClientInterface interface {
 	// DeleteServiceAccount Delete ServiceAccount
 	//
 	// Corresponds with DELETE /service_account/{service_account_id} (the `DeleteServiceAccount` operationId).
-	DeleteServiceAccount(ctx context.Context, serviceAccountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteServiceAccount(ctx context.Context, serviceAccountId openapi_types.UUID, params *DeleteServiceAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetServiceAccount Get ServiceAccount
 	//
@@ -1316,7 +1316,7 @@ type ClientInterface interface {
 	// Remove one of a service account's public keys. This is the second half of rotation, and the response to a compromised private key. Requires Impersonate permission on the service account.
 	//
 	// Corresponds with DELETE /service_account/{service_account_id}/user_key/{user_key_id} (the `DeleteServiceAccountUserKey` operationId).
-	DeleteServiceAccountUserKey(ctx context.Context, serviceAccountId string, userKeyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteServiceAccountUserKey(ctx context.Context, serviceAccountId string, userKeyId string, params *DeleteServiceAccountUserKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetServiceAccountUserKey Get a service account's public key
 	//
@@ -1355,7 +1355,7 @@ type ClientInterface interface {
 	// Delete one token's record. A token that is still live stops working within a minute on every server, as a revoked one does, and is refused afterwards as unknown. Revoke instead to keep the record. Requires Impersonate permission on the service account.
 	//
 	// Corresponds with DELETE /service_account/{service_account_id}/user_token/{user_token_id} (the `DeleteServiceAccountUserToken` operationId).
-	DeleteServiceAccountUserToken(ctx context.Context, serviceAccountId string, userTokenId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteServiceAccountUserToken(ctx context.Context, serviceAccountId string, userTokenId string, params *DeleteServiceAccountUserTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetServiceAccountUserToken Get a service account's long-lived token
 	//
@@ -2293,7 +2293,7 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-	PublishReleaseWithBody(ctx context.Context, spaceId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PublishReleaseWithBody(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PublishRelease Publish a Release
 	//
@@ -2302,7 +2302,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-	PublishRelease(ctx context.Context, spaceId openapi_types.UUID, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	PublishRelease(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteRelease Delete the selected Release
 	//
@@ -2351,6 +2351,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /space/{space_id}/release/{release_id} (the `UpdateRelease` operationId).
 	UpdateRelease(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *UpdateReleaseParams, body UpdateReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetReleaseChanges Get what the selected Release ships
+	//
+	// Returns what a Release ships compared with an earlier Release of the same Target: each Unit whose bundled Revision differs -- Added, Changed, Emptied or Removed -- with its Revisions in between and the descriptions, users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders those Revisions belong to, and the ChangeOrder the Release was published for. A Revision that merged from upstream lists the upstream Revisions it brought in. Revisions written by Triggers and Link resolves are marked Automated. Units and upstream Revisions the caller cannot view are counted, not listed. A publish's dry run with include=Changes returns the same report for the Release it would publish.
+	//
+	// Corresponds with GET /space/{space_id}/release/{release_id}/changes (the `GetReleaseChanges` operationId).
+	GetReleaseChanges(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *GetReleaseChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DownloadReleaseData Download the selected Release's bundle
 	//
@@ -2823,7 +2830,7 @@ type ClientInterface interface {
 	// DeleteReviewComment Delete ReviewComment
 	//
 	// Corresponds with DELETE /space/{space_id}/unit/{unit_id}/review_comment/{review_comment_id} (the `DeleteReviewComment` operationId).
-	DeleteReviewComment(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteReviewComment(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, params *DeleteReviewCommentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetReviewComment Get ReviewComment
 	//
@@ -6083,8 +6090,8 @@ func (c *Client) CreateServiceAccount(ctx context.Context, params *CreateService
 // DeleteServiceAccount Delete ServiceAccount
 //
 // Corresponds with DELETE /service_account/{service_account_id} (the `DeleteServiceAccount` operationId).
-func (c *Client) DeleteServiceAccount(ctx context.Context, serviceAccountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteServiceAccountRequest(c.Server, serviceAccountId)
+func (c *Client) DeleteServiceAccount(ctx context.Context, serviceAccountId openapi_types.UUID, params *DeleteServiceAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceAccountRequest(c.Server, serviceAccountId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6238,8 +6245,8 @@ func (c *Client) CreateServiceAccountUserKey(ctx context.Context, serviceAccount
 // Remove one of a service account's public keys. This is the second half of rotation, and the response to a compromised private key. Requires Impersonate permission on the service account.
 //
 // Corresponds with DELETE /service_account/{service_account_id}/user_key/{user_key_id} (the `DeleteServiceAccountUserKey` operationId).
-func (c *Client) DeleteServiceAccountUserKey(ctx context.Context, serviceAccountId string, userKeyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteServiceAccountUserKeyRequest(c.Server, serviceAccountId, userKeyId)
+func (c *Client) DeleteServiceAccountUserKey(ctx context.Context, serviceAccountId string, userKeyId string, params *DeleteServiceAccountUserKeyParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceAccountUserKeyRequest(c.Server, serviceAccountId, userKeyId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6327,8 +6334,8 @@ func (c *Client) CreateServiceAccountUserToken(ctx context.Context, serviceAccou
 // Delete one token's record. A token that is still live stops working within a minute on every server, as a revoked one does, and is refused afterwards as unknown. Revoke instead to keep the record. Requires Impersonate permission on the service account.
 //
 // Corresponds with DELETE /service_account/{service_account_id}/user_token/{user_token_id} (the `DeleteServiceAccountUserToken` operationId).
-func (c *Client) DeleteServiceAccountUserToken(ctx context.Context, serviceAccountId string, userTokenId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteServiceAccountUserTokenRequest(c.Server, serviceAccountId, userTokenId)
+func (c *Client) DeleteServiceAccountUserToken(ctx context.Context, serviceAccountId string, userTokenId string, params *DeleteServiceAccountUserTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteServiceAccountUserTokenRequest(c.Server, serviceAccountId, userTokenId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8625,8 +8632,8 @@ func (c *Client) ListExtendedReleases(ctx context.Context, spaceId openapi_types
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-func (c *Client) PublishReleaseWithBody(ctx context.Context, spaceId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPublishReleaseRequestWithBody(c.Server, spaceId, contentType, body)
+func (c *Client) PublishReleaseWithBody(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPublishReleaseRequestWithBody(c.Server, spaceId, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8644,8 +8651,8 @@ func (c *Client) PublishReleaseWithBody(ctx context.Context, spaceId openapi_typ
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-func (c *Client) PublishRelease(ctx context.Context, spaceId openapi_types.UUID, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewPublishReleaseRequest(c.Server, spaceId, body)
+func (c *Client) PublishRelease(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPublishReleaseRequest(c.Server, spaceId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -8754,6 +8761,23 @@ func (c *Client) UpdateReleaseWithBody(ctx context.Context, spaceId openapi_type
 // Corresponds with PUT /space/{space_id}/release/{release_id} (the `UpdateRelease` operationId).
 func (c *Client) UpdateRelease(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *UpdateReleaseParams, body UpdateReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateReleaseRequest(c.Server, spaceId, releaseId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetReleaseChanges Get what the selected Release ships
+//
+// Returns what a Release ships compared with an earlier Release of the same Target: each Unit whose bundled Revision differs -- Added, Changed, Emptied or Removed -- with its Revisions in between and the descriptions, users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders those Revisions belong to, and the ChangeOrder the Release was published for. A Revision that merged from upstream lists the upstream Revisions it brought in. Revisions written by Triggers and Link resolves are marked Automated. Units and upstream Revisions the caller cannot view are counted, not listed. A publish's dry run with include=Changes returns the same report for the Release it would publish.
+//
+// Corresponds with GET /space/{space_id}/release/{release_id}/changes (the `GetReleaseChanges` operationId).
+func (c *Client) GetReleaseChanges(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *GetReleaseChangesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetReleaseChangesRequest(c.Server, spaceId, releaseId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -9913,8 +9937,8 @@ func (c *Client) CreateReviewComment(ctx context.Context, spaceId openapi_types.
 // DeleteReviewComment Delete ReviewComment
 //
 // Corresponds with DELETE /space/{space_id}/unit/{unit_id}/review_comment/{review_comment_id} (the `DeleteReviewComment` operationId).
-func (c *Client) DeleteReviewComment(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteReviewCommentRequest(c.Server, spaceId, unitId, reviewCommentId)
+func (c *Client) DeleteReviewComment(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, params *DeleteReviewCommentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteReviewCommentRequest(c.Server, spaceId, unitId, reviewCommentId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -11441,6 +11465,18 @@ func NewBulkDeleteComponentsRequest(server string, params *BulkDeleteComponentsP
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -11880,6 +11916,18 @@ func NewBulkDeleteServiceAccountsRequest(server string, params *BulkDeleteServic
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -12208,6 +12256,18 @@ func NewBulkDeleteSpacesRequest(server string, params *BulkDeleteSpacesParams) (
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -13207,6 +13267,18 @@ func NewBulkDeleteAttributesRequest(server string, params *BulkDeleteAttributesP
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -14450,6 +14522,18 @@ func NewBulkDeleteChangeOrdersRequest(server string, params *BulkDeleteChangeOrd
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -15424,6 +15508,18 @@ func NewBulkDeleteChangeSetsRequest(server string, params *BulkDeleteChangeSetsP
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -16366,6 +16462,18 @@ func NewBulkDeleteChangeWorkflowsRequest(server string, params *BulkDeleteChange
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -17401,6 +17509,18 @@ func NewBulkDeleteChannelsRequest(server string, params *BulkDeleteChannelsParam
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -18861,6 +18981,18 @@ func NewDeleteComponentRequest(server string, componentId openapi_types.UUID, pa
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -19523,6 +19655,18 @@ func NewBulkDeleteFiltersRequest(server string, params *BulkDeleteFiltersParams)
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -21483,6 +21627,18 @@ func NewBulkDeleteInvocationsRequest(server string, params *BulkDeleteInvocation
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -22509,6 +22665,18 @@ func NewBulkDeleteLinksRequest(server string, params *BulkDeleteLinksParams) (*h
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -24864,6 +25032,18 @@ func NewBulkDeleteReviewCommentsRequest(server string, params *BulkDeleteReviewC
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -26027,7 +26207,7 @@ func NewCreateServiceAccountRequestWithBody(server string, params *CreateService
 }
 
 // NewDeleteServiceAccountRequest constructs an http.Request for the DeleteServiceAccount method
-func NewDeleteServiceAccountRequest(server string, serviceAccountId openapi_types.UUID) (*http.Request, error) {
+func NewDeleteServiceAccountRequest(server string, serviceAccountId openapi_types.UUID, params *DeleteServiceAccountParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -26050,6 +26230,33 @@ func NewDeleteServiceAccountRequest(server string, serviceAccountId openapi_type
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -26489,7 +26696,7 @@ func NewCreateServiceAccountUserKeyRequestWithBody(server string, serviceAccount
 }
 
 // NewDeleteServiceAccountUserKeyRequest constructs an http.Request for the DeleteServiceAccountUserKey method
-func NewDeleteServiceAccountUserKeyRequest(server string, serviceAccountId string, userKeyId string) (*http.Request, error) {
+func NewDeleteServiceAccountUserKeyRequest(server string, serviceAccountId string, userKeyId string, params *DeleteServiceAccountUserKeyParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -26519,6 +26726,33 @@ func NewDeleteServiceAccountUserKeyRequest(server string, serviceAccountId strin
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -26805,7 +27039,7 @@ func NewCreateServiceAccountUserTokenRequestWithBody(server string, serviceAccou
 }
 
 // NewDeleteServiceAccountUserTokenRequest constructs an http.Request for the DeleteServiceAccountUserToken method
-func NewDeleteServiceAccountUserTokenRequest(server string, serviceAccountId string, userTokenId string) (*http.Request, error) {
+func NewDeleteServiceAccountUserTokenRequest(server string, serviceAccountId string, userTokenId string, params *DeleteServiceAccountUserTokenParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -26835,6 +27069,33 @@ func NewDeleteServiceAccountUserTokenRequest(server string, serviceAccountId str
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -27317,6 +27578,18 @@ func NewDeleteSpaceRequest(server string, spaceId openapi_types.UUID, params *De
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -28265,6 +28538,18 @@ func NewDeleteAttributeRequest(server string, spaceId openapi_types.UUID, attrib
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -29017,6 +29302,18 @@ func NewDeleteChangeOrderRequest(server string, spaceId openapi_types.UUID, chan
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -29739,6 +30036,18 @@ func NewDeleteChangeSetRequest(server string, spaceId openapi_types.UUID, change
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -30360,6 +30669,18 @@ func NewDeleteChangeWorkflowRequest(server string, spaceId openapi_types.UUID, c
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -31112,6 +31433,18 @@ func NewDeleteChannelRequest(server string, spaceId openapi_types.UUID, channelI
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -32674,6 +33007,18 @@ func NewDeleteFilterRequest(server string, spaceId openapi_types.UUID, filterId 
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -34019,6 +34364,18 @@ func NewDeleteInvocationRequest(server string, spaceId openapi_types.UUID, invoc
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -34771,6 +35128,18 @@ func NewDeleteLinkRequest(server string, spaceId openapi_types.UUID, linkId open
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -35480,18 +35849,18 @@ func NewListExtendedReleasesRequest(server string, spaceId openapi_types.UUID, p
 }
 
 // NewPublishReleaseRequest calls the generic PublishRelease builder with application/json body
-func NewPublishReleaseRequest(server string, spaceId openapi_types.UUID, body PublishReleaseJSONRequestBody) (*http.Request, error) {
+func NewPublishReleaseRequest(server string, spaceId openapi_types.UUID, params *PublishReleaseParams, body PublishReleaseJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewPublishReleaseRequestWithBody(server, spaceId, "application/json", bodyReader)
+	return NewPublishReleaseRequestWithBody(server, spaceId, params, "application/json", bodyReader)
 }
 
 // NewPublishReleaseRequestWithBody constructs an http.Request for the PublishRelease method, with any body, and a specified content type
-func NewPublishReleaseRequestWithBody(server string, spaceId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+func NewPublishReleaseRequestWithBody(server string, spaceId openapi_types.UUID, params *PublishReleaseParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -35514,6 +35883,57 @@ func NewPublishReleaseRequestWithBody(server string, spaceId openapi_types.UUID,
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Include != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include", *params.Include, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Upstream != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "upstream", *params.Upstream, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.UpstreamDepth != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "upstream_depth", *params.UpstreamDepth, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
@@ -35583,6 +36003,18 @@ func NewDeleteReleaseRequest(server string, spaceId openapi_types.UUID, releaseI
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -35844,6 +36276,98 @@ func NewUpdateReleaseRequestWithBody(server string, spaceId openapi_types.UUID, 
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetReleaseChangesRequest constructs an http.Request for the GetReleaseChanges method
+func NewGetReleaseChangesRequest(server string, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *GetReleaseChangesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "space_id", spaceId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "release_id", releaseId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/space/%s/release/%s/changes", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Since != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "since", *params.Since, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Upstream != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "upstream", *params.Upstream, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.UpstreamDepth != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "upstream_depth", *params.UpstreamDepth, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -36295,6 +36819,18 @@ func NewDeleteTagRequest(server string, spaceId openapi_types.UUID, tagId openap
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -36937,6 +37473,18 @@ func NewDeleteTargetRequest(server string, spaceId openapi_types.UUID, targetId 
 		if params.Detach != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "detach", *params.Detach, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -37713,6 +38261,18 @@ func NewDeleteTriggerRequest(server string, spaceId openapi_types.UUID, triggerI
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -38670,6 +39230,18 @@ func NewDeleteUnitRequest(server string, spaceId openapi_types.UUID, unitId open
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -41316,7 +41888,7 @@ func NewCreateReviewCommentRequestWithBody(server string, spaceId openapi_types.
 }
 
 // NewDeleteReviewCommentRequest constructs an http.Request for the DeleteReviewComment method
-func NewDeleteReviewCommentRequest(server string, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID) (*http.Request, error) {
+func NewDeleteReviewCommentRequest(server string, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, params *DeleteReviewCommentParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -41353,6 +41925,33 @@ func NewDeleteReviewCommentRequest(server string, spaceId openapi_types.UUID, un
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -42383,6 +42982,18 @@ func NewDeleteViewRequest(server string, spaceId openapi_types.UUID, viewId open
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -42929,6 +43540,18 @@ func NewBulkDeleteTagsRequest(server string, params *BulkDeleteTagsParams) (*htt
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -43892,6 +44515,18 @@ func NewBulkDeleteTargetsRequest(server string, params *BulkDeleteTargetsParams)
 		if params.FromBackingUnits != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from_backing_units", *params.FromBackingUnits, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -44948,6 +45583,18 @@ func NewBulkDeleteTriggersRequest(server string, params *BulkDeleteTriggersParam
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -45974,6 +46621,18 @@ func NewBulkDeleteUnitsRequest(server string, params *BulkDeleteUnitsParams) (*h
 		if params.Archive != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "archive", *params.Archive, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -48815,6 +49474,18 @@ func NewBulkDeleteViewsRequest(server string, params *BulkDeleteViewsParams) (*h
 
 		}
 
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -51049,7 +51720,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /service_account/{service_account_id} (the `DeleteServiceAccount` operationId).
-	DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error)
+	DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountId openapi_types.UUID, params *DeleteServiceAccountParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error)
 
 	// GetServiceAccountWithResponse Get ServiceAccount
 	//
@@ -51120,7 +51791,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /service_account/{service_account_id}/user_key/{user_key_id} (the `DeleteServiceAccountUserKey` operationId).
-	DeleteServiceAccountUserKeyWithResponse(ctx context.Context, serviceAccountId string, userKeyId string, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserKeyResponse, error)
+	DeleteServiceAccountUserKeyWithResponse(ctx context.Context, serviceAccountId string, userKeyId string, params *DeleteServiceAccountUserKeyParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserKeyResponse, error)
 
 	// GetServiceAccountUserKeyWithResponse Get a service account's public key
 	//
@@ -51165,7 +51836,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /service_account/{service_account_id}/user_token/{user_token_id} (the `DeleteServiceAccountUserToken` operationId).
-	DeleteServiceAccountUserTokenWithResponse(ctx context.Context, serviceAccountId string, userTokenId string, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserTokenResponse, error)
+	DeleteServiceAccountUserTokenWithResponse(ctx context.Context, serviceAccountId string, userTokenId string, params *DeleteServiceAccountUserTokenParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserTokenResponse, error)
 
 	// GetServiceAccountUserTokenWithResponse Get a service account's long-lived token
 	//
@@ -52213,7 +52884,7 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-	PublishReleaseWithBodyWithResponse(ctx context.Context, spaceId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error)
+	PublishReleaseWithBodyWithResponse(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error)
 
 	// PublishReleaseWithResponse Publish a Release
 	//
@@ -52222,7 +52893,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-	PublishReleaseWithResponse(ctx context.Context, spaceId openapi_types.UUID, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error)
+	PublishReleaseWithResponse(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error)
 
 	// DeleteReleaseWithResponse Delete the selected Release
 	//
@@ -52275,6 +52946,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /space/{space_id}/release/{release_id} (the `UpdateRelease` operationId).
 	UpdateReleaseWithResponse(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *UpdateReleaseParams, body UpdateReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateReleaseResponse, error)
+
+	// GetReleaseChangesWithResponse Get what the selected Release ships
+	//
+	// Returns what a Release ships compared with an earlier Release of the same Target: each Unit whose bundled Revision differs -- Added, Changed, Emptied or Removed -- with its Revisions in between and the descriptions, users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders those Revisions belong to, and the ChangeOrder the Release was published for. A Revision that merged from upstream lists the upstream Revisions it brought in. Revisions written by Triggers and Link resolves are marked Automated. Units and upstream Revisions the caller cannot view are counted, not listed. A publish's dry run with include=Changes returns the same report for the Release it would publish.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /space/{space_id}/release/{release_id}/changes (the `GetReleaseChanges` operationId).
+	GetReleaseChangesWithResponse(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *GetReleaseChangesParams, reqEditors ...RequestEditorFn) (*GetReleaseChangesResponse, error)
 
 	// DownloadReleaseDataWithResponse Download the selected Release's bundle
 	//
@@ -52811,7 +53491,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /space/{space_id}/unit/{unit_id}/review_comment/{review_comment_id} (the `DeleteReviewComment` operationId).
-	DeleteReviewCommentWithResponse(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteReviewCommentResponse, error)
+	DeleteReviewCommentWithResponse(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, params *DeleteReviewCommentParams, reqEditors ...RequestEditorFn) (*DeleteReviewCommentResponse, error)
 
 	// GetReviewCommentWithResponse Get ReviewComment
 	//
@@ -76982,6 +77662,103 @@ func (r UpdateReleaseResponse) ContentType() string {
 	return ""
 }
 
+type GetReleaseChangesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ReleaseChanges
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *StandardErrorResponse
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *StandardErrorResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *StandardErrorResponse
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *StandardErrorResponse
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *StandardErrorResponse
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *StandardErrorResponse
+	// JSON504 the response for an HTTP 504 `application/json` response
+	JSON504 *StandardErrorResponse
+	// JSONDefault the response for an HTTP default `application/json` response
+	JSONDefault *StandardErrorResponse
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON200() *ReleaseChanges {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON400() *StandardErrorResponse {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON401() *StandardErrorResponse {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON403() *StandardErrorResponse {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON404() *StandardErrorResponse {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON500() *StandardErrorResponse {
+	return r.JSON500
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON503() *StandardErrorResponse {
+	return r.JSON503
+}
+
+// GetJSON504 returns the response for an HTTP 504 `application/json` response
+func (r GetReleaseChangesResponse) GetJSON504() *StandardErrorResponse {
+	return r.JSON504
+}
+
+// GetJSONDefault returns the response for an HTTP default `application/json` response
+func (r GetReleaseChangesResponse) GetJSONDefault() *StandardErrorResponse {
+	return r.JSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetReleaseChangesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetReleaseChangesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetReleaseChangesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetReleaseChangesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type DownloadReleaseDataResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -90547,8 +91324,8 @@ func (c *ClientWithResponses) CreateServiceAccountWithResponse(ctx context.Conte
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /service_account/{service_account_id} (the `DeleteServiceAccount` operationId).
-func (c *ClientWithResponses) DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error) {
-	rsp, err := c.DeleteServiceAccount(ctx, serviceAccountId, reqEditors...)
+func (c *ClientWithResponses) DeleteServiceAccountWithResponse(ctx context.Context, serviceAccountId openapi_types.UUID, params *DeleteServiceAccountParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountResponse, error) {
+	rsp, err := c.DeleteServiceAccount(ctx, serviceAccountId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -90672,8 +91449,8 @@ func (c *ClientWithResponses) CreateServiceAccountUserKeyWithResponse(ctx contex
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /service_account/{service_account_id}/user_key/{user_key_id} (the `DeleteServiceAccountUserKey` operationId).
-func (c *ClientWithResponses) DeleteServiceAccountUserKeyWithResponse(ctx context.Context, serviceAccountId string, userKeyId string, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserKeyResponse, error) {
-	rsp, err := c.DeleteServiceAccountUserKey(ctx, serviceAccountId, userKeyId, reqEditors...)
+func (c *ClientWithResponses) DeleteServiceAccountUserKeyWithResponse(ctx context.Context, serviceAccountId string, userKeyId string, params *DeleteServiceAccountUserKeyParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserKeyResponse, error) {
+	rsp, err := c.DeleteServiceAccountUserKey(ctx, serviceAccountId, userKeyId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -90747,8 +91524,8 @@ func (c *ClientWithResponses) CreateServiceAccountUserTokenWithResponse(ctx cont
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /service_account/{service_account_id}/user_token/{user_token_id} (the `DeleteServiceAccountUserToken` operationId).
-func (c *ClientWithResponses) DeleteServiceAccountUserTokenWithResponse(ctx context.Context, serviceAccountId string, userTokenId string, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserTokenResponse, error) {
-	rsp, err := c.DeleteServiceAccountUserToken(ctx, serviceAccountId, userTokenId, reqEditors...)
+func (c *ClientWithResponses) DeleteServiceAccountUserTokenWithResponse(ctx context.Context, serviceAccountId string, userTokenId string, params *DeleteServiceAccountUserTokenParams, reqEditors ...RequestEditorFn) (*DeleteServiceAccountUserTokenResponse, error) {
+	rsp, err := c.DeleteServiceAccountUserToken(ctx, serviceAccountId, userTokenId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -92611,8 +93388,8 @@ func (c *ClientWithResponses) ListExtendedReleasesWithResponse(ctx context.Conte
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-func (c *ClientWithResponses) PublishReleaseWithBodyWithResponse(ctx context.Context, spaceId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error) {
-	rsp, err := c.PublishReleaseWithBody(ctx, spaceId, contentType, body, reqEditors...)
+func (c *ClientWithResponses) PublishReleaseWithBodyWithResponse(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error) {
+	rsp, err := c.PublishReleaseWithBody(ctx, spaceId, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -92626,8 +93403,8 @@ func (c *ClientWithResponses) PublishReleaseWithBodyWithResponse(ctx context.Con
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /space/{space_id}/release (the `PublishRelease` operationId).
-func (c *ClientWithResponses) PublishReleaseWithResponse(ctx context.Context, spaceId openapi_types.UUID, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error) {
-	rsp, err := c.PublishRelease(ctx, spaceId, body, reqEditors...)
+func (c *ClientWithResponses) PublishReleaseWithResponse(ctx context.Context, spaceId openapi_types.UUID, params *PublishReleaseParams, body PublishReleaseJSONRequestBody, reqEditors ...RequestEditorFn) (*PublishReleaseResponse, error) {
+	rsp, err := c.PublishRelease(ctx, spaceId, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -92720,6 +93497,21 @@ func (c *ClientWithResponses) UpdateReleaseWithResponse(ctx context.Context, spa
 		return nil, err
 	}
 	return ParseUpdateReleaseResponse(rsp)
+}
+
+// GetReleaseChangesWithResponse Get what the selected Release ships
+//
+// Returns what a Release ships compared with an earlier Release of the same Target: each Unit whose bundled Revision differs -- Added, Changed, Emptied or Removed -- with its Revisions in between and the descriptions, users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders those Revisions belong to, and the ChangeOrder the Release was published for. A Revision that merged from upstream lists the upstream Revisions it brought in. Revisions written by Triggers and Link resolves are marked Automated. Units and upstream Revisions the caller cannot view are counted, not listed. A publish's dry run with include=Changes returns the same report for the Release it would publish.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /space/{space_id}/release/{release_id}/changes (the `GetReleaseChanges` operationId).
+func (c *ClientWithResponses) GetReleaseChangesWithResponse(ctx context.Context, spaceId openapi_types.UUID, releaseId openapi_types.UUID, params *GetReleaseChangesParams, reqEditors ...RequestEditorFn) (*GetReleaseChangesResponse, error) {
+	rsp, err := c.GetReleaseChanges(ctx, spaceId, releaseId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetReleaseChangesResponse(rsp)
 }
 
 // DownloadReleaseDataWithResponse Download the selected Release's bundle
@@ -93664,8 +94456,8 @@ func (c *ClientWithResponses) CreateReviewCommentWithResponse(ctx context.Contex
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /space/{space_id}/unit/{unit_id}/review_comment/{review_comment_id} (the `DeleteReviewComment` operationId).
-func (c *ClientWithResponses) DeleteReviewCommentWithResponse(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteReviewCommentResponse, error) {
-	rsp, err := c.DeleteReviewComment(ctx, spaceId, unitId, reviewCommentId, reqEditors...)
+func (c *ClientWithResponses) DeleteReviewCommentWithResponse(ctx context.Context, spaceId openapi_types.UUID, unitId openapi_types.UUID, reviewCommentId openapi_types.UUID, params *DeleteReviewCommentParams, reqEditors ...RequestEditorFn) (*DeleteReviewCommentResponse, error) {
+	rsp, err := c.DeleteReviewComment(ctx, spaceId, unitId, reviewCommentId, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -115457,6 +116249,88 @@ func ParseUpdateReleaseResponse(rsp *http.Response) (*UpdateReleaseResponse, err
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON504 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSONDefault = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetReleaseChangesResponse parses an HTTP response from a GetReleaseChangesWithResponse call
+func ParseGetReleaseChangesResponse(rsp *http.Response) (*GetReleaseChangesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetReleaseChangesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ReleaseChanges
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest StandardErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest StandardErrorResponse

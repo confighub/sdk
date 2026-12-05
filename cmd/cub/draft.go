@@ -163,6 +163,7 @@ func init() {
 	enableWhereFlag(draftCreateCmd)
 	draftCreateCmd.Flags().StringVar(&draftCreateArgs.releaseTarget, "release-target", "", "Target to give the draft space as its release Target, for a preview deployment, addressed as <target-space>/<target-slug> or a Target ID")
 	draftCreateCmd.Flags().StringVar(&draftCreateArgs.changeDesc, "change-desc", "", "change description recorded on each clone's first revision")
+	requireForAgents(draftCreateCmd, "change-desc")
 	enableWaitFlag(draftCreateCmd)
 	draftCmd.AddCommand(draftCreateCmd)
 }

@@ -120,6 +120,7 @@ Examples:
 func init() {
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changeorderSlug, "change-order", "", "change order to undo (required): a bare slug resolves in the space being demoted, which is where it resides only when that space is where the change was made; a variant's is <space>/<slug> or a UUID")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changeDescription, "change-desc", "", "change description recorded on the restored revisions")
+	requireForAgents(variantDemoteCmd, "change-desc")
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.changesetSlug, "changeset", "", "changeset to record the restored revisions in")
 	enableTriggersTimeoutFlags(variantDemoteCmd)
 	variantDemoteCmd.Flags().StringVar(&variantDemoteArgs.whereSpace, "where-space", "", "where expression narrowing the spaces the change order reached, instead of naming one")
@@ -227,6 +228,11 @@ func displayDemoteResult(result *goclientnew.DemoteResult, changeOrderSlug strin
 			}
 			displayDemoteSpaceSummary(space, changeOrderSlug, dryRun)
 		}
+		for j := range space.Units {
+			if unit := &space.Units[j]; unit.Error == nil {
+				displayWriteConflicts(space.SpaceSlug, unit.Slug, unit.Conflicts, dryRun)
+			}
+		}
 		if shouldDisplayMutations() {
 			displayDemoteSpaceMutations(space)
 		}
@@ -301,7 +307,7 @@ func awaitDemotedUnits(result *goclientnew.DemoteResult) {
 		space := &result.Spaces[i]
 		for _, unit := range space.Units {
 			if unit.Error == nil && unit.Action == demoteUnitActionRestore {
-				units = append(units, unitToAwait{unitID: unit.UnitID, spaceID: space.SpaceID})
+				units = append(units, unitToAwait{unitID: unit.UnitID, spaceID: space.SpaceID, revisionNum: unit.HeadRevisionNum})
 			}
 		}
 	}

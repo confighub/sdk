@@ -111,6 +111,7 @@ func runBulkChangeWorkflowDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID"
 	params := &goclientnew.BulkDeleteChangeWorkflowsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -145,7 +146,7 @@ func changeworkflowDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	}
 	deleteRes, err := cubClientNew.DeleteChangeWorkflowWithResponse(ctx,
 		changeWorkflowDetails.ChangeWorkflow.SpaceID, changeWorkflowDetails.ChangeWorkflow.ChangeWorkflowID,
-		&goclientnew.DeleteChangeWorkflowParams{Archive: archiveParam()})
+		&goclientnew.DeleteChangeWorkflowParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

@@ -125,6 +125,7 @@ func init() {
 		"change description recorded on the revision the edit creates")
 	addStandardDisplayFlags(unitSetGuardCmd)
 	enableOptionalSpace(unitSetGuardCmd)
+	requireForAgents(unitSetGuardCmd, "change-desc")
 	unitCmd.AddCommand(unitSetGuardCmd)
 }
 

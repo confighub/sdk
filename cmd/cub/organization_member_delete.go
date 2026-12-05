@@ -18,7 +18,7 @@ var organizationMemberDeleteCmd = &cobra.Command{
 }
 
 func init() {
-	addStandardDeleteFlags(organizationMemberDeleteCmd)
+	addStandardDisplayFlags(organizationMemberDeleteCmd)
 	organizationMemberCmd.AddCommand(organizationMemberDeleteCmd)
 }
 

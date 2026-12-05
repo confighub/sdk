@@ -265,6 +265,7 @@ func init() {
 	_ = variantUploadCmd.Flags().MarkDeprecated("label", "use --unit-label")
 	_ = variantUploadCmd.Flags().MarkDeprecated("annotation", "use --unit-annotation")
 	variantUploadCmd.Flags().StringVar(&variantUploadArgs.changeDesc, "change-desc", "", "change description recorded on each written Unit")
+	requireForAgents(variantUploadCmd, "change-desc")
 	variantUploadCmd.Flags().StringVar(&variantUploadArgs.changeWorkflow, "change-workflow", "", "ChangeWorkflow (slug, space/slug, or UUID) governing the changeset the upload records its writes in, which a space whose Component requires one needs; a governed changeset is left open, since closing it is gated")
 	addMergeClearanceFlag(variantUploadCmd)
 	variantUploadCmd.Flags().StringVar(&variantUploadArgs.tag, "tag", "", "tag (slug, space/slug, or UUID) to put on the revision each Unit the upload writes is left at")
@@ -526,7 +527,7 @@ func awaitUploadTriggers(result *goclientnew.UploadResult) error {
 			}
 			for _, u := range s.Units {
 				if u.Error == nil && u.UnitID != nil && (u.Action != "Unchanged" || linkedFrom[u.Slug]) {
-					written = append(written, unitToAwait{unitID: *u.UnitID, spaceID: *s.SpaceID})
+					written = append(written, unitToAwait{unitID: *u.UnitID, spaceID: *s.SpaceID, revisionNum: u.HeadRevisionNum})
 				}
 			}
 		}
@@ -846,6 +847,8 @@ func confirmUploadEmpties(preview *goclientnew.UploadResult, usedStdin bool) err
 	noConsole := ""
 	if usedStdin {
 		noConsole = "the bundle was read from stdin, so there is no input left to confirm on"
+	} else if IsAgent {
+		noConsole = noPromptReason()
 	}
 	return confirmEmpties(emptied, "the bundle", noConsole)
 }

@@ -175,6 +175,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -973,6 +983,16 @@ paths:
         required: false
         schema:
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -1542,6 +1562,16 @@ paths:
           response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -3207,6 +3237,16 @@ paths:
           not in the response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -5338,6 +5378,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -7150,6 +7200,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -8812,6 +8872,16 @@ paths:
           emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -10624,6 +10694,16 @@ paths:
           in the response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -12995,6 +13075,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -14057,6 +14147,16 @@ paths:
           response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -17131,6 +17231,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -18968,6 +19078,16 @@ paths:
           response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -23247,6 +23367,16 @@ paths:
         required: false
         schema:
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -25147,6 +25277,16 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -25906,6 +26046,16 @@ paths:
         required: true
         schema:
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -26406,6 +26556,16 @@ paths:
         required: true
         schema:
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -27098,6 +27258,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -28466,6 +28636,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -29627,6 +29807,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -30756,6 +30946,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -31710,6 +31910,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -32880,6 +33090,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -35285,6 +35505,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -37187,6 +37417,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -38359,6 +38599,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -39566,6 +39816,33 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: |-
+          Comma-separated parts of the result to return in addition to the Release: Changes for what the Release ships compared with the latest published Release of the same Target, as GetReleaseChanges reports it. With DryRun, that is what a publish would ship.
+
+          Supported values: Changes.
+        in: query
+        name: include
+        required: false
+        schema:
+          pattern: ^\s*(Changes)\s*(?:,\s*(?:Changes)\s*)*$
+          type: string
+      - description: Follow each merge -- an upgrade or a promotion -- into the Unit
+          it merged from, and list the upstream Revisions it brought in. Default true;
+          false names each merge's upstream Unit and the range of its Revisions without
+          reading them.
+        in: query
+        name: upstream
+        required: false
+        schema:
+          type: boolean
+      - description: How many upstream Units to follow before stopping.
+        in: query
+        name: upstream_depth
+        required: false
+        schema:
+          maximum: 8
+          minimum: 1
+          type: integer
       requestBody:
         content:
           application/json:
@@ -39686,6 +39963,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -40136,6 +40423,120 @@ paths:
                 $ref: '#/components/schemas/StandardErrorResponse'
           description: Unexpected error.
       summary: Update the selected Release
+      tags:
+      - Release
+  /space/{space_id}/release/{release_id}/changes:
+    get:
+      description: 'Returns what a Release ships compared with an earlier Release
+        of the same Target: each Unit whose bundled Revision differs -- Added, Changed,
+        Emptied or Removed -- with its Revisions in between and the descriptions,
+        users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders
+        those Revisions belong to, and the ChangeOrder the Release was published for.
+        A Revision that merged from upstream lists the upstream Revisions it brought
+        in. Revisions written by Triggers and Link resolves are marked Automated.
+        Units and upstream Revisions the caller cannot view are counted, not listed.
+        A publish''s dry run with include=Changes returns the same report for the
+        Release it would publish.'
+      operationId: GetReleaseChanges
+      parameters:
+      - description: Unique identifier for a space_id
+        in: path
+        name: space_id
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - description: Unique identifier for a release_id
+        in: path
+        name: release_id
+        required: true
+        schema:
+          format: uuid
+          type: string
+      - description: The ID of an earlier Release of the Space, published to the same
+          Target, to compare with, to collect what the Target receives across several
+          Releases. Defaults to the latest earlier published Release of the same Target.
+        in: query
+        name: since
+        required: false
+        schema:
+          format: uuid
+          type: string
+      - description: Follow each merge -- an upgrade or a promotion -- into the Unit
+          it merged from, and list the upstream Revisions it brought in. Default true;
+          false names each merge's upstream Unit and the range of its Revisions without
+          reading them.
+        in: query
+        name: upstream
+        required: false
+        schema:
+          type: boolean
+      - description: How many upstream Units to follow before stopping.
+        in: query
+        name: upstream_depth
+        required: false
+        schema:
+          maximum: 8
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseChanges'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Release request is invalid (Bad Request).
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Unauthorized access.
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Forbidden access.
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Release not found.
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something went wrong while processing Release.
+        "503":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something Release needs is not available now, such as a client
+            holding a Channel a function runs on. Retry later.
+        "504":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Something Release waited on did not answer in time, such as
+            a function run on a Channel.
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandardErrorResponse'
+          description: Unexpected error.
+      summary: Get what the selected Release ships
       tags:
       - Release
   /space/{space_id}/release/{release_id}/data:
@@ -40825,6 +41226,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -41786,6 +42197,16 @@ paths:
           to everything the recursive delete removes.
         in: query
         name: detach
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -42958,6 +43379,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -44436,6 +44867,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -48041,6 +48482,16 @@ paths:
         schema:
           format: uuid
           type: string
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -49573,6 +50024,16 @@ paths:
         required: false
         schema:
           type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
+        required: false
+        schema:
+          type: boolean
       responses:
         "200":
           content:
@@ -50463,6 +50924,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -52101,6 +52572,16 @@ paths:
           response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -53892,6 +54373,16 @@ paths:
           in the response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -55822,6 +56313,16 @@ paths:
           from entities the request does not archive, except those held by history.'
         in: query
         name: archive
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -60149,6 +60650,16 @@ paths:
           response, so a broad selection deletes only what was emptied.'
         in: query
         name: from_backing_units
+        required: false
+        schema:
+          type: boolean
+      - description: 'If true, report what the write would do without doing it: the
+          write runs, including every check it makes, and is then rolled back. The
+          response is the one the write would return, with the entities as they would
+          be written. An entity a dry run creates is given an ID that the real create
+          will not reuse.'
+        in: query
+        name: dry_run
         required: false
         schema:
           type: boolean
@@ -66211,12 +66722,81 @@ components:
     DeleteResponse:
       description: Response for successful delete operation
       properties:
+        Alongside:
+          description: 'On a dry run, what the delete would do to other entities:
+            those it deletes or archives with the entity, such as a Unit''s Links
+            or, for a recursive delete, what a Space holds, and those whose references
+            to it it removes, with detach. Grouped by action and entity type.'
+          items:
+            $ref: '#/components/schemas/DeletedAlongside'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        DryRun:
+          description: 'True when nothing was deleted: the request was a dry run,
+            and this is what it would have done.'
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+        EntityID:
+          description: The ID of the entity the response is about.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+        EntityType:
+          description: The type of the entity the response is about.
+          type: string
+          x-go-type-skip-optional-pointer: true
         Error:
           allOf:
           - $ref: '#/components/schemas/ResponseError'
           description: Error information if the delete operation failed.
         Message:
           description: Response message.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Slug:
+          description: The slug of the entity the response is about, before an archive
+            replaced it.
+          type: string
+          x-go-type-skip-optional-pointer: true
+      type: object
+    DeletedAlongside:
+      properties:
+        Action:
+          description: 'What the delete does to them: Delete, Archive, or Update,
+            for a reference it removes.'
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Entities:
+          description: The entities, each named by its Space and slug.
+          items:
+            $ref: '#/components/schemas/DeletedAlongsideEntity'
+          nullable: true
+          type: array
+          x-go-type-skip-optional-pointer: true
+        EntityType:
+          description: The type of the entities.
+          type: string
+          x-go-type-skip-optional-pointer: true
+      type: object
+    DeletedAlongsideEntity:
+      properties:
+        EntityID:
+          description: The entity's ID.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Slug:
+          description: The entity's slug when the delete reached it.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        SpaceID:
+          description: The entity's Space, when it is in one.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+        SpaceSlug:
+          description: The slug of the entity's Space, when it is in one.
           type: string
           x-go-type-skip-optional-pointer: true
       type: object
@@ -66325,6 +66905,11 @@ components:
           description: Restore, Mark, or Unchanged.
           type: string
           x-go-type-skip-optional-pointer: true
+        Conflicts:
+          allOf:
+          - $ref: '#/components/schemas/MutationConflictList'
+          description: Paths the restore withheld, or on a dry run would withhold,
+            because a guard its clearance did not cover holds them.
         Diff:
           allOf:
           - $ref: '#/components/schemas/ConfigDiff'
@@ -66348,6 +66933,12 @@ components:
           x-go-type-skip-optional-pointer: true
         Error:
           $ref: '#/components/schemas/ResponseError'
+        HeadRevisionNum:
+          description: The Unit's head Revision after the restore. Absent on a dry
+            run, and for a Unit the demotion did not write.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
         Mutations:
           allOf:
           - $ref: '#/components/schemas/ResourceMutationList'
@@ -67946,6 +68537,12 @@ components:
         HasNewMutations:
           description: Functions produced new mutations (of type other than None)
           type: boolean
+          x-go-type-skip-optional-pointer: true
+        HeadRevisionNum:
+          description: The Unit's head Revision after the write the invocation made.
+            Absent on a dry run, and when the invocation did not write the Unit.
+          format: int64
+          type: integer
           x-go-type-skip-optional-pointer: true
         Mutations:
           allOf:
@@ -71280,6 +71877,63 @@ components:
           type: integer
           x-go-type-skip-optional-pointer: true
       type: object
+    ReleaseChanges:
+      properties:
+        ChangeOrders:
+          description: The ChangeOrder the Release was published for, first, and the
+            ChangeOrders the listed Revisions belong to, upstream Revisions included,
+            that the caller can view.
+          items:
+            $ref: '#/components/schemas/ChangeOrder'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        ChangeSets:
+          description: The ChangeSets the listed Revisions belong to, upstream Revisions
+            included, that the caller can view.
+          items:
+            $ref: '#/components/schemas/ChangeSet'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        HiddenUnits:
+          description: How many Units whose bundled Revision differs the caller cannot
+            view.
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        Names:
+          additionalProperties:
+            type: string
+          description: 'Names of the entities the report refers to by ID alone: each
+            upstream Unit as space/slug, the Space of each ChangeSet and ChangeOrder
+            by slug, the Releases'' Target by slug, and each user by username.'
+          type: object
+          x-go-type-skip-optional-pointer: true
+        PreviousRelease:
+          allOf:
+          - $ref: '#/components/schemas/Release'
+          description: 'The Release it is compared with: by default the latest earlier
+            published Release of the same Target, or the one since names. Absent for
+            the first Release of the Target, whose Units are all Added.'
+        Release:
+          allOf:
+          - $ref: '#/components/schemas/Release'
+          description: The Release whose changes are reported.
+        Units:
+          description: Each Unit whose bundled Revision differs between the two Releases,
+            by slug. A Unit the caller cannot view is not listed, and is counted in
+            HiddenUnits.
+          items:
+            $ref: '#/components/schemas/ReleaseUnitChange'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        UnnamedDeletedUnits:
+          description: How many Units since deleted that the Release or the previous
+            one bundled, and that the bundles do not tell apart from the files of
+            Units that still exist, so that they are not listed. A Unit since deleted
+            is otherwise listed by the slug the bundles have for it, with no UnitID
+            and no Revisions, which went with it.
+          type: integer
+          x-go-type-skip-optional-pointer: true
+      type: object
     ReleaseHeldBackUnit:
       properties:
         ChangeSetID:
@@ -71457,6 +72111,13 @@ components:
       type: object
     ReleasePublishResponse:
       properties:
+        Changes:
+          allOf:
+          - $ref: '#/components/schemas/ReleaseChanges'
+          description: What the Release ships compared with the latest earlier published
+            Release of the same Target, as GetReleaseChanges reports it; returned
+            with include=Changes. On a dry run, what a publish would ship. Absent
+            when no Release was created.
         Error:
           allOf:
           - $ref: '#/components/schemas/ResponseError'
@@ -71488,6 +72149,165 @@ components:
           - $ref: '#/components/schemas/Release'
           description: The published Release, or the latest published Release when
             no Release was created.
+      type: object
+    ReleaseRevision:
+      properties:
+        Automated:
+          description: 'True for a Revision the server derived rather than anyone
+            authoring it: a Trigger''s edit or a Link''s resolve.'
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+        ChangeOrderIDs:
+          description: The ChangeOrders the Revision belongs to.
+          items:
+            $ref: '#/components/schemas/UUID'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        ChangeSetID:
+          description: The ChangeSet the Revision belongs to, if any.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+        CreatedAt:
+          description: When the Revision was made.
+          example: 2006-01-02T15:04:05Z07:00
+          format: date-time
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        Description:
+          description: The Revision's change description.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        RevisionID:
+          description: The Revision.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+        RevisionNum:
+          description: The Revision's number.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        Source:
+          description: The operation that made the Revision, such as UpdateUnit, UpgradeUnit
+            or Resolve.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        Undescribed:
+          description: True for an authored Revision made without a change description,
+            whose Description is the one the server records in its place, such as
+            its Source or the functions an invocation ran.
+          type: boolean
+          x-go-type-skip-optional-pointer: true
+        Upstream:
+          description: For a Revision that merged from an upstream Unit -- an upgrade
+            or a promotion -- the upstream Revisions it brought in, each followed
+            upstream in turn, up to upstream_depth Units.
+          items:
+            $ref: '#/components/schemas/ReleaseUpstreamChange'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        UserAgent:
+          description: The User-Agent of the request that made the Revision, which
+            says whether an agent made it.
+          type: string
+          x-go-type-skip-optional-pointer: true
+        UserID:
+          description: The user who made the Revision; absent for one no user made.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+      type: object
+    ReleaseUnitChange:
+      properties:
+        Change:
+          description: 'How the Release changes the Unit: Added, Changed, Emptied
+            or Removed.'
+          enum:
+          - Added
+          - Changed
+          - Emptied
+          - Removed
+          type: string
+          x-go-type-skip-optional-pointer: true
+        FromRevisionNum:
+          description: The Revision the previous Release bundled. Absent for an Added
+            Unit, and for a Unit since deleted whose file does not record it.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        Revisions:
+          description: The Unit's Revisions after FromRevisionNum up to ToRevisionNum,
+            oldest first, leaving out the empty Revision a Unit starts with. Absent
+            for a Unit since deleted, whose Revisions went with it.
+          items:
+            $ref: '#/components/schemas/ReleaseRevision'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        ToRevisionNum:
+          description: The Revision the Release bundles. Absent for a Removed Unit,
+            and for a Unit since deleted whose file does not record it.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        UnitID:
+          description: The Unit. Absent for a Unit since deleted, which UnitSlug names
+            as the bundles did.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        UnitSlug:
+          description: The Unit's slug.
+          type: string
+          x-go-type-skip-optional-pointer: true
+      type: object
+    ReleaseUpstreamChange:
+      properties:
+        FromRevisionNum:
+          description: 'The upstream Revision the merge had taken before. Absent for
+            a clone, which takes the upstream''s configuration whole: its Revisions
+            are not listed.'
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        HiddenRevisions:
+          description: How many upstream Revisions the merge brought in that are not
+            listed because the caller cannot view the upstream Unit.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        Revisions:
+          description: The upstream Unit's Revisions after FromRevisionNum up to ToRevisionNum,
+            oldest first. Absent for a clone, beyond upstream_depth, and for a Unit
+            the caller cannot view, which HiddenRevisions counts.
+          items:
+            $ref: '#/components/schemas/ReleaseRevision'
+          type: array
+          x-go-type-skip-optional-pointer: true
+        SpaceID:
+          description: The Space of the upstream Unit.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
+        ToRevisionNum:
+          description: The upstream Revision the merge took.
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
+        UnitID:
+          description: The upstream Unit, which Names names.
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          type: string
+          x-go-type-skip-optional-pointer: true
       type: object
     Resource:
       description: Resource is a configuration element extracted from a Unit's configuration
@@ -75588,6 +76408,13 @@ components:
           description: For a BackingUnit, what became of the entity its document describes.
         Error:
           $ref: '#/components/schemas/ResponseError'
+        HeadRevisionNum:
+          description: 'The Unit''s head Revision: the one the write made, or for
+            a Unit the upload did not write, the one it was at. Absent for a Unit
+            a dry run would create.'
+          format: int64
+          type: integer
+          x-go-type-skip-optional-pointer: true
         Mutations:
           allOf:
           - $ref: '#/components/schemas/ResourceMutationList'

@@ -230,7 +230,8 @@ Examples:
 		if err != nil {
 			return err
 		}
-		deleteRes, err := cubClientNew.DeleteServiceAccountUserTokenWithResponse(ctx, serviceAccountID, token.UserTokenID.String())
+		deleteRes, err := cubClientNew.DeleteServiceAccountUserTokenWithResponse(ctx, serviceAccountID, token.UserTokenID.String(),
+			&goclientnew.DeleteServiceAccountUserTokenParams{DryRun: dryRunParam()})
 		if cubapi.IsAPIError(err, deleteRes) {
 			return cubapi.InterpretErrorGeneric(err, deleteRes)
 		}
@@ -260,6 +261,7 @@ func init() {
 		"how long the token stays valid, such as 720h; unset means it does not expire")
 	addStandardDisplayFlags(serviceAccountTokenCreateCmd)
 	enableDryRunFlag(serviceAccountTokenCreateCmd)
+	requireForAgents(serviceAccountTokenCreateCmd, "description")
 	serviceAccountTokenCmd.AddCommand(serviceAccountTokenCreateCmd)
 
 	// The endpoint takes no filter or view.
@@ -276,7 +278,7 @@ func init() {
 	addStandardDisplayFlags(serviceAccountTokenGetCmd)
 	serviceAccountTokenCmd.AddCommand(serviceAccountTokenGetCmd)
 
-	addStandardDisplayFlags(serviceAccountTokenDeleteCmd)
+	addStandardDeleteFlags(serviceAccountTokenDeleteCmd)
 	serviceAccountTokenCmd.AddCommand(serviceAccountTokenDeleteCmd)
 }
 

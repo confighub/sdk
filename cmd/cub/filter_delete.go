@@ -113,6 +113,7 @@ func runBulkFilterDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID,FromSpaceID"
 	params := &goclientnew.BulkDeleteFiltersParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -149,7 +150,7 @@ func filterDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteFilterWithResponse(ctx, filterDetails.Filter.SpaceID, filterDetails.Filter.FilterID,
-		&goclientnew.DeleteFilterParams{Archive: archiveParam()})
+		&goclientnew.DeleteFilterParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

@@ -74,6 +74,7 @@ func init() {
 	enableOutputFileFlag(functionExecCmd)
 	// Same flag as unit update
 	functionExecCmd.Flags().StringVar(&changeDescription, "change-desc", "", "change description")
+	requireForAgentsWhenMutating(functionExecCmd)
 	functionExecCmd.Flags().StringVar(&functionChangesetSlug, "changeset", "", "changeset to associate units with")
 	functionExecCmd.Flags().StringSliceVar(&unitIdentifiers, "unit", []string{}, "target specific units by slug or UUID (can be repeated or comma-separated)")
 	functionExecCmd.Flags().StringVar(&revisionIdentifier, "revision", "", "target a specific revision (format: unit-slug/revision-number, e.g. mydeployment/3)")
@@ -107,7 +108,7 @@ func init() {
 
 // executeFunctionsFromFile reads functions from a file and executes them with the given where clause.
 // Also returns the request body so callers can inspect the number of invocations that were submitted.
-func executeFunctionsFromFile(functionsFile, whereClause string, unitIds []string) (*[]goclientnew.FunctionInvocationsResponse, *goclientnew.FunctionInvocationsRequest, error) {
+func executeFunctionsFromFile(cmd *cobra.Command, functionsFile, whereClause string, unitIds []string) (*[]goclientnew.FunctionInvocationsResponse, *goclientnew.FunctionInvocationsRequest, error) {
 	// Parse filter parameter
 	filterID, err := parseFilterFlag(filter)
 	if err != nil {
@@ -195,6 +196,9 @@ func executeFunctionsFromFile(functionsFile, whereClause string, unitIds []strin
 	if (newBody.FunctionInvocations == nil || len(*newBody.FunctionInvocations) == 0) && len(newBody.Triggers) == 0 && len(newBody.Invocations) == 0 {
 		return nil, nil, fmt.Errorf("A function file and/or triggers and/or invocations must be specified")
 	}
+	if err := checkChangeDescForMutatingFunctions(cmd, newBody); err != nil {
+		return nil, newBody, err
+	}
 
 	// Execute functions
 	var resp *[]goclientnew.FunctionInvocationsResponse
@@ -251,7 +255,7 @@ func functionExecCommandRun(cmd *cobra.Command, args []string) error {
 		file = args[0]
 	}
 
-	resp, execBody, err := executeFunctionsFromFile(file, where, unitIdentifiers)
+	resp, execBody, err := executeFunctionsFromFile(cmd, file, where, unitIdentifiers)
 	if err != nil {
 		return err
 	}

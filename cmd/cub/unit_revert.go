@@ -84,6 +84,7 @@ Examples:
 
 func init() {
 	addRevertFlags(unitRevertCmd)
+	requireForAgents(unitRevertCmd, "change-desc")
 	enableWaitFlag(unitRevertCmd)
 	addStandardDisplayFlags(unitRevertCmd)
 	unitCmd.AddCommand(unitRevertCmd)
@@ -281,7 +282,7 @@ func unitRevertCmdRun(cmd *cobra.Command, args []string) error {
 		printAwaitingTriggers()
 		// The rendered Unit is the one the wait last read, which says whether its Triggers
 		// finished; the result displayed names the revision the revert wrote.
-		res.JSON200.Unit = awaitTriggersRemoval(written)
+		res.JSON200.Unit = awaitWrittenUnit(written, written.HeadRevisionNum)
 	}
 
 	if !renderPayload(res.JSON200) && showProgress() {

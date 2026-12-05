@@ -70,6 +70,7 @@ func runBulkReviewCommentDelete() error {
 
 	include := "SpaceID,UnitID"
 	params := &goclientnew.BulkDeleteReviewCommentsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -93,7 +94,8 @@ func reviewCommentDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	res, err := cubClientNew.DeleteReviewCommentWithResponse(ctx, unit.SpaceID, unit.UnitID, reviewCommentID)
+	res, err := cubClientNew.DeleteReviewCommentWithResponse(ctx, unit.SpaceID, unit.UnitID, reviewCommentID,
+		&goclientnew.DeleteReviewCommentParams{DryRun: dryRunParam()})
 	if cubapi.IsAPIError(err, res) {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}

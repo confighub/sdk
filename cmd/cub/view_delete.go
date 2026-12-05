@@ -115,6 +115,7 @@ func runBulkViewDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID,FilterID"
 	params := &goclientnew.BulkDeleteViewsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -148,7 +149,7 @@ func viewDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteViewWithResponse(ctx, viewDetails.View.SpaceID, viewDetails.View.ViewID,
-		&goclientnew.DeleteViewParams{Archive: archiveParam()})
+		&goclientnew.DeleteViewParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

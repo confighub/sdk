@@ -6,6 +6,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -52,6 +53,9 @@ type fakeTriggersServer struct {
 	reads  map[uuid.UUID]int
 	// failUnitReads makes every read of a Unit fail, as when the server cannot be reached.
 	failUnitReads bool
+	// revisionConflicts is what was outstanding on each Unit as of each of its Revisions.
+	revisionConflicts map[uuid.UUID]map[int64]goclientnew.MutationConflictList
+	revisionReads     int
 }
 
 func (f *fakeTriggersServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -67,6 +71,23 @@ func (f *fakeTriggersServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	where := r.URL.Query().Get("where")
+	if strings.HasSuffix(r.URL.Path, "/revision") {
+		f.revisionReads++
+		revisions := []goclientnew.ExtendedRevision{}
+		for id, byNum := range f.revisionConflicts {
+			if !strings.Contains(r.URL.Path, id.String()) {
+				continue
+			}
+			for num, conflicts := range byNum {
+				if where == fmt.Sprintf("RevisionNum = %d", num) {
+					revisions = append(revisions, goclientnew.ExtendedRevision{
+						Revision: &goclientnew.Revision{RevisionNum: num, Conflicts: &conflicts}})
+				}
+			}
+		}
+		f.write(w, revisions)
+		return
+	}
 	listed := []goclientnew.ExtendedUnit{}
 	for id, unit := range f.units {
 		if strings.Contains(where, "awaiting/triggers") {
@@ -223,7 +244,7 @@ func TestAwaitUnitsTriggersNotesOnlyThePending(t *testing.T) {
 
 	var latest map[uuid.UUID]*goclientnew.Unit
 	stderr := captureStderr(t, func() {
-		latest = awaitUnitsTriggers([]unitToAwait{{done.UnitID, spaceID}, {stuck.UnitID, spaceID}})
+		latest = awaitUnitsTriggers([]unitToAwait{{unitID: done.UnitID, spaceID: spaceID}, {unitID: stuck.UnitID, spaceID: spaceID}})
 	})
 	if got := strings.Join(unitsWithTriggersPending, ","); got != "docs-prod/docs-api" {
 		t.Errorf("pending %q, want docs-prod/docs-api", got)
@@ -256,7 +277,7 @@ func TestAwaitTriggersUnreadableUnit(t *testing.T) {
 	assertWarns(t, stderr, "Warning: could not read unit docs-prod/docs-app to wait for its Triggers, so whether they finished is not known; what the command wrote is saved")
 
 	// A Unit known only by ID is named by its ID.
-	stderr = captureStderr(t, func() { awaitUnitsTriggers([]unitToAwait{{unwritten.UnitID, unwritten.SpaceID}}) })
+	stderr = captureStderr(t, func() { awaitUnitsTriggers([]unitToAwait{{unitID: unwritten.UnitID, spaceID: unwritten.SpaceID}}) })
 	assertWarns(t, stderr, "Warning: could not read unit docs-prod/"+unwritten.UnitID.String()+" to wait")
 
 	if pendingTriggersError() != nil {
@@ -295,5 +316,53 @@ func TestPartialFailureExitStatus(t *testing.T) {
 	}
 	if got := exitStatusOf(errors.New("HTTP 409")); got != exitFailed {
 		t.Errorf("plain error: exit %d, want %d", got, exitFailed)
+	}
+}
+
+// After the wait, a Unit's conflicts that the Revision the command left it at did not hold are
+// reported: what a resolve withheld after the write. Those already outstanding are not.
+func TestAwaitUnitsTriggersReportsConflictsSinceWrite(t *testing.T) {
+	spaceID := uuid.New()
+	older := goclientnew.MutationConflict{Reason: "Guarded", Path: "metadata.labels.team"}
+	newer := goclientnew.MutationConflict{Reason: "Guarded", Path: "spec.replicas"}
+	unit := awaitingUnit("docs-app", spaceID, 12)
+	unit.Conflicts = &goclientnew.MutationConflictList{older, newer}
+	fake := withFakeTriggersServer(t, func(*goclientnew.Unit, int) bool { return true }, unit)
+	fake.revisionConflicts = map[uuid.UUID]map[int64]goclientnew.MutationConflictList{
+		unit.UnitID: {10: {older}},
+	}
+
+	out := captureStdout(t, func() {
+		awaitUnitsTriggers([]unitToAwait{{unitID: unit.UnitID, spaceID: spaceID, revisionNum: 10}})
+	})
+	if !strings.Contains(out, "After the write, 1 change withheld on unit docs-prod/docs-app") {
+		t.Errorf("want the change withheld after the write reported, got:\n%s", out)
+	}
+	if !strings.Contains(out, "spec.replicas") || strings.Contains(out, "metadata.labels.team") {
+		t.Errorf("want only the newer conflict, got:\n%s", out)
+	}
+	if !strings.Contains(out, "cub unit conflicts --space docs-prod docs-app") {
+		t.Errorf("want the command that acts on it, got:\n%s", out)
+	}
+}
+
+// Nothing is reported for a Unit no write followed, or whose Revision the command does not know.
+func TestAwaitUnitsTriggersReportsNothingWithoutLaterWrites(t *testing.T) {
+	spaceID := uuid.New()
+	unit := awaitingUnit("docs-app", spaceID, 12)
+	unit.Conflicts = &goclientnew.MutationConflictList{{Reason: "Guarded", Path: "spec.replicas"}}
+	fake := withFakeTriggersServer(t, func(*goclientnew.Unit, int) bool { return true }, unit)
+
+	for _, revisionNum := range []int64{12, 0} {
+		unit.ValidationErrors = map[string]bool{"awaiting/triggers": true}
+		out := captureStdout(t, func() {
+			awaitUnitsTriggers([]unitToAwait{{unitID: unit.UnitID, spaceID: spaceID, revisionNum: revisionNum}})
+		})
+		if strings.Contains(out, "withheld") {
+			t.Errorf("revision %d: want nothing reported, got:\n%s", revisionNum, out)
+		}
+	}
+	if fake.revisionReads != 0 {
+		t.Errorf("read %d revisions, want none", fake.revisionReads)
 	}
 }

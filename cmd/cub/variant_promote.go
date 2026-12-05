@@ -430,7 +430,7 @@ func awaitPromotedUnits(result *goclientnew.PromoteResult) {
 			case promoteUnitActionUnchanged, promoteUnitActionSkip:
 				continue
 			}
-			units = append(units, unitToAwait{unitID: *unit.UnitID, spaceID: space.SpaceID})
+			units = append(units, unitToAwait{unitID: *unit.UnitID, spaceID: space.SpaceID, revisionNum: unit.HeadRevisionNum})
 		}
 	}
 	awaitUnitsTriggers(units)

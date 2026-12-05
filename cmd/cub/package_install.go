@@ -14,7 +14,6 @@ import (
 	installerapi "github.com/confighub/installer/pkg/api"
 	"github.com/confighub/installer/pkg/installer"
 	"github.com/spf13/cobra"
-	"golang.org/x/term"
 )
 
 var packageCmd = &cobra.Command{
@@ -157,8 +156,8 @@ func packageInstallCmdRun(cmd *cobra.Command, args []string) error {
 			Target:       a.target,
 		},
 	}
-	stdinIsTerminal := term.IsTerminal(int(os.Stdin.Fd()))
-	if !a.nonInteractive && stdinIsTerminal {
+	noPrompt := noPromptReason()
+	if !a.nonInteractive && noPrompt == "" {
 		opts.Setup.Terminal = &installer.Terminal{In: os.Stdin, Out: os.Stdout, Err: os.Stderr}
 	}
 	if !a.yes {
@@ -166,8 +165,8 @@ func packageInstallCmdRun(cmd *cobra.Command, args []string) error {
 		switch {
 		case a.nonInteractive:
 			noConsole = "--non-interactive never asks"
-		case !stdinIsTerminal:
-			noConsole = "there is no terminal to confirm on"
+		case noPrompt != "":
+			noConsole = noPrompt
 		}
 		opts.ConfirmEmpty = func(units []string) error {
 			return confirmEmpties(units, "the render", noConsole)

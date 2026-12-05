@@ -127,6 +127,7 @@ func runBulkSpaceDelete() error {
 	// Build bulk delete parameters
 	include := "OrganizationID"
 	params := &goclientnew.BulkDeleteSpacesParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -173,7 +174,7 @@ func spaceDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	spaceID := spaceDetails.Space.SpaceID
-	params := &goclientnew.DeleteSpaceParams{}
+	params := &goclientnew.DeleteSpaceParams{DryRun: dryRunParam()}
 	if recursive {
 		recursiveParam := "true"
 		params.Recursive = &recursiveParam

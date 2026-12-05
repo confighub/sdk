@@ -574,7 +574,22 @@ func displayGetResults[Entity ModelConstraint](entity *Entity, display func(enti
 func displayDeleteResults(entityName, slug, id string, response any) {
 	alt := isAlternativeOutput()
 	if !quiet && !alt {
-		tprint("Successfully deleted %s %s (%s)", entityName, slug, id)
+		if dryRun {
+			tprint("Would delete %s %s (%s)", entityName, slug, id)
+			printDeletedAlongside(deleteResponseOf(response))
+		} else {
+			tprint("Successfully deleted %s %s (%s)", entityName, slug, id)
+		}
+	}
+	renderDeleteResponse(response)
+}
+
+// renderDeleteResponse renders the body of a delete's response, which is what -o asks for, rather
+// than the client's response that holds it.
+func renderDeleteResponse(response any) {
+	if body := deleteResponseOf(response); body != nil {
+		renderPayload(body)
+		return
 	}
 	renderPayload(response)
 }
@@ -582,9 +597,61 @@ func displayDeleteResults(entityName, slug, id string, response any) {
 // displayArchiveResults reports an archive, and the Slug the entity has now, made from its ID.
 func displayArchiveResults(entityName, slug, id string, response any) {
 	if !quiet && !isAlternativeOutput() {
-		tprint("Successfully archived %s %s (now id%s)", entityName, slug, id)
+		if dryRun {
+			tprint("Would archive %s %s (%s)", entityName, slug, id)
+			printDeletedAlongside(deleteResponseOf(response))
+		} else {
+			tprint("Successfully archived %s %s (now id%s)", entityName, slug, id)
+		}
 	}
-	renderPayload(response)
+	renderDeleteResponse(response)
+}
+
+// deleteResponseOf is the body of a delete's response, from the client's response or the body
+// itself, or nil.
+func deleteResponseOf(response any) *goclientnew.DeleteResponse {
+	switch r := response.(type) {
+	case *goclientnew.DeleteResponse:
+		return r
+	case interface{ GetJSON200() *goclientnew.DeleteResponse }:
+		return r.GetJSON200()
+	}
+	return nil
+}
+
+// alongsideListed is how many of the entities of one type and action a dry run's report names;
+// -o json has them all.
+const alongsideListed = 20
+
+// printDeletedAlongside prints what a dry run of a delete says it would do besides deleting the
+// entity: what goes with it, and the references it removes.
+func printDeletedAlongside(response *goclientnew.DeleteResponse) {
+	if response == nil || len(response.Alongside) == 0 {
+		return
+	}
+	tprint("  and with it:")
+	for _, group := range response.Alongside {
+		names := make([]string, 0, len(group.Entities))
+		for i, entity := range group.Entities {
+			if i == alongsideListed {
+				names = append(names, fmt.Sprintf("and %d more", len(group.Entities)-alongsideListed))
+				break
+			}
+			name := entity.Slug
+			if name == "" {
+				name = entity.EntityID.String()
+			}
+			if entity.SpaceSlug != "" && group.EntityType != "Space" {
+				name = entity.SpaceSlug + "/" + name
+			}
+			names = append(names, name)
+		}
+		noun := strings.ToLower(group.EntityType)
+		if len(group.Entities) != 1 {
+			noun += "s"
+		}
+		tprint("    %s %d %s: %s", strings.ToLower(group.Action), len(group.Entities), noun, strings.Join(names, ", "))
+	}
 }
 
 // displayDeleteOrArchiveResults reports a single delete, or with --archive, an archive.
@@ -617,10 +684,13 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 	var successMessages []string
 	var failures []*goclientnew.ResponseError
 
+	var dryRunResponses []goclientnew.DeleteResponse
 	for _, resp := range *responses {
 		if resp.Error == nil {
 			successCount++
-			if verbose && resp.Message != "" {
+			if dryRun {
+				dryRunResponses = append(dryRunResponses, resp)
+			} else if verbose && resp.Message != "" {
 				successMessages = append(successMessages, resp.Message)
 			}
 		} else {
@@ -649,11 +719,30 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 			tprintRaw(line)
 		}
 
+		// A dry run names each entity it would delete, and what goes with it.
+		for i := range dryRunResponses {
+			resp := &dryRunResponses[i]
+			name := resp.Slug
+			if name == "" && resp.EntityID != nil {
+				name = resp.EntityID.String()
+			}
+			tprint("Would %s %s %s", operationName, entityName, name)
+			printDeletedAlongside(resp)
+		}
+
 		// Display summary
-		fmt.Printf("\nBulk %s operation completed:\n", operationName)
-		fmt.Printf("  Success: %d %s(s)\n", successCount, entityName)
-		if failureCount > 0 {
-			fmt.Printf("  Failed: %d %s(s)\n", failureCount, entityName)
+		if dryRun {
+			fmt.Printf("\nBulk %s dry run, which changed nothing:\n", operationName)
+			fmt.Printf("  Would %s: %d %s(s)\n", operationName, successCount, entityName)
+			if failureCount > 0 {
+				fmt.Printf("  Would fail: %d %s(s)\n", failureCount, entityName)
+			}
+		} else {
+			fmt.Printf("\nBulk %s operation completed:\n", operationName)
+			fmt.Printf("  Success: %d %s(s)\n", successCount, entityName)
+			if failureCount > 0 {
+				fmt.Printf("  Failed: %d %s(s)\n", failureCount, entityName)
+			}
 		}
 		if contextInfo != "" {
 			fmt.Printf("  Context: %s\n", contextInfo)
@@ -661,6 +750,10 @@ func displayBulkDeleteResults(responses200 *[]goclientnew.DeleteResponse, respon
 	}
 
 	// Return error based on status code and failure count
+	if dryRun && (statusCode == 207 || failureCount > 0) {
+		// A dry run wrote nothing, so it is never partial: it fails as the entities that would fail do.
+		return bulkFailure(0, failures, "bulk %s dry run: %d would succeed, %d would fail", operationName, successCount, failureCount)
+	}
 	if statusCode == 207 || failureCount > 0 {
 		return bulkFailure(successCount, failures, "bulk %s partially failed: %d succeeded, %d failed", operationName, successCount, failureCount)
 	}

@@ -78,7 +78,8 @@ func deleteComponentVariants(componentSlug string, componentID goclientnew.UUID)
 		}
 		return nil
 	}
-	if !quiet {
+	// A dry run names them in its report instead.
+	if !quiet && !dryRun {
 		verb := "Deleting"
 		if deleteArchive {
 			verb = "Archiving"
@@ -91,6 +92,7 @@ func deleteComponentVariants(componentSlug string, componentID goclientnew.UUID)
 	include := "OrganizationID"
 	recursiveParam := "true"
 	params := &goclientnew.BulkDeleteSpacesParams{
+		DryRun:    dryRunParam(),
 		Where:     &whereClause,
 		Include:   &include,
 		Recursive: &recursiveParam,
@@ -108,7 +110,7 @@ func deleteComponentVariants(componentSlug string, componentID goclientnew.UUID)
 }
 
 func runBulkComponentDelete() error {
-	params := &goclientnew.BulkDeleteComponentsParams{Where: &where}
+	params := &goclientnew.BulkDeleteComponentsParams{DryRun: dryRunParam(), Where: &where}
 	params.IncludeHidden = includeHiddenParam()
 	params.FromBackingUnits = fromBackingUnitsParam()
 	params.Archive = archiveParam()
@@ -138,9 +140,17 @@ func componentDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		if err := deleteComponentVariants(componentDetails.Component.Slug, componentID); err != nil {
 			return err
 		}
+		// The variants' dry run deleted nothing, so the component's would still find them. It is
+		// deleted once they are gone.
+		if dryRun {
+			if !quiet && !isAlternativeOutput() {
+				tprint("Would %s component %s once its variants are gone", deleteOperationName(), args[0])
+			}
+			return nil
+		}
 	}
 	deleteRes, err := cubClientNew.DeleteComponentWithResponse(ctx, componentID,
-		&goclientnew.DeleteComponentParams{Archive: archiveParam()})
+		&goclientnew.DeleteComponentParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

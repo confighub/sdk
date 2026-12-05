@@ -392,7 +392,7 @@ func clusterDeleteServiceAccount(slug string) error {
 	if err != nil {
 		return err
 	}
-	res, err := cubClientNew.DeleteServiceAccountWithResponse(ctx, sa.ServiceAccount.ServiceAccountID)
+	res, err := cubClientNew.DeleteServiceAccountWithResponse(ctx, sa.ServiceAccount.ServiceAccountID, nil)
 	if cubapi.IsAPIError(err, res) {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}
@@ -694,7 +694,7 @@ func clusterWaitUnitTriggers(spaceID, unitID uuid.UUID) error {
 // be taken for a verdict.
 func clusterPublishRelease(spaceID uuid.UUID) error {
 	publish := func() (bool, error) {
-		res, err := cubClientNew.PublishReleaseWithResponse(ctx, spaceID, goclientnew.PublishReleaseJSONRequestBody{})
+		res, err := cubClientNew.PublishReleaseWithResponse(ctx, spaceID, nil, goclientnew.PublishReleaseJSONRequestBody{})
 		if cubapi.IsAPIError(err, res) {
 			return err == nil && res.JSON422 != nil && refusalAwaitsTriggers(res.JSON422.Error),
 				cubapi.InterpretErrorGeneric(err, res)

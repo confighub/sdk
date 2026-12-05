@@ -61,6 +61,7 @@ Examples:
 
 func init() {
 	addRevertFlags(variantRevertCmd)
+	requireForAgents(variantRevertCmd, "change-desc")
 	enableWhereFlag(variantRevertCmd)
 	enableWaitFlag(variantRevertCmd)
 	addStandardDisplayFlags(variantRevertCmd)

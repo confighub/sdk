@@ -119,6 +119,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -876,6 +885,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1417,6 +1435,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Spaces selected, delete those whose backing Unit is empty, which says the Space should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Space's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -3017,6 +3044,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Attributes selected, delete those whose backing Unit is empty, which says the Attribute should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Attribute's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -4961,6 +4997,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -6637,6 +6682,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -8142,6 +8196,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the ChangeWorkflows selected, delete those whose backing Unit is empty, which says the ChangeWorkflow should not exist, and keep the Unit, empty and backing nothing, so that it keeps the ChangeWorkflow's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -9758,6 +9821,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Channels selected, delete those whose backing Unit is empty, which says the Channel should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Channel's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -12019,6 +12091,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -13395,6 +13476,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Filters selected, delete those whose backing Unit is empty, which says the Filter should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Filter's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -16359,6 +16449,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -18021,6 +18120,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Links selected, delete those whose backing Unit is empty, which says the Link should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Link's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -22536,6 +22644,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -24284,6 +24401,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -25231,6 +25357,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -25831,6 +25966,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -26658,6 +26802,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -28263,6 +28416,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -29750,6 +29912,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -31180,6 +31351,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -32376,6 +32556,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -33863,6 +34052,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -36998,6 +37196,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -39216,6 +39423,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -40727,6 +40943,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -42215,6 +42440,36 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "Comma-separated parts of the result to return in addition to the Release: Changes for what the Release ships compared with the latest published Release of the same Target, as GetReleaseChanges reports it. With DryRun, that is what a publish would ship.\n\nSupported values: Changes.",
+            "required": false,
+            "schema": {
+              "pattern": "^\\s*(Changes)\\s*(?:,\\s*(?:Changes)\\s*)*$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "upstream",
+            "in": "query",
+            "description": "Follow each merge -- an upgrade or a promotion -- into the Unit it merged from, and list the upstream Revisions it brought in. Default true; false names each merge's upstream Unit and the range of its Revisions without reading them.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "upstream_depth",
+            "in": "query",
+            "description": "How many upstream Units to follow before stopping.",
+            "required": false,
+            "schema": {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
           }
         ],
         "requestBody": {
@@ -42382,6 +42637,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -42956,6 +43220,160 @@
           },
           "409": {
             "description": "Release data conflict. Data has changed since last read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something went wrong while processing Release.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Something Release needs is not available now, such as a client holding a Channel a function runs on. Retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Something Release waited on did not answer in time, such as a function run on a Channel.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/space/{space_id}/release/{release_id}/changes": {
+      "get": {
+        "tags": [
+          "Release"
+        ],
+        "summary": "Get what the selected Release ships",
+        "description": "Returns what a Release ships compared with an earlier Release of the same Target: each Unit whose bundled Revision differs -- Added, Changed, Emptied or Removed -- with its Revisions in between and the descriptions, users and User-Agents recorded when each was made, the ChangeSets and ChangeOrders those Revisions belong to, and the ChangeOrder the Release was published for. A Revision that merged from upstream lists the upstream Revisions it brought in. Revisions written by Triggers and Link resolves are marked Automated. Units and upstream Revisions the caller cannot view are counted, not listed. A publish's dry run with include=Changes returns the same report for the Release it would publish.",
+        "operationId": "GetReleaseChanges",
+        "parameters": [
+          {
+            "name": "space_id",
+            "in": "path",
+            "description": "Unique identifier for a space_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "release_id",
+            "in": "path",
+            "description": "Unique identifier for a release_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "The ID of an earlier Release of the Space, published to the same Target, to compare with, to collect what the Target receives across several Releases. Defaults to the latest earlier published Release of the same Target.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "upstream",
+            "in": "query",
+            "description": "Follow each merge -- an upgrade or a promotion -- into the Unit it merged from, and list the upstream Revisions it brought in. Default true; false names each merge's upstream Unit and the range of its Revisions without reading them.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "upstream_depth",
+            "in": "query",
+            "description": "How many upstream Units to follow before stopping.",
+            "required": false,
+            "schema": {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Unexpected error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseChanges"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Release request is invalid (Bad Request).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden access.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StandardErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Release not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -43826,6 +44244,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -45023,6 +45450,15 @@
             "name": "detach",
             "in": "query",
             "description": "If true, remove the references to the deleted entities from entities the request does not delete, instead of refusing the delete while any remain. References that cannot be removed still refuse it. For a Space, applies to everything the recursive delete removes.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -46515,6 +46951,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -48335,6 +48780,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -52288,6 +52742,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -54167,6 +54630,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -55314,6 +55786,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -56792,6 +57273,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Targets selected, delete those whose backing Unit is empty, which says the Target should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Target's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -58401,6 +58891,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Triggers selected, delete those whose backing Unit is empty, which says the Trigger should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Trigger's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -60171,6 +60670,15 @@
             "name": "archive",
             "in": "query",
             "description": "If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -63923,6 +64431,15 @@
             "name": "from_backing_units",
             "in": "query",
             "description": "Prune: of the Views selected, delete those whose backing Unit is empty, which says the View should not exist, and keep the Unit, empty and backing nothing, so that it keeps the View's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "description": "If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.",
             "required": false,
             "schema": {
               "type": "boolean"
@@ -70415,6 +70932,30 @@
       "DeleteResponse": {
         "type": "object",
         "properties": {
+          "Alongside": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletedAlongside"
+            },
+            "description": "On a dry run, what the delete would do to other entities: those it deletes or archives with the entity, such as a Unit's Links or, for a recursive delete, what a Space holds, and those whose references to it it removes, with detach. Grouped by action and entity type.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "DryRun": {
+            "type": "boolean",
+            "description": "True when nothing was deleted: the request was a dry run, and this is what it would have done.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "EntityID": {
+            "type": "string",
+            "description": "The ID of the entity the response is about.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "The type of the entity the response is about.",
+            "x-go-type-skip-optional-pointer": true
+          },
           "Error": {
             "allOf": [
               {
@@ -70427,9 +70968,66 @@
             "type": "string",
             "description": "Response message.",
             "x-go-type-skip-optional-pointer": true
+          },
+          "Slug": {
+            "type": "string",
+            "description": "The slug of the entity the response is about, before an archive replaced it.",
+            "x-go-type-skip-optional-pointer": true
           }
         },
         "description": "Response for successful delete operation"
+      },
+      "DeletedAlongside": {
+        "type": "object",
+        "properties": {
+          "Action": {
+            "type": "string",
+            "description": "What the delete does to them: Delete, Archive, or Update, for a reference it removes.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletedAlongsideEntity"
+            },
+            "description": "The entities, each named by its Space and slug.",
+            "nullable": true,
+            "x-go-type-skip-optional-pointer": true
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "The type of the entities.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        }
+      },
+      "DeletedAlongsideEntity": {
+        "type": "object",
+        "properties": {
+          "EntityID": {
+            "type": "string",
+            "description": "The entity's ID.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Slug": {
+            "type": "string",
+            "description": "The entity's slug when the delete reached it.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SpaceID": {
+            "type": "string",
+            "description": "The entity's Space, when it is in one.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
+          "SpaceSlug": {
+            "type": "string",
+            "description": "The slug of the entity's Space, when it is in one.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        }
       },
       "DemoteRequest": {
         "required": [
@@ -70558,6 +71156,14 @@
             "description": "Restore, Mark, or Unchanged.",
             "x-go-type-skip-optional-pointer": true
           },
+          "Conflicts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MutationConflictList"
+              }
+            ],
+            "description": "Paths the restore withheld, or on a dry run would withhold, because a guard its clearance did not cover holds them."
+          },
           "Diff": {
             "allOf": [
               {
@@ -70586,6 +71192,12 @@
           },
           "Error": {
             "$ref": "#/components/schemas/ResponseError"
+          },
+          "HeadRevisionNum": {
+            "type": "integer",
+            "description": "The Unit's head Revision after the restore. Absent on a dry run, and for a Unit the demotion did not write.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
           },
           "Mutations": {
             "allOf": [
@@ -72666,6 +73278,12 @@
           "HasNewMutations": {
             "type": "boolean",
             "description": "Functions produced new mutations (of type other than None)",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "HeadRevisionNum": {
+            "type": "integer",
+            "description": "The Unit's head Revision after the write the invocation made. Absent on a dry run, and when the invocation did not write the Unit.",
+            "format": "int64",
             "x-go-type-skip-optional-pointer": true
           },
           "Mutations": {
@@ -76392,6 +77010,69 @@
         },
         "description": "Release is a published bundle of the configuration of the Units in a Space that are not Unreleasable, for the Space's release Target. It is created by publishing, taken out of service by withdrawing, and removed by deleting; its bundled content is never updated, though its Labels, Annotations, DeleteGates, and LiveStatus can be. The bundle is stored as an OCI image (a tar.gz layer plus manifest) so it can be served to and consumed by the Target."
       },
+      "ReleaseChanges": {
+        "type": "object",
+        "properties": {
+          "ChangeOrders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeOrder"
+            },
+            "description": "The ChangeOrder the Release was published for, first, and the ChangeOrders the listed Revisions belong to, upstream Revisions included, that the caller can view.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ChangeSets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangeSet"
+            },
+            "description": "The ChangeSets the listed Revisions belong to, upstream Revisions included, that the caller can view.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "HiddenUnits": {
+            "type": "integer",
+            "description": "How many Units whose bundled Revision differs the caller cannot view.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Names": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Names of the entities the report refers to by ID alone: each upstream Unit as space/slug, the Space of each ChangeSet and ChangeOrder by slug, the Releases' Target by slug, and each user by username.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "PreviousRelease": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Release"
+              }
+            ],
+            "description": "The Release it is compared with: by default the latest earlier published Release of the same Target, or the one since names. Absent for the first Release of the Target, whose Units are all Added."
+          },
+          "Release": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Release"
+              }
+            ],
+            "description": "The Release whose changes are reported."
+          },
+          "Units": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseUnitChange"
+            },
+            "description": "Each Unit whose bundled Revision differs between the two Releases, by slug. A Unit the caller cannot view is not listed, and is counted in HiddenUnits.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "UnnamedDeletedUnits": {
+            "type": "integer",
+            "description": "How many Units since deleted that the Release or the previous one bundled, and that the bundles do not tell apart from the files of Units that still exist, so that they are not listed. A Unit since deleted is otherwise listed by the slug the bundles have for it, with no UnitID and no Revisions, which went with it.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        }
+      },
       "ReleaseHeldBackUnit": {
         "type": "object",
         "properties": {
@@ -76580,6 +77261,14 @@
       "ReleasePublishResponse": {
         "type": "object",
         "properties": {
+          "Changes": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseChanges"
+              }
+            ],
+            "description": "What the Release ships compared with the latest earlier published Release of the same Target, as GetReleaseChanges reports it; returned with include=Changes. On a dry run, what a publish would ship. Absent when no Release was created."
+          },
           "Error": {
             "allOf": [
               {
@@ -76616,6 +77305,182 @@
               }
             ],
             "description": "The published Release, or the latest published Release when no Release was created."
+          }
+        }
+      },
+      "ReleaseRevision": {
+        "type": "object",
+        "properties": {
+          "Automated": {
+            "type": "boolean",
+            "description": "True for a Revision the server derived rather than anyone authoring it: a Trigger's edit or a Link's resolve.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ChangeOrderIDs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UUID"
+            },
+            "description": "The ChangeOrders the Revision belongs to.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ChangeSetID": {
+            "type": "string",
+            "description": "The ChangeSet the Revision belongs to, if any.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
+          "CreatedAt": {
+            "type": "string",
+            "description": "When the Revision was made.",
+            "format": "date-time",
+            "example": "2006-01-02T15:04:05Z07:00",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "Description": {
+            "type": "string",
+            "description": "The Revision's change description.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "RevisionID": {
+            "type": "string",
+            "description": "The Revision.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "RevisionNum": {
+            "type": "integer",
+            "description": "The Revision's number.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Source": {
+            "type": "string",
+            "description": "The operation that made the Revision, such as UpdateUnit, UpgradeUnit or Resolve.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Undescribed": {
+            "type": "boolean",
+            "description": "True for an authored Revision made without a change description, whose Description is the one the server records in its place, such as its Source or the functions an invocation ran.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Upstream": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseUpstreamChange"
+            },
+            "description": "For a Revision that merged from an upstream Unit -- an upgrade or a promotion -- the upstream Revisions it brought in, each followed upstream in turn, up to upstream_depth Units.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "UserAgent": {
+            "type": "string",
+            "description": "The User-Agent of the request that made the Revision, which says whether an agent made it.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "UserID": {
+            "type": "string",
+            "description": "The user who made the Revision; absent for one no user made.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          }
+        }
+      },
+      "ReleaseUnitChange": {
+        "type": "object",
+        "properties": {
+          "Change": {
+            "enum": [
+              "Added",
+              "Changed",
+              "Emptied",
+              "Removed"
+            ],
+            "type": "string",
+            "description": "How the Release changes the Unit: Added, Changed, Emptied or Removed.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "FromRevisionNum": {
+            "type": "integer",
+            "description": "The Revision the previous Release bundled. Absent for an Added Unit, and for a Unit since deleted whose file does not record it.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseRevision"
+            },
+            "description": "The Unit's Revisions after FromRevisionNum up to ToRevisionNum, oldest first, leaving out the empty Revision a Unit starts with. Absent for a Unit since deleted, whose Revisions went with it.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "ToRevisionNum": {
+            "type": "integer",
+            "description": "The Revision the Release bundles. Absent for a Removed Unit, and for a Unit since deleted whose file does not record it.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "UnitID": {
+            "type": "string",
+            "description": "The Unit. Absent for a Unit since deleted, which UnitSlug names as the bundles did.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "UnitSlug": {
+            "type": "string",
+            "description": "The Unit's slug.",
+            "x-go-type-skip-optional-pointer": true
+          }
+        }
+      },
+      "ReleaseUpstreamChange": {
+        "type": "object",
+        "properties": {
+          "FromRevisionNum": {
+            "type": "integer",
+            "description": "The upstream Revision the merge had taken before. Absent for a clone, which takes the upstream's configuration whole: its Revisions are not listed.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "HiddenRevisions": {
+            "type": "integer",
+            "description": "How many upstream Revisions the merge brought in that are not listed because the caller cannot view the upstream Unit.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseRevision"
+            },
+            "description": "The upstream Unit's Revisions after FromRevisionNum up to ToRevisionNum, oldest first. Absent for a clone, beyond upstream_depth, and for a Unit the caller cannot view, which HiddenRevisions counts.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "SpaceID": {
+            "type": "string",
+            "description": "The Space of the upstream Unit.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
+          "ToRevisionNum": {
+            "type": "integer",
+            "description": "The upstream Revision the merge took.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "UnitID": {
+            "type": "string",
+            "description": "The upstream Unit, which Names names.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-go-type-skip-optional-pointer": true
           }
         }
       },
@@ -81163,6 +82028,12 @@
           },
           "Error": {
             "$ref": "#/components/schemas/ResponseError"
+          },
+          "HeadRevisionNum": {
+            "type": "integer",
+            "description": "The Unit's head Revision: the one the write made, or for a Unit the upload did not write, the one it was at. Absent for a Unit a dry run would create.",
+            "format": "int64",
+            "x-go-type-skip-optional-pointer": true
           },
           "Mutations": {
             "allOf": [

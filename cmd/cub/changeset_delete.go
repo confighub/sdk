@@ -122,6 +122,7 @@ func runBulkChangeSetDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID,FilterID,StartTagID,EndTagID"
 	params := &goclientnew.BulkDeleteChangeSetsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -155,7 +156,7 @@ func changesetDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteChangeSetWithResponse(ctx, changesetDetails.ChangeSet.SpaceID, changesetDetails.ChangeSet.ChangeSetID,
-		&goclientnew.DeleteChangeSetParams{Detach: detachParam(), Archive: archiveParam()})
+		&goclientnew.DeleteChangeSetParams{DryRun: dryRunParam(), Detach: detachParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

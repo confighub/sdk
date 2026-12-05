@@ -124,7 +124,8 @@ func variantSyncCmdRun(_ *cobra.Command, args []string) error {
 				continue
 			}
 			awaited[unit.Slug] = true
-			written = append(written, unitToAwait{unitID: unit.Unit.UnitID, spaceID: unit.Unit.SpaceID})
+			written = append(written, unitToAwait{unitID: unit.Unit.UnitID, spaceID: unit.Unit.SpaceID,
+				revisionNum: unit.Unit.HeadRevisionNum})
 		}
 		awaitUnitsTriggers(written)
 	}

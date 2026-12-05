@@ -100,6 +100,7 @@ func init() {
 	addGuardFlag(k8sRefreshCmd)
 	addInheritedGuardFlag(k8sRefreshCmd)
 	k8sRefreshCmd.Flags().StringVar(&changeDescription, "change-desc", "", "change description")
+	requireForAgents(k8sRefreshCmd, "change-desc")
 	k8sRefreshCmd.Flags().BoolVar(&k8sRefreshArgs.dryRun, "dry-run", false, "report what would change without writing it")
 	k8sCmd.AddCommand(k8sRefreshCmd)
 }

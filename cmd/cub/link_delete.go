@@ -112,13 +112,14 @@ func runBulkLinkDelete() error {
 
 	// If wait is requested, fetch the links first so we know which from-units
 	// to await triggers on after the delete completes.
-	var fromUnits []linkFromUnit
-	if wait {
+	var fromUnits []unitToAwait
+	if wait && !dryRun {
 		links, err := apiListAllLinks(cubapi.NewWhere(effectiveWhere), "*", filterID)
 		if err != nil {
 			return err
 		}
-		fromUnits = uniqueFromUnitsFromLinks(links)
+		fromUnits = linkFromUnits(links)
+		fromUnits = atRevisions(fromUnits, unitHeads(fromUnits))
 	}
 
 	res, err := callBulkDeleteLinks(effectiveWhere, filterID, contains)
@@ -127,54 +128,27 @@ func runBulkLinkDelete() error {
 	}
 
 	// Wait for triggers BEFORE displaying results (for successful deletes)
-	if wait && len(fromUnits) > 0 && res.StatusCode() == 200 {
-		awaitTriggersOnLinkFromUnits(fromUnits)
+	if len(fromUnits) > 0 && res.StatusCode() == 200 {
+		awaitUnitsTriggers(fromUnits)
 	}
 
 	// Handle the response
 	return handleBulkLinkDeleteResponse(res.JSON200, res.JSON207, res.StatusCode(), deleteOperationName(), effectiveWhere)
 }
 
-// linkFromUnit identifies the from-unit of a link, used to await triggers
-// after a bulk link operation that affects multiple links across spaces.
-type linkFromUnit struct {
-	UnitID  string
-	SpaceID string
-}
-
-// uniqueFromUnitsFromLinks returns the unique (FromUnitID, SpaceID) pairs from
-// the given links.
-func uniqueFromUnitsFromLinks(links []*goclientnew.ExtendedLink) []linkFromUnit {
-	seen := make(map[string]bool)
-	var out []linkFromUnit
-	for _, link := range links {
-		if link.Link == nil {
-			continue
-		}
-		unitID := link.Link.FromUnitID.String()
-		spaceID := link.Link.SpaceID.String()
-		key := unitID + ":" + spaceID
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
-		out = append(out, linkFromUnit{UnitID: unitID, SpaceID: spaceID})
-	}
-	return out
-}
-
-// awaitTriggersOnLinkFromUnits waits for the Triggers of the from-Units of the Links a bulk
-// command changed.
-func awaitTriggersOnLinkFromUnits(fromUnits []linkFromUnit) {
+// linkFromUnits is the from-Units of links, each once, to await their Triggers after a command
+// that changed the links.
+func linkFromUnits(links []*goclientnew.ExtendedLink) []unitToAwait {
+	seen := map[uuid.UUID]bool{}
 	var units []unitToAwait
-	for _, unit := range fromUnits {
-		unitID, unitErr := uuid.Parse(unit.UnitID)
-		spaceID, spaceErr := uuid.Parse(unit.SpaceID)
-		if unitErr == nil && spaceErr == nil {
-			units = append(units, unitToAwait{unitID: unitID, spaceID: spaceID})
+	for _, link := range links {
+		if link.Link == nil || seen[link.Link.FromUnitID] {
+			continue
 		}
+		seen[link.Link.FromUnitID] = true
+		units = append(units, unitToAwait{unitID: link.Link.FromUnitID, spaceID: link.Link.SpaceID})
 	}
-	awaitUnitsTriggers(units)
+	return units
 }
 
 // callBulkDeleteLinks issues a BulkDeleteLinks API call. Used by
@@ -183,6 +157,7 @@ func awaitTriggersOnLinkFromUnits(fromUnits []linkFromUnit) {
 func callBulkDeleteLinks(effectiveWhere, filterID, containsClause string) (*goclientnew.BulkDeleteLinksResponse, error) {
 	include := "SpaceID,FromUnitID,ToUnitID,ToSpaceID"
 	params := &goclientnew.BulkDeleteLinksParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -215,14 +190,19 @@ func linkDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	var fromUnit []unitToAwait
+	if wait && !dryRun {
+		fromUnit = []unitToAwait{{unitID: linkDetails.Link.FromUnitID, spaceID: linkDetails.Link.SpaceID}}
+		fromUnit = atRevisions(fromUnit, unitHeads(fromUnit))
+	}
 	deleteRes, err := cubClientNew.DeleteLinkWithResponse(ctx, linkDetails.Link.SpaceID, linkDetails.Link.LinkID,
-		&goclientnew.DeleteLinkParams{Archive: archiveParam()})
+		&goclientnew.DeleteLinkParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}
 	displayDeleteOrArchiveResults("link", args[0], linkDetails.Link.LinkID.String(), deleteRes)
-	if wait {
-		awaitUnitsTriggers([]unitToAwait{{unitID: linkDetails.Link.FromUnitID, spaceID: linkDetails.Link.SpaceID}})
+	if fromUnit != nil {
+		awaitUnitsTriggers(fromUnit)
 	}
 	return nil
 }

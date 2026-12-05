@@ -121,6 +121,7 @@ func TestInstallKnownPlugin(t *testing.T) {
 		terminal   bool
 		answer     string
 		version    string
+		agent      bool
 		wantKnown  bool
 		wantCalls  int
 		wantErrHas string
@@ -138,12 +139,16 @@ func TestInstallKnownPlugin(t *testing.T) {
 		{name: "invalid mode", token: "quiet", mode: "sometimes", wantKnown: true, wantErrHas: "CUB_PLUGIN_AUTO_INSTALL"},
 		{name: "cub too old", token: "newer", version: "0.11.0", wantKnown: true, wantErrHas: "needs cub v9.0.0"},
 		{name: "a development build skips the version check", token: "newer", version: "dev", wantKnown: true, wantCalls: 1},
+		{name: "an agent does not install unasked", token: "quiet", agent: true, wantKnown: true, wantErrHas: "cub plugin install example/cub-quiet"},
+		{name: "an agent is not asked", token: "asking", agent: true, terminal: true, answer: "y\n", wantKnown: true, wantErrHas: "CONFIGHUB_AGENT"},
+		{name: "an agent installs with auto", token: "asking", agent: true, mode: "auto", wantKnown: true, wantCalls: 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			pluginsDir := setupPluginTest(t)
 			setPluginIndex(t, testPluginIndex)
 			setPluginTerminal(t, tt.terminal, tt.answer)
+			setAgent(t, tt.agent)
 			t.Setenv(pluginAutoInstallEnv, tt.mode)
 			if tt.version != "" {
 				orig := Version

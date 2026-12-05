@@ -92,7 +92,7 @@ func variantDeleteCmdRun(cmd *cobra.Command, args []string) error {
 	if err := deleteVariantClusterApp(cmd.OutOrStdout(), space.Space, !variantDeleteOrphan); err != nil {
 		return err
 	}
-	params := &goclientnew.DeleteSpaceParams{}
+	params := &goclientnew.DeleteSpaceParams{DryRun: dryRunParam()}
 	recursiveParam := "true"
 	params.Recursive = &recursiveParam
 	if variantDeleteForce {
@@ -193,6 +193,15 @@ func deleteVariantClusterApp(out io.Writer, space *goclientnew.Space, cascade bo
 	default:
 		return nil
 	}
+	if jsonOutput {
+		out = io.Discard
+	}
+	if dryRun {
+		if !quiet {
+			fmt.Fprintf(out, "Would take %q off its cluster, through apps space %q\n", space.Slug, app.appsSpaceSlug)
+		}
+		return nil
+	}
 
 	clusterSpace, err := resolveSpace(target.SpaceID.String(), "SpaceID,Slug,Annotations")
 	if err != nil {
@@ -206,9 +215,6 @@ func deleteVariantClusterApp(out io.Writer, space *goclientnew.Space, cascade bo
 	_, statErr := os.Stat(app.kubeconfigPath)
 	app.inCluster = statErr == nil
 
-	if jsonOutput {
-		out = io.Discard
-	}
 	return deleteApp(out, app, cascade)
 }
 

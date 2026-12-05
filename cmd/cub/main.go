@@ -174,6 +174,9 @@ func applyDebugFlag() error {
 
 func globalPreRun(cmd *cobra.Command, args []string) error {
 	runningCommandPath = cmd.CommandPath()
+	if err := checkRequiredForAgents(cmd); err != nil {
+		return err
+	}
 	if err := applyDebugFlag(); err != nil {
 		return err
 	}

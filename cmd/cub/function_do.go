@@ -211,6 +211,7 @@ func init() {
 	enableOutputFileFlag(functionDoCmd)
 	// Same flag as unit update
 	functionDoCmd.Flags().StringVar(&changeDescription, "change-desc", "", "change description")
+	requireForAgentsWhenMutating(functionDoCmd)
 	functionDoCmd.Flags().StringVar(&functionChangesetSlug, "changeset", "", "changeset to associate units with")
 	functionDoCmd.Flags().StringSliceVar(&unitIdentifiers, "unit", []string{}, "target specific units by slug or UUID (can be repeated or comma-separated)")
 	functionDoCmd.Flags().StringVar(&revisionIdentifier, "revision", "", "target a specific revision (format: unit-slug/revision-number, e.g. mydeployment/3)")
@@ -773,6 +774,13 @@ func runFunctionInvocations(cmd *cobra.Command, args []string, mode FunctionKind
 	// Enforce verb-scoped function-kind constraints (no-op for ModeAny).
 	if err := validateFunctionKinds(mode, newBody); err != nil {
 		return err
+	}
+	// function do runs any kind of function, so whether it needs a description
+	// depends on the functions it names.
+	if mode == ModeAny {
+		if err := checkChangeDescForMutatingFunctions(cmd, newBody); err != nil {
+			return err
+		}
 	}
 
 	// Handle revision flag

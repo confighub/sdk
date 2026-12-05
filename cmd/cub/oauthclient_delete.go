@@ -17,7 +17,7 @@ var oauthClientDeleteCmd = &cobra.Command{
 }
 
 func init() {
-	addStandardDeleteFlags(oauthClientDeleteCmd)
+	addStandardDisplayFlags(oauthClientDeleteCmd)
 	oauthClientCmd.AddCommand(oauthClientDeleteCmd)
 }
 

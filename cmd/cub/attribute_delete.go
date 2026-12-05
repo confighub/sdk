@@ -102,6 +102,7 @@ func runBulkAttributeDelete() error {
 
 	include := "SpaceID"
 	params := &goclientnew.BulkDeleteAttributesParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -132,7 +133,7 @@ func attributeDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteAttributeWithResponse(ctx, attrDetails.Attribute.SpaceID, attrDetails.Attribute.AttributeID,
-		&goclientnew.DeleteAttributeParams{Archive: archiveParam()})
+		&goclientnew.DeleteAttributeParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

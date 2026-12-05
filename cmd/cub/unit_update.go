@@ -241,6 +241,7 @@ func init() {
 	enableUpdatePermissionFlag(unitUpdateCmd)
 	enableDestroyGateFlag(unitUpdateCmd)
 	unitUpdateCmd.Flags().StringVar(&changeDescription, "change-desc", "", "change description")
+	requireForAgents(unitUpdateCmd, "change-desc")
 	unitUpdateCmd.Flags().StringVar(&changesetSlug, "changeset", "", "changeset to associate the unit with (use '-' to remove in patch mode)")
 	unitUpdateCmd.Flags().StringVar(&changeorderSlug, "change-order", "", "change order to promote, with --upgrade or --resolve: it supplies both ends of the range, so --merge-end is not accepted alongside it; units its source doesn't cover are passed over, a unit that has merged past where it starts takes what of the change its link has not merged, and one short of it is handled as --prior-revisions says. With --restore Before:ChangeOrder:<slug> it is the change order being undone instead: it must have an AbortedReason, the restore must name the same change order, the revisions restored are marked with the change order's restore tag, a unit already carrying that tag is passed over, and the merge pointers of the links that follow each restored unit are advanced onto the restored revision. \"cub variant demote\" is that over a whole space")
 	unitUpdateCmd.Flags().StringVar(&priorRevisions, "prior-revisions", "", "with --change-order and --upgrade or --resolve, what to do for a unit that has not merged as far as the change order's start on its source -- typically because a link in the source's space, such as a TransformPaths link, wrote revisions after the unit last merged: Include (the default) merges those revisions first, as revisions that do not carry the change order, and puts the start tag after them; Skip merges only the change order's range, as though the unit had already merged as far as its start, and those revisions do not arrive later; Error refuses, naming the unit, the link, and the revisions; All merges them as Include does; Defer merges only the change order's range and leaves those revisions pending, to be taken or skipped later, with the link's merge pointer where it was and the range marked merged above it. Defaults to the change order's PriorRevisions")
@@ -864,17 +865,24 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 				unitDetails = dataResult.Unit
 			}
 		}
-		if !dryRun {
-			if refreshed, refreshErr := resolveUnit(unitDetails.UnitID.String(), spaceID.String(), "*"); refreshErr == nil {
-				unitDetails = refreshed.Unit
-			}
+	}
+	// The Revision the write made, read before the Unit is read again, by when a resolve may have
+	// written it.
+	writtenRevisionNum := unitDetails.HeadRevisionNum
+	if newConfigDataSupplied && !dryRun {
+		if refreshed, refreshErr := resolveUnit(unitDetails.UnitID.String(), spaceID.String(), "*"); refreshErr == nil {
+			unitDetails = refreshed.Unit
 		}
 	}
 
 	// Wait for trigger+resolve completion
 
 	if wait {
-		unitDetails = awaitTriggersRemoval(unitDetails)
+		if dryRun {
+			unitDetails = awaitTriggersRemoval(unitDetails)
+		} else {
+			unitDetails = awaitWrittenUnit(unitDetails, writtenRevisionNum)
+		}
 	}
 
 	// Display results
@@ -1217,12 +1225,7 @@ func runBulkUnitUpdate() error {
 	}
 
 	bulkErr := handleBulkCreateOrUpdateResponse(responses, statusCode, "update", "")
-	for i := range *responses {
-		if response := &(*responses)[i]; response.Error == nil && response.Unit != nil {
-			displayWriteConflicts(response.Unit.SpaceID.String(), response.Unit.Slug, response.Conflicts, dryRun)
-			displayMergeSelections(response.Unit.Slug, response.MergeSelections, dryRun)
-		}
-	}
+	displayUnitWritesWithheld(*responses)
 
 	// Display mutations if requested, for the units that were updated successfully
 	if shouldDisplayMutations() {
@@ -1230,6 +1233,17 @@ func runBulkUnitUpdate() error {
 	}
 
 	return bulkErr
+}
+
+// displayUnitWritesWithheld reports, for each unit a bulk write wrote, what the write withheld and
+// what a merge took over its Links.
+func displayUnitWritesWithheld(responses []goclientnew.UnitCreateOrUpdateResponse) {
+	for i := range responses {
+		if response := &responses[i]; response.Error == nil && response.Unit != nil {
+			displayWriteConflicts(response.Unit.SpaceID.String(), response.Unit.Slug, response.Conflicts, dryRun)
+			displayMergeSelections(response.Unit.Slug, response.MergeSelections, dryRun)
+		}
+	}
 }
 
 func updateUnit(spaceID uuid.UUID, currentUnit *goclientnew.Unit, params *goclientnew.UpdateUnitParams) (*goclientnew.UnitCreateOrUpdateResponse, error) {
@@ -1272,6 +1286,15 @@ func showProgress() bool {
 }
 
 func handleBulkCreateOrUpdateResponse(responses *[]goclientnew.UnitCreateOrUpdateResponse, statusCode int, operationName, contextInfo string) error {
+	return handleBulkWriteResponseRewritten(responses, statusCode, operationName, contextInfo, nil)
+}
+
+// handleBulkWriteResponseRewritten is handleBulkCreateOrUpdateResponse for a command that wrote
+// some of the Units again after the bulk write, as variant create sets their namespace: rewritten
+// is the Revision each of those writes made, which the wait reports withheld changes after in
+// place of the bulk write's, since the later write reports its own.
+func handleBulkWriteResponseRewritten(responses *[]goclientnew.UnitCreateOrUpdateResponse, statusCode int, operationName, contextInfo string,
+	rewritten map[uuid.UUID]int64) error {
 	if responses == nil {
 		return fmt.Errorf("no response data received")
 	}
@@ -1282,7 +1305,11 @@ func handleBulkCreateOrUpdateResponse(responses *[]goclientnew.UnitCreateOrUpdat
 		var written []unitToAwait
 		for _, resp := range *responses {
 			if resp.Error == nil && resp.Unit != nil {
-				written = append(written, unitToAwait{unitID: resp.Unit.UnitID, spaceID: resp.Unit.SpaceID})
+				revisionNum := resp.Unit.HeadRevisionNum
+				if later := rewritten[resp.Unit.UnitID]; later > revisionNum {
+					revisionNum = later
+				}
+				written = append(written, unitToAwait{unitID: resp.Unit.UnitID, spaceID: resp.Unit.SpaceID, revisionNum: revisionNum})
 			}
 		}
 		latest := awaitUnitsTriggers(written)

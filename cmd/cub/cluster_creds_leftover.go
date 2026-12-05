@@ -9,10 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"os"
 	"strings"
-
-	"golang.org/x/term"
 )
 
 // An attach that fails, or is stopped, after writing the controller's registry
@@ -156,11 +153,11 @@ type clusterLeftoverCreds struct {
 }
 
 // clusterAllowLeftoverCreds says why the Secret may be a leftover and decides
-// whether attach replaces it. A named one is replaced unasked without a
-// terminal, and the question defaults to yes. An unnamed one is never replaced
-// without a terminal, and the question defaults to no. It returns false with
-// no error when an unnamed Secret is kept for want of a terminal, and an error
-// when the answer is no.
+// whether attach replaces it. interactive is whether it may ask (canPrompt). A
+// named one is replaced unasked when it may not, and the question defaults to
+// yes. An unnamed one is never replaced unasked, and the question defaults to
+// no. It returns false with no error when an unnamed Secret is kept because it
+// could not ask, and an error when the answer is no.
 func clusterAllowLeftoverCreds(out io.Writer, in io.Reader, interactive bool, left clusterLeftoverCreds) (bool, error) {
 	serviceAccount := clusterServiceAccountSlug(left.cluster)
 	question := "Replace it with this attachment's credentials? [Y/n]: "
@@ -204,9 +201,4 @@ func clusterControllerDisplayName(controller string) string {
 		return "Flux"
 	}
 	return "Argo CD"
-}
-
-// clusterStdinIsTerminal reports whether attach can ask a question.
-func clusterStdinIsTerminal() bool {
-	return term.IsTerminal(int(os.Stdin.Fd()))
 }

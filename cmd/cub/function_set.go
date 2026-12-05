@@ -37,5 +37,6 @@ Common idioms:
 
 func init() {
 	registerFunctionVerbFlags(functionSetCmd)
+	requireForAgents(functionSetCmd, "change-desc")
 	functionCmd.AddCommand(functionSetCmd)
 }

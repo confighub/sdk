@@ -77,6 +77,10 @@ orders they belong to; Include, the default, releases them.
 --dry-run publishes in a transaction that is rolled back, reporting the Release
 that would be published or why it would be refused.
 
+--include-changes also lists what the Release ships, or with --dry-run would ship,
+as `+"`cub release changes`"+` does for a published one: the units it changes and
+the revisions in between, with their descriptions.
+
 Publishing changes what the release Target's cluster runs, so it requires
 TargetEditChildren permission on <variant>'s Space, and no permission on the
 release Target: Use on it was required to make it the Space's release Target.
@@ -170,6 +174,7 @@ var (
 	releasePublishRevision       string
 	releasePublishBundleBaseName string
 	releasePublishDryRun         bool
+	releasePublishIncludeChanges bool
 	releasePublishPrior          string
 )
 
@@ -182,6 +187,7 @@ func init() {
 	releasePublishCmd.Flags().StringVar(&releasePublishRevision, "revision", "", "Which tagged Revision to bundle for each Unit, as a Tag (slug, Tag:slug, space/slug or Tag ID) or as a ChangeSet:slug or ChangeOrder:slug boundary, optionally prefixed with Before:. ChangeOrder:<slug> is how a Release is published for a ChangeOrder: it records the ChangeOrder on the Release and advances the ChangeOrder's Stage. A slug is looked up in <variant>'s Space; name one in another Space, such as a ChangeOrder in the base Space, as space/slug, or give its ID. A Unit without a matching tagged Revision is skipped if it has never been released, and refused otherwise.")
 	releasePublishCmd.Flags().StringVar(&releasePublishPrior, "prior-revisions", "", "with --revision ChangeOrder:<slug>, what to do with a unit's revisions from before the change -- after its last released revision, up to where the change starts: Include releases them; Error refuses, naming them and the change orders they belong to. Defaults to the change order's ReleasePriorRevisions")
 	releasePublishCmd.Flags().BoolVar(&releasePublishDryRun, "dry-run", false, "publish in a transaction that is rolled back: report the release that would be published, or why it would be refused, including a change order's release prerequisites, and publish nothing")
+	releasePublishCmd.Flags().BoolVar(&releasePublishIncludeChanges, "include-changes", false, "also report what the release ships, or with --dry-run would ship, as cub release changes lists it; returned as Changes in structured output (-o json, -o yaml, -o jq=...)")
 	releasePublishCmd.Flags().StringVar(&releasePublishBundleBaseName, "bundle-base-name", "", "base filename for the release's stored bundle, without the .tar.gz suffix; defaults to the bundled Unit's slug for a single-Unit release and to the Space's slug otherwise")
 	releaseCmd.AddCommand(releasePublishCmd)
 }
@@ -190,7 +196,7 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 	// args[0] is a variant, as <component>/<variant> or by its space slug or ID; resolve it to the
 	// Space whose Units are bundled. The consuming Target is the Space's
 	// ReleaseTargetID, resolved server-side.
-	space, err := resolveVariantOrSpace(args[0], "SpaceID")
+	space, err := resolveVariantOrSpace(args[0], "SpaceID,Slug")
 	if err != nil {
 		return err
 	}
@@ -247,7 +253,12 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 	body.DryRun = releasePublishDryRun
 	body.PriorRevisions = goclientnew.ReleasePublishRequestPriorRevisions(releasePublishPrior)
 
-	res, err := cubClientNew.PublishReleaseWithResponse(ctx, space.Space.SpaceID, body)
+	var params *goclientnew.PublishReleaseParams
+	if releasePublishIncludeChanges {
+		include := releaseIncludeChanges
+		params = &goclientnew.PublishReleaseParams{Include: &include}
+	}
+	res, err := cubClientNew.PublishReleaseWithResponse(ctx, space.Space.SpaceID, params, body)
 	if cubapi.IsAPIError(err, res) {
 		// A refusal carries the release gates evaluated; a structured output shows them.
 		if err == nil && res.JSON422 != nil && isAlternativeOutput() {
@@ -260,6 +271,10 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 			tprint("Dry run: nothing was published. The release would be:")
 			displayReleaseDetails(res.JSON200.Release)
 			displayReleaseHeldBack(res.JSON200.HeldBack)
+			if res.JSON200.Changes != nil {
+				tprintRaw("")
+				displayReleaseChanges(res.JSON200.Changes, space.Space.Slug)
+			}
 			return nil
 		}
 		renderPayload(res.JSON200)
@@ -280,6 +295,10 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 	displayCreateResults(release, "release", release.ReleaseID.String(), release.ReleaseID.String(), displayReleaseDetails)
 	if !quiet && !isAlternativeOutput() {
 		displayReleaseHeldBack(res.JSON200.HeldBack)
+		if res.JSON200.Changes != nil {
+			tprintRaw("")
+			displayReleaseChanges(res.JSON200.Changes, space.Space.Slug)
+		}
 	}
 
 	// A variant deployed to a `cub cluster up --controller sveltos` or `flux`
@@ -287,6 +306,9 @@ func releasePublishCmdRun(cmd *cobra.Command, args []string) error {
 	// the variant had no Release.
 	return publishVariantClusterUnit(cmd.OutOrStdout(), space.Space.SpaceID)
 }
+
+// releaseIncludeChanges asks a publish for what the Release ships.
+const releaseIncludeChanges = "Changes"
 
 // displayReleaseHeldBack names the Units a publish bundled short of their head, because the head is
 // partway through a ChangeSet, and the Revision it bundled instead.

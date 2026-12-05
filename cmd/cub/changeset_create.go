@@ -93,6 +93,7 @@ func init() {
 
 	// Single create specific flags
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.description, "description", "", "human-readable description of the change")
+	requireForAgents(changesetCreateCmd, "description")
 	enableChangeSetRequestReviewFlag(changesetCreateCmd)
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.changeWorkflow, "change-workflow", "", "identifier (slug, space/slug, or UUID) of the ChangeWorkflow whose Final gates closing the changeset; it must have no stages, and cannot be changed later")
 

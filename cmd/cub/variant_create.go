@@ -227,6 +227,7 @@ func init() {
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.unitAnnotations, "unit-annotation", []string{}, "annotation key=value to set on every cloned unit (repeatable); merged onto each unit's copied annotations")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.unitLabels, "unit-label", []string{}, "label key=value to set on every cloned unit (repeatable); merged onto each unit's copied labels")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.changeDesc, "change-desc", "", "change description recorded on each cloned unit")
+	requireForAgents(variantCreateCmd, "change-desc")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.changesetSlug, "changeset", "", "changeset to put the cloned units in, as <slug> or <space>/<slug>")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.spaceDeleteGates, "space-delete-gate", []string{}, "delete gate key[=true] to set on the new space (repeatable); the upstream space's delete gates are not copied")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.unitDeleteGates, "unit-delete-gate", []string{}, "delete gate key[=true] to set on every cloned unit (repeatable); e.g. --unit-delete-gate critical to protect a prod variant")
@@ -383,7 +384,19 @@ func variantCreateCmdRun(cmd *cobra.Command, args []string) (retErr error) {
 		}
 	}
 
-	bulkErr := handleBulkCreateOrUpdateResponse(&result.Units, result.UnitsStatus, "create", "")
+	namespaced := map[uuid.UUID]int64{}
+	for i := range result.NamespaceInvocations {
+		if invocation := &result.NamespaceInvocations[i]; !invocationFailed(invocation) {
+			namespaced[invocation.UnitID] = invocation.HeadRevisionNum
+		}
+	}
+	bulkErr := handleBulkWriteResponseRewritten(&result.Units, result.UnitsStatus, "create", "", namespaced)
+	displayUnitWritesWithheld(result.Units)
+	for i := range result.NamespaceInvocations {
+		if invocation := &result.NamespaceInvocations[i]; !invocationFailed(invocation) {
+			displayWriteConflicts(newSpace.Slug, invocation.UnitSlug, invocation.Conflicts, dryRun)
+		}
+	}
 	if shouldDisplayMutations() {
 		displayDiffsForUnitWrites(&result.Units, "clone")
 		displayDiffsFromFunctionResponse(&result.NamespaceInvocations, "set-namespace")

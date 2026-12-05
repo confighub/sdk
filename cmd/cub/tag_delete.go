@@ -121,6 +121,7 @@ func runBulkTagDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID"
 	params := &goclientnew.BulkDeleteTagsParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -154,7 +155,7 @@ func tagDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteTagWithResponse(ctx, tagDetails.Tag.SpaceID, tagDetails.Tag.TagID,
-		&goclientnew.DeleteTagParams{Detach: detachParam(), Archive: archiveParam()})
+		&goclientnew.DeleteTagParams{DryRun: dryRunParam(), Detach: detachParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

@@ -36,6 +36,9 @@ func init() {
 }
 
 func unitDataEditCmdRun(cmd *cobra.Command, args []string) error {
+	if err := noEditorForAgents("cub unit data-edit", "write the data to a file with cub unit data <unit> -O FILE, edit the file, and save it with cub unit update <unit> FILE --change-desc ..."); err != nil {
+		return err
+	}
 	currentUnit, err := resolveUnit(args[0], selectedSpaceID, "*") // get all fields for RMW
 	if err != nil {
 		return err
@@ -107,7 +110,11 @@ func unitDataEditCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if wait {
-		unitDetails.Unit = awaitTriggersRemoval(unitDetails.Unit)
+		writtenRevisionNum := int64(0)
+		if writeResult != nil && writeResult.Unit != nil {
+			writtenRevisionNum = writeResult.Unit.HeadRevisionNum
+		}
+		unitDetails.Unit = awaitWrittenUnit(unitDetails.Unit, writtenRevisionNum)
 	}
 	displayUpdateResults(unitDetails, "unit", args[0], unitDetails.Unit.UnitID.String(), displayExtendedUnitDetails)
 	if writeResult != nil {

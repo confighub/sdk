@@ -120,6 +120,7 @@ func runBulkTriggerDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID"
 	params := &goclientnew.BulkDeleteTriggersParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -156,7 +157,7 @@ func triggerDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteTriggerWithResponse(ctx, triggerDetails.Trigger.SpaceID, triggerDetails.Trigger.TriggerID,
-		&goclientnew.DeleteTriggerParams{Archive: archiveParam()})
+		&goclientnew.DeleteTriggerParams{DryRun: dryRunParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

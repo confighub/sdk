@@ -121,6 +121,7 @@ func runBulkChangeOrderDelete() error {
 	// Build bulk delete parameters
 	include := "SpaceID,FilterID,StartTagID,EndTagID"
 	params := &goclientnew.BulkDeleteChangeOrdersParams{
+		DryRun:  dryRunParam(),
 		Where:   &effectiveWhere,
 		Include: &include,
 	}
@@ -154,7 +155,7 @@ func changeorderDeleteCmdRun(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	deleteRes, err := cubClientNew.DeleteChangeOrderWithResponse(ctx, changeorderDetails.ChangeOrder.SpaceID, changeorderDetails.ChangeOrder.ChangeOrderID,
-		&goclientnew.DeleteChangeOrderParams{Detach: detachParam(), Archive: archiveParam()})
+		&goclientnew.DeleteChangeOrderParams{DryRun: dryRunParam(), Detach: detachParam(), Archive: archiveParam()})
 	if cubapi.IsAPIError(err, deleteRes) {
 		return cubapi.InterpretErrorGeneric(err, deleteRes)
 	}

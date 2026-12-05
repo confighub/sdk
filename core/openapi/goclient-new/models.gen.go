@@ -323,6 +323,30 @@ func (e ReleasePublishRequestPriorRevisions) Valid() bool {
 	}
 }
 
+// Defines values for ReleaseUnitChangeChange.
+const (
+	Added   ReleaseUnitChangeChange = "Added"
+	Changed ReleaseUnitChangeChange = "Changed"
+	Emptied ReleaseUnitChangeChange = "Emptied"
+	Removed ReleaseUnitChangeChange = "Removed"
+)
+
+// Valid indicates whether the value is a known member of the ReleaseUnitChangeChange enum.
+func (e ReleaseUnitChangeChange) Valid() bool {
+	switch e {
+	case Added:
+		return true
+	case Changed:
+		return true
+	case Emptied:
+		return true
+	case Removed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAllAttestationsParamsWherePermission.
 const (
 	ListAllAttestationsParamsWherePermissionEdit   ListAllAttestationsParamsWherePermission = "Edit"
@@ -3987,11 +4011,59 @@ type DeclaredCommand struct {
 
 // DeleteResponse Response for successful delete operation
 type DeleteResponse struct {
+	// Alongside On a dry run, what the delete would do to other entities: those it deletes or archives with the entity, such as a Unit's Links or, for a recursive delete, what a Space holds, and those whose references to it it removes, with detach. Grouped by action and entity type.
+	Alongside []DeletedAlongside `json:"Alongside,omitempty" yaml:"Alongside,omitempty"`
+
+	// DryRun True when nothing was deleted: the request was a dry run, and this is what it would have done.
+	DryRun bool `json:"DryRun,omitempty" yaml:"DryRun,omitempty"`
+
+	// EntityID The ID of the entity the response is about.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	EntityID *openapi_types.UUID `json:"EntityID,omitempty" yaml:"EntityID,omitempty"`
+
+	// EntityType The type of the entity the response is about.
+	EntityType string `json:"EntityType,omitempty" yaml:"EntityType,omitempty"`
+
 	// Error Error information if the delete operation failed.
 	Error *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
 
 	// Message Response message.
 	Message string `json:"Message,omitempty" yaml:"Message,omitempty"`
+
+	// Slug The slug of the entity the response is about, before an archive replaced it.
+	Slug string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
+}
+
+// DeletedAlongside defines model for DeletedAlongside.
+type DeletedAlongside struct {
+	// Action What the delete does to them: Delete, Archive, or Update, for a reference it removes.
+	Action string `json:"Action,omitempty" yaml:"Action,omitempty"`
+
+	// Entities The entities, each named by its Space and slug.
+	Entities []DeletedAlongsideEntity `json:"Entities,omitempty" yaml:"Entities,omitempty"`
+
+	// EntityType The type of the entities.
+	EntityType string `json:"EntityType,omitempty" yaml:"EntityType,omitempty"`
+}
+
+// DeletedAlongsideEntity defines model for DeletedAlongsideEntity.
+type DeletedAlongsideEntity struct {
+	// EntityID The entity's ID.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	EntityID openapi_types.UUID `json:"EntityID,omitempty" yaml:"EntityID,omitempty"`
+
+	// Slug The entity's slug when the delete reached it.
+	Slug string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
+
+	// SpaceID The entity's Space, when it is in one.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SpaceID *openapi_types.UUID `json:"SpaceID,omitempty" yaml:"SpaceID,omitempty"`
+
+	// SpaceSlug The slug of the entity's Space, when it is in one.
+	SpaceSlug string `json:"SpaceSlug,omitempty" yaml:"SpaceSlug,omitempty"`
 }
 
 // DemoteRequest defines model for DemoteRequest.
@@ -4062,6 +4134,9 @@ type DemoteUnitResult struct {
 	// Action Restore, Mark, or Unchanged.
 	Action string `json:"Action,omitempty" yaml:"Action,omitempty"`
 
+	// Conflicts Paths the restore withheld, or on a dry run would withhold, because a guard its clearance did not cover holds them.
+	Conflicts *MutationConflictList `json:"Conflicts,omitempty" yaml:"Conflicts,omitempty"`
+
 	// Diff The same change path by path, with the values on both sides. Returned when include names Diff.
 	Diff *ConfigDiff `json:"Diff,omitempty" yaml:"Diff,omitempty"`
 
@@ -4074,6 +4149,9 @@ type DemoteUnitResult struct {
 	// EndRevisionNum The Revision the change arrived at.
 	EndRevisionNum int64          `json:"EndRevisionNum,omitempty" yaml:"EndRevisionNum,omitempty"`
 	Error          *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
+
+	// HeadRevisionNum The Unit's head Revision after the restore. Absent on a dry run, and for a Unit the demotion did not write.
+	HeadRevisionNum int64 `json:"HeadRevisionNum,omitempty" yaml:"HeadRevisionNum,omitempty"`
 
 	// Mutations What the restore changed, or on a dry run would change. Returned when include names Mutations.
 	Mutations               *ResourceMutationList `json:"Mutations,omitempty" yaml:"Mutations,omitempty"`
@@ -5153,6 +5231,9 @@ type FunctionInvocationsResponse struct {
 
 	// HasNewMutations Functions produced new mutations (of type other than None)
 	HasNewMutations bool `json:"HasNewMutations,omitempty" yaml:"HasNewMutations,omitempty"`
+
+	// HeadRevisionNum The Unit's head Revision after the write the invocation made. Absent on a dry run, and when the invocation did not write the Unit.
+	HeadRevisionNum int64 `json:"HeadRevisionNum,omitempty" yaml:"HeadRevisionNum,omitempty"`
 
 	// Mutations List of mutations in the same order as the resources in ConfigData
 	Mutations *ResourceMutationList `json:"Mutations,omitempty" yaml:"Mutations,omitempty"`
@@ -6746,6 +6827,33 @@ type Release struct {
 	Version int64 `json:"Version,omitempty" yaml:"Version,omitempty"`
 }
 
+// ReleaseChanges defines model for ReleaseChanges.
+type ReleaseChanges struct {
+	// ChangeOrders The ChangeOrder the Release was published for, first, and the ChangeOrders the listed Revisions belong to, upstream Revisions included, that the caller can view.
+	ChangeOrders []ChangeOrder `json:"ChangeOrders,omitempty" yaml:"ChangeOrders,omitempty"`
+
+	// ChangeSets The ChangeSets the listed Revisions belong to, upstream Revisions included, that the caller can view.
+	ChangeSets []ChangeSet `json:"ChangeSets,omitempty" yaml:"ChangeSets,omitempty"`
+
+	// HiddenUnits How many Units whose bundled Revision differs the caller cannot view.
+	HiddenUnits int `json:"HiddenUnits,omitempty" yaml:"HiddenUnits,omitempty"`
+
+	// Names Names of the entities the report refers to by ID alone: each upstream Unit as space/slug, the Space of each ChangeSet and ChangeOrder by slug, the Releases' Target by slug, and each user by username.
+	Names map[string]string `json:"Names,omitempty" yaml:"Names,omitempty"`
+
+	// PreviousRelease The Release it is compared with: by default the latest earlier published Release of the same Target, or the one since names. Absent for the first Release of the Target, whose Units are all Added.
+	PreviousRelease *Release `json:"PreviousRelease,omitempty" yaml:"PreviousRelease,omitempty"`
+
+	// Release The Release whose changes are reported.
+	Release *Release `json:"Release,omitempty" yaml:"Release,omitempty"`
+
+	// Units Each Unit whose bundled Revision differs between the two Releases, by slug. A Unit the caller cannot view is not listed, and is counted in HiddenUnits.
+	Units []ReleaseUnitChange `json:"Units,omitempty" yaml:"Units,omitempty"`
+
+	// UnnamedDeletedUnits How many Units since deleted that the Release or the previous one bundled, and that the bundles do not tell apart from the files of Units that still exist, so that they are not listed. A Unit since deleted is otherwise listed by the slug the bundles have for it, with no UnitID and no Revisions, which went with it.
+	UnnamedDeletedUnits int `json:"UnnamedDeletedUnits,omitempty" yaml:"UnnamedDeletedUnits,omitempty"`
+}
+
 // ReleaseHeldBackUnit defines model for ReleaseHeldBackUnit.
 type ReleaseHeldBackUnit struct {
 	// ChangeSetID The ChangeSet the Unit's head Revision is partway through.
@@ -6854,6 +6962,9 @@ type ReleasePublishRequestPriorRevisions string
 
 // ReleasePublishResponse defines model for ReleasePublishResponse.
 type ReleasePublishResponse struct {
+	// Changes What the Release ships compared with the latest earlier published Release of the same Target, as GetReleaseChanges reports it; returned with include=Changes. On a dry run, what a publish would ship. Absent when no Release was created.
+	Changes *ReleaseChanges `json:"Changes,omitempty" yaml:"Changes,omitempty"`
+
 	// Error Why the Release was not published.
 	Error *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
 
@@ -6868,6 +6979,104 @@ type ReleasePublishResponse struct {
 
 	// Release The published Release, or the latest published Release when no Release was created.
 	Release *Release `json:"Release,omitempty" yaml:"Release,omitempty"`
+}
+
+// ReleaseRevision defines model for ReleaseRevision.
+type ReleaseRevision struct {
+	// Automated True for a Revision the server derived rather than anyone authoring it: a Trigger's edit or a Link's resolve.
+	Automated bool `json:"Automated,omitempty" yaml:"Automated,omitempty"`
+
+	// ChangeOrderIDs The ChangeOrders the Revision belongs to.
+	ChangeOrderIDs []UUID `json:"ChangeOrderIDs,omitempty" yaml:"ChangeOrderIDs,omitempty"`
+
+	// ChangeSetID The ChangeSet the Revision belongs to, if any.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	ChangeSetID *openapi_types.UUID `json:"ChangeSetID,omitempty" yaml:"ChangeSetID,omitempty"`
+
+	// CreatedAt When the Revision was made.
+	//
+	// Example: 2006-01-02T15:04:05Z07:00
+	CreatedAt time.Time `json:"CreatedAt,omitempty,omitzero" yaml:"CreatedAt,omitempty"`
+
+	// Description The Revision's change description.
+	Description string `json:"Description,omitempty" yaml:"Description,omitempty"`
+
+	// RevisionID The Revision.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	RevisionID openapi_types.UUID `json:"RevisionID,omitempty" yaml:"RevisionID,omitempty"`
+
+	// RevisionNum The Revision's number.
+	RevisionNum int64 `json:"RevisionNum,omitempty" yaml:"RevisionNum,omitempty"`
+
+	// Source The operation that made the Revision, such as UpdateUnit, UpgradeUnit or Resolve.
+	Source string `json:"Source,omitempty" yaml:"Source,omitempty"`
+
+	// Undescribed True for an authored Revision made without a change description, whose Description is the one the server records in its place, such as its Source or the functions an invocation ran.
+	Undescribed bool `json:"Undescribed,omitempty" yaml:"Undescribed,omitempty"`
+
+	// Upstream For a Revision that merged from an upstream Unit -- an upgrade or a promotion -- the upstream Revisions it brought in, each followed upstream in turn, up to upstream_depth Units.
+	Upstream []ReleaseUpstreamChange `json:"Upstream,omitempty" yaml:"Upstream,omitempty"`
+
+	// UserAgent The User-Agent of the request that made the Revision, which says whether an agent made it.
+	UserAgent string `json:"UserAgent,omitempty" yaml:"UserAgent,omitempty"`
+
+	// UserID The user who made the Revision; absent for one no user made.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	UserID openapi_types.UUID `json:"UserID,omitempty,omitzero" yaml:"UserID,omitempty"`
+}
+
+// ReleaseUnitChange defines model for ReleaseUnitChange.
+type ReleaseUnitChange struct {
+	// Change How the Release changes the Unit: Added, Changed, Emptied or Removed.
+	Change ReleaseUnitChangeChange `json:"Change,omitempty" yaml:"Change,omitempty"`
+
+	// FromRevisionNum The Revision the previous Release bundled. Absent for an Added Unit, and for a Unit since deleted whose file does not record it.
+	FromRevisionNum int64 `json:"FromRevisionNum,omitempty" yaml:"FromRevisionNum,omitempty"`
+
+	// Revisions The Unit's Revisions after FromRevisionNum up to ToRevisionNum, oldest first, leaving out the empty Revision a Unit starts with. Absent for a Unit since deleted, whose Revisions went with it.
+	Revisions []ReleaseRevision `json:"Revisions,omitempty" yaml:"Revisions,omitempty"`
+
+	// ToRevisionNum The Revision the Release bundles. Absent for a Removed Unit, and for a Unit since deleted whose file does not record it.
+	ToRevisionNum int64 `json:"ToRevisionNum,omitempty" yaml:"ToRevisionNum,omitempty"`
+
+	// UnitID The Unit. Absent for a Unit since deleted, which UnitSlug names as the bundles did.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	UnitID openapi_types.UUID `json:"UnitID,omitempty,omitzero" yaml:"UnitID,omitempty"`
+
+	// UnitSlug The Unit's slug.
+	UnitSlug string `json:"UnitSlug,omitempty" yaml:"UnitSlug,omitempty"`
+}
+
+// ReleaseUnitChangeChange How the Release changes the Unit: Added, Changed, Emptied or Removed.
+type ReleaseUnitChangeChange string
+
+// ReleaseUpstreamChange defines model for ReleaseUpstreamChange.
+type ReleaseUpstreamChange struct {
+	// FromRevisionNum The upstream Revision the merge had taken before. Absent for a clone, which takes the upstream's configuration whole: its Revisions are not listed.
+	FromRevisionNum int64 `json:"FromRevisionNum,omitempty" yaml:"FromRevisionNum,omitempty"`
+
+	// HiddenRevisions How many upstream Revisions the merge brought in that are not listed because the caller cannot view the upstream Unit.
+	HiddenRevisions int64 `json:"HiddenRevisions,omitempty" yaml:"HiddenRevisions,omitempty"`
+
+	// Revisions The upstream Unit's Revisions after FromRevisionNum up to ToRevisionNum, oldest first. Absent for a clone, beyond upstream_depth, and for a Unit the caller cannot view, which HiddenRevisions counts.
+	Revisions []ReleaseRevision `json:"Revisions,omitempty" yaml:"Revisions,omitempty"`
+
+	// SpaceID The Space of the upstream Unit.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	SpaceID openapi_types.UUID `json:"SpaceID,omitempty,omitzero" yaml:"SpaceID,omitempty"`
+
+	// ToRevisionNum The upstream Revision the merge took.
+	ToRevisionNum int64 `json:"ToRevisionNum,omitempty" yaml:"ToRevisionNum,omitempty"`
+
+	// UnitID The upstream Unit, which Names names.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	UnitID openapi_types.UUID `json:"UnitID,omitempty" yaml:"UnitID,omitempty"`
 }
 
 // Resource Resource is a configuration element extracted from a Unit's configuration data. Resources are maintained automatically as Units change and are read-only.
@@ -8854,6 +9063,9 @@ type UploadUnitResult struct {
 	Entity *UploadEntityResult `json:"Entity,omitempty" yaml:"Entity,omitempty"`
 	Error  *ResponseError      `json:"Error,omitempty" yaml:"Error,omitempty"`
 
+	// HeadRevisionNum The Unit's head Revision: the one the write made, or for a Unit the upload did not write, the one it was at. Absent for a Unit a dry run would create.
+	HeadRevisionNum int64 `json:"HeadRevisionNum,omitempty" yaml:"HeadRevisionNum,omitempty"`
+
 	// Mutations What the write changed, or on a dry run would change: the entries of the Unit's MutationSources it produced. Returned when include names Mutations.
 	Mutations *ResourceMutationList `json:"Mutations,omitempty" yaml:"Mutations,omitempty"`
 
@@ -9274,6 +9486,9 @@ type BulkDeleteComponentsParams struct {
 
 	// FromBackingUnits Prune: of the Components selected, delete those whose backing Unit is empty, which says the Component should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Component's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // BulkPatchComponentsApplicationMergePatchPlusJSONBody defines parameters for BulkPatchComponents.
@@ -9609,6 +9824,9 @@ type BulkDeleteServiceAccountsParams struct {
 
 	// Continue The token from the ConfigHub-Continue header of the previous request, to act on the ServiceAccount entities after the last one it acted on. The request's other parameters, except limit, must be the same as those of the request that returned the token.
 	Continue *string `form:"continue,omitempty" json:"continue,omitempty" yaml:"continue,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // BulkPatchServiceAccountsApplicationMergePatchPlusJSONBody defines parameters for BulkPatchServiceAccounts.
@@ -9849,6 +10067,9 @@ type BulkDeleteSpacesParams struct {
 
 	// FromBackingUnits Prune: of the Spaces selected, delete those whose backing Unit is empty, which says the Space should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Space's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // BulkPatchSpacesApplicationMergePatchPlusJSONBody defines parameters for BulkPatchSpaces.
@@ -10550,6 +10771,9 @@ type BulkDeleteAttributesParams struct {
 
 	// FromBackingUnits Prune: of the Attributes selected, delete those whose backing Unit is empty, which says the Attribute should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Attribute's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllAttributesParams defines parameters for ListAllAttributes.
@@ -11524,6 +11748,9 @@ type BulkDeleteChangeOrdersParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllChangeOrdersParams defines parameters for ListAllChangeOrders.
@@ -12324,6 +12551,9 @@ type BulkDeleteChangeSetsParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllChangeSetsParams defines parameters for ListAllChangeSets.
@@ -13089,6 +13319,9 @@ type BulkDeleteChangeWorkflowsParams struct {
 
 	// FromBackingUnits Prune: of the ChangeWorkflows selected, delete those whose backing Unit is empty, which says the ChangeWorkflow should not exist, and keep the Unit, empty and backing nothing, so that it keeps the ChangeWorkflow's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllChangeWorkflowsParams defines parameters for ListAllChangeWorkflows.
@@ -13931,6 +14164,9 @@ type BulkDeleteChannelsParams struct {
 
 	// FromBackingUnits Prune: of the Channels selected, delete those whose backing Unit is empty, which says the Channel should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Channel's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllChannelsParams defines parameters for ListAllChannels.
@@ -14966,6 +15202,9 @@ type CreateComponentParams struct {
 type DeleteComponentParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetComponentParams defines parameters for GetComponent.
@@ -15161,6 +15400,9 @@ type BulkDeleteFiltersParams struct {
 
 	// FromBackingUnits Prune: of the Filters selected, delete those whose backing Unit is empty, which says the Filter should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Filter's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllFiltersParams defines parameters for ListAllFilters.
@@ -16409,6 +16651,9 @@ type BulkDeleteInvocationsParams struct {
 
 	// FromBackingUnits Prune: of the Invocations selected, delete those whose backing Unit is empty, which says the Invocation should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Invocation's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllInvocationsParams defines parameters for ListAllInvocations.
@@ -17247,6 +17492,9 @@ type BulkDeleteLinksParams struct {
 
 	// FromBackingUnits Prune: of the Links selected, delete those whose backing Unit is empty, which says the Link should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Link's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // SearchListLinksParams defines parameters for SearchListLinks.
@@ -18775,6 +19023,9 @@ type BulkDeleteReviewCommentsParams struct {
 
 	// Continue The token from the ConfigHub-Continue header of the previous request, to act on the ReviewComment entities after the last one it acted on. The request's other parameters, except limit, must be the same as those of the request that returned the token.
 	Continue *string `form:"continue,omitempty" json:"continue,omitempty" yaml:"continue,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllReviewCommentsParams defines parameters for ListAllReviewComments.
@@ -19668,6 +19919,12 @@ type CreateServiceAccountParams struct {
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
+// DeleteServiceAccountParams defines parameters for DeleteServiceAccount.
+type DeleteServiceAccountParams struct {
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
+}
+
 // GetServiceAccountParams defines parameters for GetServiceAccount.
 type GetServiceAccountParams struct {
 	// Include Include clause for expanding related entities in the response for ServiceAccount.
@@ -19837,6 +20094,12 @@ type CreateServiceAccountUserKeyParams struct {
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
+// DeleteServiceAccountUserKeyParams defines parameters for DeleteServiceAccountUserKey.
+type DeleteServiceAccountUserKeyParams struct {
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
+}
+
 // GetServiceAccountUserKeyParams defines parameters for GetServiceAccountUserKey.
 type GetServiceAccountUserKeyParams struct {
 	// Select Select clause for specifying which fields to include in the response for UserKey.
@@ -19955,6 +20218,12 @@ type ListServiceAccountUserTokensParams struct {
 
 // CreateServiceAccountUserTokenParams defines parameters for CreateServiceAccountUserToken.
 type CreateServiceAccountUserTokenParams struct {
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
+}
+
+// DeleteServiceAccountUserTokenParams defines parameters for DeleteServiceAccountUserToken.
+type DeleteServiceAccountUserTokenParams struct {
 	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
@@ -20147,6 +20416,9 @@ type DeleteSpaceParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetSpaceParams defines parameters for GetSpace.
@@ -20556,6 +20828,9 @@ type CreateAttributeParams struct {
 type DeleteAttributeParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetAttributeParams defines parameters for GetAttribute.
@@ -20788,6 +21063,9 @@ type DeleteChangeOrderParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetChangeOrderParams defines parameters for GetChangeOrder.
@@ -21037,6 +21315,9 @@ type DeleteChangeSetParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetChangeSetParams defines parameters for GetChangeSet.
@@ -21261,6 +21542,9 @@ type CreateChangeWorkflowParams struct {
 type DeleteChangeWorkflowParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetChangeWorkflowParams defines parameters for GetChangeWorkflow.
@@ -21500,6 +21784,9 @@ type CreateChannelParams struct {
 type DeleteChannelParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetChannelParams defines parameters for GetChannel.
@@ -21929,6 +22216,9 @@ type CreateFilterParams struct {
 type DeleteFilterParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetFilterParams defines parameters for GetFilter.
@@ -22429,6 +22719,9 @@ type CreateInvocationParams struct {
 type DeleteInvocationParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetInvocationParams defines parameters for GetInvocation.
@@ -22663,6 +22956,9 @@ type CreateLinkParams struct {
 type DeleteLinkParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetLinkParams defines parameters for GetLink.
@@ -22921,6 +23217,20 @@ type ListExtendedReleasesParams struct {
 // ListExtendedReleasesParamsWherePermission defines parameters for ListExtendedReleases.
 type ListExtendedReleasesParamsWherePermission string
 
+// PublishReleaseParams defines parameters for PublishRelease.
+type PublishReleaseParams struct {
+	// Include Comma-separated parts of the result to return in addition to the Release: Changes for what the Release ships compared with the latest published Release of the same Target, as GetReleaseChanges reports it. With DryRun, that is what a publish would ship.
+	//
+	// Supported values: Changes.
+	Include *string `form:"include,omitempty" json:"include,omitempty" yaml:"include,omitempty"`
+
+	// Upstream Follow each merge -- an upgrade or a promotion -- into the Unit it merged from, and list the upstream Revisions it brought in. Default true; false names each merge's upstream Unit and the range of its Revisions without reading them.
+	Upstream *bool `form:"upstream,omitempty" json:"upstream,omitempty" yaml:"upstream,omitempty"`
+
+	// UpstreamDepth How many upstream Units to follow before stopping.
+	UpstreamDepth *int `form:"upstream_depth,omitempty" json:"upstream_depth,omitempty" yaml:"upstream_depth,omitempty"`
+}
+
 // DeleteReleaseParams defines parameters for DeleteRelease.
 type DeleteReleaseParams struct {
 	// Detach If true, remove the references to the deleted entities from entities the request does not delete, instead of refusing the delete while any remain. References that cannot be removed still refuse it. For a Space, applies to everything the recursive delete removes.
@@ -22928,6 +23238,9 @@ type DeleteReleaseParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetExtendedReleaseParams defines parameters for GetExtendedRelease.
@@ -22982,6 +23295,18 @@ type PatchReleaseParams struct {
 type UpdateReleaseParams struct {
 	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
+}
+
+// GetReleaseChangesParams defines parameters for GetReleaseChanges.
+type GetReleaseChangesParams struct {
+	// Since The ID of an earlier Release of the Space, published to the same Target, to compare with, to collect what the Target receives across several Releases. Defaults to the latest earlier published Release of the same Target.
+	Since *openapi_types.UUID `form:"since,omitempty" json:"since,omitempty" yaml:"since,omitempty"`
+
+	// Upstream Follow each merge -- an upgrade or a promotion -- into the Unit it merged from, and list the upstream Revisions it brought in. Default true; false names each merge's upstream Unit and the range of its Revisions without reading them.
+	Upstream *bool `form:"upstream,omitempty" json:"upstream,omitempty" yaml:"upstream,omitempty"`
+
+	// UpstreamDepth How many upstream Units to follow before stopping.
+	UpstreamDepth *int `form:"upstream_depth,omitempty" json:"upstream_depth,omitempty" yaml:"upstream_depth,omitempty"`
 }
 
 // ListTagsParams defines parameters for ListTags.
@@ -23144,6 +23469,9 @@ type DeleteTagParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetTagParams defines parameters for GetTag.
@@ -23368,6 +23696,9 @@ type DeleteTargetParams struct {
 
 	// Detach If true, remove the references to the deleted entities from entities the request does not delete, instead of refusing the delete while any remain. References that cannot be removed still refuse it. For a Space, applies to everything the recursive delete removes.
 	Detach *bool `form:"detach,omitempty" json:"detach,omitempty" yaml:"detach,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetTargetParams defines parameters for GetTarget.
@@ -23606,6 +23937,9 @@ type CreateTriggerParams struct {
 type DeleteTriggerParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetTriggerParams defines parameters for GetTrigger.
@@ -23902,6 +24236,9 @@ type DeleteUnitParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetUnitParams defines parameters for GetUnit.
@@ -24866,6 +25203,12 @@ type CreateReviewCommentParams struct {
 	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
+// DeleteReviewCommentParams defines parameters for DeleteReviewComment.
+type DeleteReviewCommentParams struct {
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
+}
+
 // GetReviewCommentParams defines parameters for GetReviewComment.
 type GetReviewCommentParams struct {
 	// Include Include clause for expanding related entities in the response for ReviewComment.
@@ -25249,6 +25592,9 @@ type CreateViewParams struct {
 type DeleteViewParams struct {
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // GetViewParams defines parameters for GetView.
@@ -25424,6 +25770,9 @@ type BulkDeleteTagsParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllTagsParams defines parameters for ListAllTags.
@@ -26186,6 +26535,9 @@ type BulkDeleteTargetsParams struct {
 
 	// FromBackingUnits Prune: of the Targets selected, delete those whose backing Unit is empty, which says the Target should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Target's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllTargetsParams defines parameters for ListAllTargets.
@@ -27015,6 +27367,9 @@ type BulkDeleteTriggersParams struct {
 
 	// FromBackingUnits Prune: of the Triggers selected, delete those whose backing Unit is empty, which says the Trigger should not exist, and keep the Unit, empty and backing nothing, so that it keeps the Trigger's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllTriggersParams defines parameters for ListAllTriggers.
@@ -27887,6 +28242,9 @@ type BulkDeleteUnitsParams struct {
 
 	// Archive If true, archive the entities rather than delete them: each is kept, with its history, hidden with the HiddenReason Archived, and given a Slug the server assigns from its ID, so that its own Slug is free. The Slug it had is kept in the label ArchivedSlug. An archived entity can be read, unarchived, or deleted for good, which a delete without archive does. Delete gates refuse an archive as they refuse a delete, and so do references from entities the request does not archive, except those held by history.
 	Archive *bool `form:"archive,omitempty" json:"archive,omitempty" yaml:"archive,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllUnitsParams defines parameters for ListAllUnits.
@@ -29761,6 +30119,9 @@ type BulkDeleteViewsParams struct {
 
 	// FromBackingUnits Prune: of the Views selected, delete those whose backing Unit is empty, which says the View should not exist, and keep the Unit, empty and backing nothing, so that it keeps the View's history and a document that comes back revives it. The others are left alone and are not in the response, so a broad selection deletes only what was emptied.
 	FromBackingUnits *bool `form:"from_backing_units,omitempty" json:"from_backing_units,omitempty" yaml:"from_backing_units,omitempty"`
+
+	// DryRun If true, report what the write would do without doing it: the write runs, including every check it makes, and is then rolled back. The response is the one the write would return, with the entities as they would be written. An entity a dry run creates is given an ID that the real create will not reuse.
+	DryRun *bool `form:"dry_run,omitempty" json:"dry_run,omitempty" yaml:"dry_run,omitempty"`
 }
 
 // ListAllViewsParams defines parameters for ListAllViews.
