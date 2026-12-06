@@ -193,9 +193,11 @@ var clusterCredentialCheckClient = &http.Client{Timeout: 30 * time.Second}
 
 // clusterRequireRegistryToken fails unless the registry takes the pull token,
 // as the controller presents it, and the token is of userID, the user of the
-// cluster's service account. A long-lived token works only at the registry's
-// token exchange, so that is where it is tried, at the address cub reaches the
-// registry at (the controller's may differ only by host, inside the cluster).
+// cluster's service account. A long-lived token works only at the registry, so
+// that is where it is tried, at the address cub reaches the registry at (the
+// controller's may differ only by host, inside the cluster). The registry's
+// /token path answers 200 to a credential it accepts: older servers exchanged
+// a token there, newer ones only check the credential, and both answer alike.
 func clusterRequireRegistryToken(token string, userID uuid.UUID, serviceAccountSlug string) error {
 	oci, err := clusterResolveControllerOCI()
 	if err != nil {

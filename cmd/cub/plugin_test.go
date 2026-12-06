@@ -764,23 +764,90 @@ func TestPluginInstallTarGz(t *testing.T) {
 	}
 }
 
-func TestPluginInstallExistingErrors(t *testing.T) {
+// Installing a plugin that is already installed brings it up to date and keeps
+// the files the user created, so 'cub plugin install' can be run to make sure a
+// plugin is present.
+func TestPluginInstallOverExistingReplaces(t *testing.T) {
 	pluginsDir := setupPluginTest(t)
 	resetPluginInstallArgs(t)
 
-	// Create an existing plugin in the slot that the source would resolve to.
-	createExecutableFile(t, filepath.Join(pluginsDir, "existing"), "#!/bin/sh\necho old")
+	buildDir := t.TempDir()
+	binPath := filepath.Join(buildDir, "cub-thing")
+	createExecutableFile(t, binPath, localHookScript)
 
-	// Installing over it must fail before any network access.
-	err := pluginInstallCmdRun(nil, []string{"someorg/cub-existing"})
-	if err == nil {
-		t.Fatal("expected error installing over an existing plugin")
+	if err := pluginInstallCmdRun(nil, []string{binPath}); err != nil {
+		t.Fatalf("install failed: %v", err)
 	}
-	if !strings.Contains(err.Error(), "already installed") {
-		t.Errorf("unexpected error: %v", err)
+	userFile := filepath.Join(pluginsDir, "thing", "notes.txt")
+	if err := os.WriteFile(userFile, []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	if !strings.Contains(err.Error(), "upgrade") {
-		t.Errorf("error should point to upgrade: %v", err)
+
+	rebuilt := strings.Replace(localHookScript, `echo "ran: $@"`, `echo "rebuilt: $@"`, 1)
+	createExecutableFile(t, binPath, rebuilt)
+
+	if err := pluginInstallCmdRun(nil, []string{binPath}); err != nil {
+		t.Fatalf("second install failed: %v", err)
+	}
+
+	content, err := os.ReadFile(filepath.Join(pluginsDir, "thing", "thing"))
+	if err != nil {
+		t.Fatalf("reading reinstalled binary: %v", err)
+	}
+	if !strings.Contains(string(content), "rebuilt:") {
+		t.Error("second install did not pick up the rebuilt binary")
+	}
+	if _, err := os.Stat(userFile); err != nil {
+		t.Errorf("second install dropped a user-created file: %v", err)
+	}
+	meta, err := readInstallMetadata(filepath.Join(pluginsDir, "thing"))
+	if err != nil || meta.Source != binPath {
+		t.Errorf("install metadata = %+v, %v; want source %s", meta, err, binPath)
+	}
+	if _, err := os.Stat(filepath.Join(pluginsDir, ".thing.upgrade-old")); err == nil {
+		t.Error("the replaced install was left behind")
+	}
+}
+
+// A plugin from before plugins were directories is a bare file, which upgrade
+// cannot rebuild from; install has the source, so it replaces the file.
+func TestPluginInstallOverBareBinaryReplaces(t *testing.T) {
+	pluginsDir := setupPluginTest(t)
+	resetPluginInstallArgs(t)
+
+	createExecutableFile(t, filepath.Join(pluginsDir, "thing"), "#!/bin/sh\necho old")
+
+	binPath := filepath.Join(t.TempDir(), "cub-thing")
+	createExecutableFile(t, binPath, localHookScript)
+
+	if err := pluginInstallCmdRun(nil, []string{binPath}); err != nil {
+		t.Fatalf("install failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(pluginsDir, "thing", "thing")); err != nil {
+		t.Errorf("plugin was not installed as a directory: %v", err)
+	}
+}
+
+// A failed fetch leaves the installed plugin as it was.
+func TestPluginInstallOverExistingKeepsItWhenFetchFails(t *testing.T) {
+	pluginsDir := setupPluginTest(t)
+	resetPluginInstallArgs(t)
+
+	binPath := filepath.Join(t.TempDir(), "cub-thing")
+	createExecutableFile(t, binPath, localHookScript)
+	if err := pluginInstallCmdRun(nil, []string{binPath}); err != nil {
+		t.Fatalf("install failed: %v", err)
+	}
+
+	emptyDir := filepath.Join(t.TempDir(), "thing")
+	if err := os.MkdirAll(emptyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := pluginInstallCmdRun(nil, []string{emptyDir}); err == nil {
+		t.Fatal("expected installing an empty directory to fail")
+	}
+	if _, err := os.Stat(filepath.Join(pluginsDir, "thing", "thing")); err != nil {
+		t.Errorf("the installed plugin did not survive a failed reinstall: %v", err)
 	}
 }
 

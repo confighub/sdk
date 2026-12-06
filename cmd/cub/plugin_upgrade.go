@@ -122,7 +122,23 @@ func upgradeOnePlugin(dir, name, tagOverride string) error {
 		return err
 	}
 
-	prevVersion := priorManifestVersion(destPath)
+	if err := replacePlugin(dir, name, src, source); err != nil {
+		return err
+	}
+	tprint("Upgraded plugin %q", name)
+	return nil
+}
+
+// replacePlugin fetches src and puts it where the installed plugin name is,
+// keeping the files the user created in the plugin directory. source is what
+// the install metadata records. The previous install is restored if the new one
+// cannot be finalized.
+func replacePlugin(dir, name string, src any, source string) error {
+	destPath := filepath.Join(dir, name)
+	info, err := os.Stat(destPath)
+	if err != nil {
+		return err
+	}
 
 	// Fetch the new artifact into a staging directory.
 	staged, newTag, binPath, err := fetchPlugin(src, name, dir)
@@ -131,15 +147,22 @@ func upgradeOnePlugin(dir, name, tagOverride string) error {
 	}
 	defer os.RemoveAll(staged)
 
-	// Carry prior user-created files forward (the manifest is dropped so the new
-	// binary regenerates it; install metadata is rewritten by finalizeStaging).
-	if err := carryPriorContents(destPath, staged); err != nil {
-		return fmt.Errorf("preserving plugin files: %w", err)
+	// A plugin installed as a bare binary has no directory, so it has no files
+	// to keep and no manifest version to hand the hook.
+	hook, prevVersion := coreplugin.HookInstall, ""
+	if info.IsDir() {
+		hook, prevVersion = coreplugin.HookUpgrade, priorManifestVersion(destPath)
+		// Carry prior user-created files forward (the manifest is dropped so the
+		// new binary regenerates it; install metadata is rewritten by
+		// finalizeStaging).
+		if err := carryPriorContents(destPath, staged); err != nil {
+			return fmt.Errorf("preserving plugin files: %w", err)
+		}
 	}
 
-	// Bare-binary plugins regenerate their manifest via the upgrade hook.
+	// Bare-binary plugins regenerate their manifest via the hook.
 	if binPath != "" {
-		runHook(binPath, staged, coreplugin.HookUpgrade, prevVersion)
+		runHook(binPath, staged, hook, prevVersion)
 	}
 
 	// Move the old install aside so the staged directory can take its place.
@@ -155,8 +178,6 @@ func upgradeOnePlugin(dir, name, tagOverride string) error {
 		return err
 	}
 	_ = os.RemoveAll(backup)
-
-	tprint("Upgraded plugin %q", name)
 	return nil
 }
 

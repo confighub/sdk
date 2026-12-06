@@ -103,8 +103,10 @@ first time a command it provides is typed. Set CUB_PLUGIN_AUTO_INSTALL to "never
 the install command instead, "ask" to be asked first, or "auto" to never be
 asked.
 
-If the plugin is already installed, install fails. Use 'cub plugin upgrade' to
-update it, or 'cub plugin uninstall' first to reinstall fresh.`),
+If the plugin is already installed, install replaces it with what the source
+gives now -- the latest release, unless the source pins one -- and keeps the
+files you created in the plugin directory, as 'cub plugin upgrade' does. Run
+'cub plugin uninstall' first to reinstall fresh.`),
 	Args: cobra.ExactArgs(1),
 	RunE: pluginInstallCmdRun,
 }
@@ -935,10 +937,15 @@ func installPluginFromSource(source, name string) error {
 		return fmt.Errorf("failed to create plugin directory: %w", err)
 	}
 
-	// 4. Refuse to overwrite an existing plugin
+	// 4. Installing a plugin that is already there asks for it to be present and
+	// current, so it is replaced in place the way an upgrade would.
 	destPath := filepath.Join(dir, name)
 	if _, err := os.Stat(destPath); err == nil {
-		return fmt.Errorf("plugin %q is already installed; run 'cub plugin upgrade %s' to update it, or 'cub plugin uninstall %s' first to reinstall fresh", name, name, name)
+		if err := replacePlugin(dir, name, src, sourceToRecord(src, source)); err != nil {
+			return err
+		}
+		tprint("Plugin %q was already installed; replaced it at %s", name, destPath)
+		return nil
 	}
 
 	// 5. Stage the plugin into a temp directory, run the install hook, finalize.

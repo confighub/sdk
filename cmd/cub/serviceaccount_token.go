@@ -52,8 +52,8 @@ The token is printed once and cannot be shown again; store it where the
 consumer will read it. By default it never expires. --expires-in sets an
 expiry, which a server may require by policy.
 
-The token is a bearer token for the API, and a registry client uses it as a
-password with the username "token":
+The token works at the OCI registry only; the API refuses it. A registry
+client uses it as a password with the username "token":
 
     docker login <oci host> --username token --password-stdin
 
