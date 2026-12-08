@@ -149,6 +149,27 @@ var exactManagers = map[string]managerInfo{
 	"external-secrets":                          {CategoryAsyncController, "External Secrets"},
 	"sealed-secrets-controller":                 {CategoryAsyncController, "Sealed Secrets"},
 
+	// A Crossplane managed resource is written to by its provider as well as by
+	// whoever applies it. crossplane-runtime resolves a fooRef or fooSelector and
+	// writes the resolved value back into spec.forProvider.foo -- since 1.15 by
+	// server-side apply under its own manager, patching only what resolution
+	// changed. Late initialization (filling unset spec fields from the external
+	// resource), the external-name annotation and, before 1.15, the resolved
+	// references are written by a plain Update with no field manager, which the
+	// API server names after the client's binary. The upjet-built providers (AWS,
+	// GCP, Azure and the rest) and most others run a binary named "provider";
+	// provider-kubernetes and provider-helm rename theirs. None of this is
+	// configuration a user authored, and kept it reads as drift on every
+	// referenced or late-initialized field.
+	//
+	// That includes the crossplane.io/external-name annotation when the provider
+	// chose it, such as a VPC ID: an external name the user applied is owned by
+	// the applier too, so it stays.
+	"managed.crossplane.io/api-simple-reference-resolver": {CategoryAsyncController, "Crossplane"},
+	"provider":                       {CategoryAsyncController, "Crossplane provider"},
+	"crossplane-kubernetes-provider": {CategoryAsyncController, "Crossplane provider-kubernetes"},
+	"provider-helm":                  {CategoryAsyncController, "Crossplane provider-helm"},
+
 	"operator-sdk":            {CategoryAsyncController, "Operator SDK"},
 	"kopf":                    {CategoryAsyncController, "Kopf"},
 	"kube-controller-manager": {CategoryAsyncController, "Kubernetes"},

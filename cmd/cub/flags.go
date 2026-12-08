@@ -330,6 +330,12 @@ func enableWherePermissionFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&wherePermission, "where-permission", "", "Only list the entities on which you have this permission, as well as View, which every entity listed needs: those an action that needs it would not be refused on. One of Manage, Edit, Use or View, or another the entity type's Permissions grant, such as CreateChildren on a space, Approve on a unit, or Impersonate on a service account. Example: \"Edit\" to list the entities you can change")
 }
 
+// cloneIncludeHiddenUsage is the help of the --include-hidden of a command that clones units,
+// which names the hidden ones cloned too rather than selecting entities to list or act on.
+func cloneIncludeHiddenUsage(units string) string {
+	return "also clone the " + units + " that are hidden for the given HiddenReasons, comma-separated, as in --include-hidden=Parked, or for any reason but Archived when given no value or \"*\". Without it, hidden units are not cloned"
+}
+
 // enableIncludeHiddenFlag goes with --where: whatever selects entities, to list or to act on,
 // leaves out hidden ones unless asked for them.
 func enableIncludeHiddenFlag(cmd *cobra.Command) {

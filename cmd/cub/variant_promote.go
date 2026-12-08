@@ -64,6 +64,7 @@ var variantPromoteArgs struct {
 	revisions         []string
 	to                string
 	subgroup          string
+	includeHidden     string
 }
 
 var variantPromoteCmd = &cobra.Command{
@@ -80,9 +81,10 @@ The server reconciles each variant with that upstream:
      whose upstream was emptied is emptied, and an empty unit whose upstream has content again is
      revived.
   2. Clone any units added to the upstream space since the variant was created or last promoted,
-     linking each clone to its upstream unit. When the variant space has a Namespace label, which
-     "cub variant create --namespace" sets, set-namespace places the clones, and revived units,
-     in that namespace.
+     linking each clone to its upstream unit. Hidden units are not cloned unless --include-hidden
+     names their reasons, as with "cub variant create". When the variant space has a Namespace
+     label, which "cub variant create --namespace" sets, set-namespace places the clones, and
+     revived units, in that namespace.
   3. Copy the upstream space's links, other than UpgradeUnit links, that the variant does not have
      yet, from the variant's copy of each unit, retargeting a link to the downstream copy of the
      unit it points at when that unit is in the upstream space. That covers a link added upstream
@@ -105,6 +107,11 @@ The spaces to promote are the positional space, or those --where-space and --fil
 or those a change order is headed for. Selectors combine: naming a stage and --where-space
 promotes the spaces of that stage the expression selects. Spaces are promoted in upstream order,
 so a variant is promoted after a selected variant it takes from.
+
+A promotion too large to finish in one request to the server is sent in parts: the server stops
+writing in time to respond, and the request is sent again until everything is written. Spaces
+--where-space and --filter-space select are promoted one at a time, without --change-order or
+--expected-plan, which describe the whole selection.
 
 An upgrade re-runs the upstream's recorded function invocations against each unit where it
 can -- so a change lands where the unit's own structure puts it -- and records one revision per
@@ -243,6 +250,8 @@ func init() {
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.tag, "tag", "", "tag (slug, space/slug, or UUID) to put on the revision each unit the promotion writes is left at; not with --change-order, whose own tags mark what it promotes")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.to, "to", "", "how far up each upstream to promote instead of its head: a tag, changeset, change order or release, optionally with Before:, or HeadRevisionNum or LastReleasedRevisionNum, resolved on each unit's upstream. Each unit takes what it has not merged up to there from where it is, so units at different points reach the same one; new units are cloned at it, and a unit whose upstream it names nothing of is left unchanged, NotSelected. Not with --change-order or --revisions")
 	variantPromoteCmd.Flags().StringArrayVar(&variantPromoteArgs.revisions, "revisions", nil, "upstream revisions to take instead of everything each upstream has reached, which is cherry-picking: a changeset, change order, tag or release, which names its revisions on each unit that has them, or a range <from>..<to> of them; repeatable. Revision numbers are refused, alone or at either end of a range, since each unit numbers its own. Units whose upstream they name nothing of are left unchanged, NotSelected, and the rest take what is named and nothing else, recording it as merged above their links' merge pointers. A revision a link declined is held, not taken. With --dry-run, each unit lists what it would take, which skips that overrides, which declined revisions it holds to, and which earlier pending revisions wrote some of the same paths. Not with --change-order")
+	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.includeHidden, "include-hidden", "", cloneIncludeHiddenUsage("units added to the upstream space")+". Archived units and ConfigHub/YAML units are never cloned, and a hidden unit the variant already has is promoted either way")
+	variantPromoteCmd.Flags().Lookup("include-hidden").NoOptDefVal = "*"
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.subgroup, "subgroup", "", "category recorded on the mutations of each write of the promotion: alphanumeric, at most 64 characters")
 	addStandardDisplayFlags(variantPromoteCmd)
 	variantCmd.AddCommand(variantPromoteCmd)
@@ -315,6 +324,7 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 		PriorRevisions:    goclientnew.PromoteRequestPriorRevisions(variantPromoteArgs.priorRevisions),
 		Protect:           variantPromoteArgs.protect,
 		Subgroup:          variantPromoteArgs.subgroup,
+		IncludeHidden:     variantPromoteArgs.includeHidden,
 		Revisions:         revisions,
 		EndRevision:       endRevision,
 	}
@@ -397,13 +407,32 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 	if variantPromoteArgs.includeConfigData {
 		with = append(with, cubapi.WithPromoteConfigData)
 	}
-	result, err := cubapi.Promote(ctx, cubClient, req, variantPromoteArgs.dryRun, with...)
+	var result *goclientnew.PromoteResult
+	switch {
+	case variantPromoteArgs.dryRun:
+		result, err = cubapi.Promote(ctx, cubClient, req, true, with...)
+	case len(args) == 0 && req.ChangeOrderID == nil && req.ExpectedPlan == "":
+		// Space by Space, so that no one request has to write all of a large promotion. A change
+		// order's Stages and a previewed plan describe the whole selection, so those are sent as
+		// one promotion, which the server still splits into requests that each finish in time.
+		result, err = cubapi.PromoteSpaceBySpace(ctx, cubClient, req, with...)
+	default:
+		result, err = cubapi.PromoteToCompletion(ctx, cubClient, req, false, with...)
+	}
 	if err != nil {
 		// A refusal carries which gates failed; a structured output shows all of them.
 		var refused *cubapi.PromoteRefusedError
 		if errors.As(err, &refused) {
 			renderPayload(refused.Result)
 		}
+		if result == nil || len(result.Spaces) == 0 {
+			return err
+		}
+		// What the requests before the failing one wrote is reported with the failure.
+		if !renderPayload(result) {
+			displayPromoteResult(result, false)
+		}
+		awaitPromotedUnits(result)
 		return err
 	}
 	if !renderPayload(result) {
@@ -423,7 +452,7 @@ func awaitPromotedUnits(result *goclientnew.PromoteResult) {
 	for i := range result.Spaces {
 		space := &result.Spaces[i]
 		for _, unit := range space.Units {
-			if unit.Error != nil || unit.UnitID == nil {
+			if unit.Error != nil || unit.UnitID == nil || unit.Reason == cubapi.PromoteReasonDeferred {
 				continue
 			}
 			switch unit.Action {
@@ -526,12 +555,19 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	// new revision, so they are not reported as upgraded or resolved.
 	noChange := map[string]int{}
 	createdInSpace := 0
+	// deferred counts the units a promotion that stopped before its server's deadline did not
+	// reach, and leaves out of the counts of what it did.
+	deferred := 0
 	for _, unit := range space.Units {
 		// A unit whose write failed was not upgraded, added, or marked, so it is reported and
 		// left out of the counts.
 		if unit.Error != nil {
 			tprint("Failed to promote unit %s", unit.Slug)
 			displayResponseError(unit.Error)
+			continue
+		}
+		if unit.Reason == cubapi.PromoteReasonDeferred {
+			deferred++
 			continue
 		}
 		counts[unit.Action]++
@@ -579,6 +615,9 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	if n := counts[promoteUnitActionInvoke]; n > 0 {
 		tprint("Ran change order %s on %d unit(s)", promoteChangeOrderSlug, n)
 	}
+	if deferred > 0 {
+		tprint("Did not reach %d unit(s) before the server's deadline", deferred)
+	}
 	switch {
 	case invoked:
 	case withChangeOrder:
@@ -612,6 +651,7 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	var skippedLinks, orphaned []string
 	for _, link := range space.Links {
 		switch {
+		case link.Reason == cubapi.PromoteReasonDeferred:
 		case link.Action == promoteLinkActionCreate:
 			links++
 		case link.Action == promoteLinkActionUnchanged && link.Reason == "Adopted":
@@ -716,7 +756,8 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 				failed = true
 				errs = append(errs, errors.Newf("failed to promote unit %s/%s: %s", space.SpaceSlug, unit.Slug, unit.Error.Message))
 			} else if space.Action == promoteSpaceActionPromote && unit.UnitID != nil &&
-				unit.Action != promoteUnitActionUnchanged && unit.Action != promoteUnitActionSkip {
+				unit.Action != promoteUnitActionUnchanged && unit.Action != promoteUnitActionSkip &&
+				unit.Reason != cubapi.PromoteReasonDeferred {
 				wrote++
 			}
 		}
@@ -726,9 +767,13 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 				errs = append(errs, errors.Newf("failed to copy link %s into %s: %s", link.Slug, space.SpaceSlug, link.Error.Message))
 			}
 		}
-		if !failed {
+		if !failed && space.Reason != cubapi.PromoteReasonDeferred {
 			promoted++
 		}
+	}
+	if result.Incomplete {
+		// Only after repeated requests stopped making progress: each write that remains failed.
+		errs = append(errs, errors.New("the promotion is incomplete: run it again to promote what it did not reach"))
 	}
 	if len(errs) == 0 {
 		return nil

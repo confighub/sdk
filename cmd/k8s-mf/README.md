@@ -29,8 +29,10 @@ rather than authored configuration, so the tool mirrors what a refresh stores:
   set their own `--field-manager`.
 - **AsyncController** — controllers that write out of band rather than as the
   config's owner: HPA/VPA, the built-in workload controllers, cert-manager,
-  ingress controllers, the mesh control planes, and the API server's own
-  built-in admission plugins (`kube-apiserver`).
+  ingress controllers, the mesh control planes, the API server's own
+  built-in admission plugins (`kube-apiserver`), and Crossplane: its reference
+  resolver, and a provider's late initialization and the external names it
+  chooses (`provider`, or `crossplane-kubernetes-provider` and `provider-helm`).
 - **Default fields** — present on the object but owned by no manager (API-server
   defaults). Computed, not a real manager.
 

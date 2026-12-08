@@ -762,6 +762,946 @@ attribute	cert-manager.io/v1/Issuer	resource-name	spec.ca.secretName		v1/Secret
 attribute	cert-manager.io/v1/Issuer	resource-name	spec.vault.auth.clientCertificate.secretName		v1/Secret
 attribute	cert-manager.io/v1/Issuer	resource-name	spec.vault.auth.kubernetes.serviceAccountRef.name		v1/ServiceAccount
 attribute	discovery.k8s.io/v1/EndpointSlice	immutable	addressType	
+attribute	ec2.aws.m.upbound.io/v1beta1/AMI	resource-name	spec.forProvider.ebsBlockDevice.*.snapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/AMI	resource-name	spec.initProvider.ebsBlockDevice.*.snapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/AMICopy	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/AMICopy	resource-name	spec.forProvider.sourceAmiIdRef.name		ec2.aws.m.upbound.io/v1beta1/AMI
+attribute	ec2.aws.m.upbound.io/v1beta1/AMICopy	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/AMICopy	resource-name	spec.initProvider.sourceAmiIdRef.name		ec2.aws.m.upbound.io/v1beta1/AMI
+attribute	ec2.aws.m.upbound.io/v1beta1/AMILaunchPermission	resource-name	spec.forProvider.imageIdRef.name		ec2.aws.m.upbound.io/v1beta1/AMI
+attribute	ec2.aws.m.upbound.io/v1beta1/AMILaunchPermission	resource-name	spec.initProvider.imageIdRef.name		ec2.aws.m.upbound.io/v1beta1/AMI
+attribute	ec2.aws.m.upbound.io/v1beta1/CarrierGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/CarrierGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.defaultNetworkAclIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.ingress.*.cidrBlockRef.name		ec2.aws.m.upbound.io/v1beta1/DefaultVPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.defaultNetworkAclIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.ingress.*.cidrBlockRef.name		ec2.aws.m.upbound.io/v1beta1/DefaultVPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.defaultRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.route.*.egressOnlyGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.route.*.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.defaultRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.route.*.egressOnlyGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.route.*.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultSecurityGroup	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/DefaultSecurityGroup	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSDefaultKMSKey	resource-name	spec.forProvider.keyArnRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSDefaultKMSKey	resource-name	spec.initProvider.keyArnRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshot	resource-name	spec.forProvider.volumeIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshot	resource-name	spec.initProvider.volumeIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.forProvider.sourceSnapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.initProvider.sourceSnapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotImport	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSSnapshotImport	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSVolume	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EBSVolume	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	disruption-high	spec.forProvider.domain	
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	immutable	spec.forProvider.domain	
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	resource-name	spec.forProvider.instanceRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	resource-name	spec.forProvider.networkInterfaceRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	resource-name	spec.initProvider.instanceRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/EIP	resource-name	spec.initProvider.networkInterfaceRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/EIPAssociation	resource-name	spec.forProvider.allocationIdRef.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/EIPAssociation	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/EIPAssociation	resource-name	spec.initProvider.allocationIdRef.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/EIPAssociation	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/Fleet	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.launchTemplateIdRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/Fleet	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/Fleet	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.launchTemplateIdRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/Fleet	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.deliverCrossAccountRoleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.iamRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.logDestinationRef.name		cloudwatchlogs.aws.m.upbound.io/v1beta1/Group
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.deliverCrossAccountRoleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.iamRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.logDestinationRef.name		cloudwatchlogs.aws.m.upbound.io/v1beta1/Group
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.primaryNetworkInterface.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.rootBlockDevice.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.primaryNetworkInterface.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.rootBlockDevice.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/InstanceState	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/InstanceState	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/InternetGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.blockDeviceMappings.*.ebs.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.arnRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.nameRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.securityGroupNameRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.blockDeviceMappings.*.ebs.kmsKeyIdRef.name		kms.aws.m.upbound.io/v1beta1/Key
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.arnRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.nameRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.securityGroupNameRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList	resource-name	spec.forProvider.entry.*.cidrRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList	resource-name	spec.initProvider.entry.*.cidrRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.forProvider.cidrRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.initProvider.cidrRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationId	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.connectivityType	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetId	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationId	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.connectivityType	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetId	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.allocationIdRef.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.availabilityZoneAddress.*.allocationIdsRefs.*.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.secondaryAllocationIdsRefs.*.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.allocationIdRef.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.availabilityZoneAddress.*.allocationIdsRefs.*.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.secondaryAllocationIdsRefs.*.name		ec2.aws.m.upbound.io/v1beta1/EIP
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACL	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACL	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACL	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACL	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACLRule	resource-name	spec.forProvider.networkAclIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkACL
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkACLRule	resource-name	spec.initProvider.networkAclIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkACL
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsAnalysis	resource-name	spec.forProvider.networkInsightsPathIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsAnalysis	resource-name	spec.initProvider.networkInsightsPathIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.forProvider.destinationRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.forProvider.sourceRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.initProvider.destinationRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.initProvider.sourceRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterface	resource-name	spec.forProvider.securityGroupRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterface	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterface	resource-name	spec.initProvider.securityGroupRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterface	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableId	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	immutable	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableId	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.destinationPrefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.egressOnlyGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.natGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.destinationPrefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.egressOnlyGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.natGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/Route	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTable	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetId	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.gatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroup	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroup	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.referencedSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.referencedSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.referencedSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.referencedSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.cidrBlocksRefs.*.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.ipv6CidrBlocksRefs.*.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.prefixListIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.sourceSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.cidrBlocksRefs.*.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.ipv6CidrBlocksRefs.*.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.prefixListIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.sourceSecurityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SnapshotCreateVolumePermission	resource-name	spec.forProvider.snapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/SnapshotCreateVolumePermission	resource-name	spec.initProvider.snapshotIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.idRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.m.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.idRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.m.upbound.io/v1beta1/LaunchTemplate
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.availabilityZone	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.cidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.availabilityZone	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.cidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	resource-name	spec.forProvider.ipv4IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	resource-name	spec.initProvider.ipv4IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/Subnet	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/SubnetCidrReservation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/SubnetCidrReservation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/TrafficMirrorFilterRule	resource-name	spec.forProvider.trafficMirrorFilterIdRef.name		ec2.aws.m.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.m.upbound.io/v1beta1/TrafficMirrorFilterRule	resource-name	spec.initProvider.trafficMirrorFilterIdRef.name		ec2.aws.m.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.forProvider.transportAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.initProvider.transportAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnectPeer	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnectPeer	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayConnect
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.m.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.forProvider.peerTransitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.initProvider.peerTransitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachmentAccepter	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachmentAccepter	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayPeeringAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPolicyTable	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPolicyTable	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.m.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachmentAccepter	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachmentAccepter	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	disruption-high	spec.forProvider.cidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	disruption-high	spec.forProvider.instanceTenancy	
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	immutable	spec.forProvider.cidrBlock	
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	immutable	spec.forProvider.instanceTenancy	
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	resource-name	spec.forProvider.ipv4IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPC	resource-name	spec.initProvider.ipv4IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.forProvider.dhcpOptionsIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptions
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.initProvider.dhcpOptionsIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptions
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.resourceConfigurationArnRef.name		vpclattice.aws.m.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.serviceNameRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.serviceNetworkArnRef.name		vpclattice.aws.m.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.resourceConfigurationArnRef.name		vpclattice.aws.m.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.serviceNameRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.serviceNetworkArnRef.name		vpclattice.aws.m.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionAccepter	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionAccepter	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.forProvider.connectionNotificationArnRef.name		sns.aws.m.upbound.io/v1beta1/Topic
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.initProvider.connectionNotificationArnRef.name		sns.aws.m.upbound.io/v1beta1/Topic
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.initProvider.vpcEndpointServiceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.forProvider.gatewayLoadBalancerArnsRefs.*.name		elbv2.aws.m.upbound.io/v1beta1/LB
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.forProvider.networkLoadBalancerArnsRefs.*.name		elbv2.aws.m.upbound.io/v1beta1/LB
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.initProvider.gatewayLoadBalancerArnsRefs.*.name		elbv2.aws.m.upbound.io/v1beta1/LB
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.initProvider.networkLoadBalancerArnsRefs.*.name		elbv2.aws.m.upbound.io/v1beta1/LB
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointServiceAllowedPrincipal	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointServiceAllowedPrincipal	resource-name	spec.initProvider.vpcEndpointServiceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCEndpoint
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.forProvider.ipv6IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.initProvider.ipv6IpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.ipamScopeIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamScope
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.sourceIpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.sourceResource.resourceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.ipamScopeIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamScope
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.sourceIpamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.sourceResource.resourceIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPoolCidr	resource-name	spec.forProvider.ipamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPoolCidr	resource-name	spec.initProvider.ipamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPoolCidrAllocation	resource-name	spec.forProvider.ipamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamPoolCidrAllocation	resource-name	spec.initProvider.ipamPoolIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamScope	resource-name	spec.forProvider.ipamIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpam
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCIpamScope	resource-name	spec.initProvider.ipamIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCIpam
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.forProvider.peerVpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.initProvider.peerVpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnectionAccepter	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnectionAccepter	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnectionOptions	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnectionOptions	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPCPeeringConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.customerGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.typeRef.name		ec2.aws.m.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.customerGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.typeRef.name		ec2.aws.m.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnectionRoute	resource-name	spec.forProvider.vpnConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNConnectionRoute	resource-name	spec.initProvider.vpnConnectionIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNConnection
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPC
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.m.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.m.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.m.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.m.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.forProvider.volumeIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.m.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.m.upbound.io/v1beta1/Instance
+attribute	ec2.aws.m.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.initProvider.volumeIdRef.name		ec2.aws.m.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.upbound.io/v1beta1/AMI	resource-name	spec.forProvider.ebsBlockDevice.*.snapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/AMI	resource-name	spec.initProvider.ebsBlockDevice.*.snapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/AMICopy	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/AMICopy	resource-name	spec.forProvider.sourceAmiIdRef.name		ec2.aws.upbound.io/v1beta1/AMI
+attribute	ec2.aws.upbound.io/v1beta1/AMICopy	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/AMICopy	resource-name	spec.initProvider.sourceAmiIdRef.name		ec2.aws.upbound.io/v1beta1/AMI
+attribute	ec2.aws.upbound.io/v1beta1/AMILaunchPermission	resource-name	spec.forProvider.imageIdRef.name		ec2.aws.upbound.io/v1beta1/AMI
+attribute	ec2.aws.upbound.io/v1beta1/AMILaunchPermission	resource-name	spec.initProvider.imageIdRef.name		ec2.aws.upbound.io/v1beta1/AMI
+attribute	ec2.aws.upbound.io/v1beta1/CarrierGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/CarrierGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.defaultNetworkAclIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.ingress.*.cidrBlockRef.name		ec2.aws.upbound.io/v1beta1/DefaultVPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.defaultNetworkAclIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.ingress.*.cidrBlockRef.name		ec2.aws.upbound.io/v1beta1/DefaultVPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultNetworkACL	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.defaultRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.route.*.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.forProvider.route.*.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.defaultRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.route.*.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/DefaultRouteTable	resource-name	spec.initProvider.route.*.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/DefaultSecurityGroup	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/DefaultSecurityGroup	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/EBSDefaultKMSKey	resource-name	spec.forProvider.keyArnRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSDefaultKMSKey	resource-name	spec.initProvider.keyArnRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshot	resource-name	spec.forProvider.volumeIdRef.name		ec2.aws.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshot	resource-name	spec.initProvider.volumeIdRef.name		ec2.aws.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.forProvider.sourceSnapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotCopy	resource-name	spec.initProvider.sourceSnapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotImport	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSSnapshotImport	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSVolume	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EBSVolume	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/EIP	disruption-high	spec.forProvider.domain	
+attribute	ec2.aws.upbound.io/v1beta1/EIP	immutable	spec.forProvider.domain	
+attribute	ec2.aws.upbound.io/v1beta1/EIP	resource-name	spec.forProvider.instanceRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/EIP	resource-name	spec.forProvider.networkInterfaceRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/EIP	resource-name	spec.initProvider.instanceRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/EIP	resource-name	spec.initProvider.networkInterfaceRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/EIPAssociation	resource-name	spec.forProvider.allocationIdRef.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/EIPAssociation	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/EIPAssociation	resource-name	spec.initProvider.allocationIdRef.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/EIPAssociation	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/Fleet	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.launchTemplateIdRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/Fleet	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/Fleet	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.launchTemplateIdRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/Fleet	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.deliverCrossAccountRoleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.iamRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.logDestinationRef.name		cloudwatchlogs.aws.upbound.io/v1beta1/Group
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.deliverCrossAccountRoleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.iamRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.logDestinationRef.name		cloudwatchlogs.aws.upbound.io/v1beta1/Group
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/FlowLog	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.primaryNetworkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.rootBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.primaryNetworkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.rootBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/Instance	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/InstanceState	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/InstanceState	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/InternetGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.blockDeviceMappings.*.ebs.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.*.arnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.*.nameRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.securityGroupNameRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.blockDeviceMappings.*.ebs.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.*.arnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.*.nameRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.securityGroupNameRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/LaunchTemplate	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/MainRouteTableAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixList	resource-name	spec.forProvider.entry.*.cidrRef.name		ec2.aws.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixList	resource-name	spec.initProvider.entry.*.cidrRef.name		ec2.aws.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.forProvider.cidrRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.initProvider.cidrRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/ManagedPrefixListEntry	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationId	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.allocationIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.connectivityType	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetId	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationId	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.allocationIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.connectivityType	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetId	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	immutable	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.allocationIdRef.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.availabilityZoneAddress.*.allocationIdsRefs.*.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.secondaryAllocationIdsRefs.*.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.allocationIdRef.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.availabilityZoneAddress.*.allocationIdsRefs.*.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.secondaryAllocationIdsRefs.*.name		ec2.aws.upbound.io/v1beta1/EIP
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NATGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACL	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACL	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACL	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACL	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACLRule	resource-name	spec.forProvider.networkAclIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkACL
+attribute	ec2.aws.upbound.io/v1beta1/NetworkACLRule	resource-name	spec.initProvider.networkAclIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkACL
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsAnalysis	resource-name	spec.forProvider.networkInsightsPathIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInsightsPath
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsAnalysis	resource-name	spec.initProvider.networkInsightsPathIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInsightsPath
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.forProvider.destinationRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.forProvider.sourceRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.initProvider.destinationRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInsightsPath	resource-name	spec.initProvider.sourceRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterface	resource-name	spec.forProvider.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterface	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterface	resource-name	spec.initProvider.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterface	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceAttachment	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/NetworkInterfaceSgAttachment	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/Route	disruption-high	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/Route	immutable	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/Route	immutable	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.destinationPrefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.natGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.destinationPrefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.natGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/Route	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/RouteTable	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetId	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	immutable	spec.forProvider.subnetIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/RouteTableAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroup	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroup	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.referencedSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.referencedSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupEgressRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.referencedSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.referencedSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupIngressRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.cidrBlocksRefs.*.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.ipv6CidrBlocksRefs.*.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.prefixListIdRefs.*.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.forProvider.sourceSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.cidrBlocksRefs.*.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.ipv6CidrBlocksRefs.*.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.prefixListIdRefs.*.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SecurityGroupRule	resource-name	spec.initProvider.sourceSecurityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SnapshotCreateVolumePermission	resource-name	spec.forProvider.snapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/SnapshotCreateVolumePermission	resource-name	spec.initProvider.snapshotIdRef.name		ec2.aws.upbound.io/v1beta1/EBSSnapshot
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.*.idRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.*.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.*.idRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.*.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/SpotInstanceRequest	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.availabilityZone	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.cidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	disruption-high	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.availabilityZone	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.cidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcId	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcIdRef	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	immutable	spec.forProvider.vpcIdSelector	
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	resource-name	spec.forProvider.ipv4IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	resource-name	spec.initProvider.ipv4IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/Subnet	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/SubnetCidrReservation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/SubnetCidrReservation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/TrafficMirrorFilterRule	resource-name	spec.forProvider.trafficMirrorFilterIdRef.name		ec2.aws.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.upbound.io/v1beta1/TrafficMirrorFilterRule	resource-name	spec.initProvider.trafficMirrorFilterIdRef.name		ec2.aws.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.forProvider.transportAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnect	resource-name	spec.initProvider.transportAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnectPeer	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayConnect
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayConnectPeer	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayConnect
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomainAssociation	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupMember	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.forProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastGroupSource	resource-name	spec.initProvider.transitGatewayMulticastDomainIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayMulticastDomain
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.forProvider.peerTransitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.initProvider.peerTransitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachmentAccepter	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachmentAccepter	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayPeeringAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPolicyTable	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPolicyTable	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.prefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayPrefixListReference	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRoute	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTableAssociation	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.forProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTablePropagation	resource-name	spec.initProvider.transitGatewayRouteTableIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayRouteTable
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachmentAccepter	resource-name	spec.forProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachmentAccepter	resource-name	spec.initProvider.transitGatewayAttachmentIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGatewayVPCAttachment
+attribute	ec2.aws.upbound.io/v1beta1/VPC	disruption-high	spec.forProvider.cidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/VPC	disruption-high	spec.forProvider.instanceTenancy	
+attribute	ec2.aws.upbound.io/v1beta1/VPC	immutable	spec.forProvider.cidrBlock	
+attribute	ec2.aws.upbound.io/v1beta1/VPC	immutable	spec.forProvider.instanceTenancy	
+attribute	ec2.aws.upbound.io/v1beta1/VPC	resource-name	spec.forProvider.ipv4IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPC	resource-name	spec.initProvider.ipv4IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.forProvider.dhcpOptionsIdRef.name		ec2.aws.upbound.io/v1beta1/VPCDHCPOptions
+attribute	ec2.aws.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.initProvider.dhcpOptionsIdRef.name		ec2.aws.upbound.io/v1beta1/VPCDHCPOptions
+attribute	ec2.aws.upbound.io/v1beta1/VPCDHCPOptionsAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.resourceConfigurationArnRef.name		vpclattice.aws.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.serviceNameRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.serviceNetworkArnRef.name		vpclattice.aws.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.resourceConfigurationArnRef.name		vpclattice.aws.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.serviceNameRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.serviceNetworkArnRef.name		vpclattice.aws.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpoint	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionAccepter	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionAccepter	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.forProvider.connectionNotificationArnRef.name		sns.aws.upbound.io/v1beta1/Topic
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.initProvider.connectionNotificationArnRef.name		sns.aws.upbound.io/v1beta1/Topic
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointConnectionNotification	resource-name	spec.initProvider.vpcEndpointServiceIdRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointRouteTableAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.forProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.initProvider.securityGroupIdRef.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSecurityGroupAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.forProvider.gatewayLoadBalancerArnsRefs.*.name		elbv2.aws.upbound.io/v1beta2/LB
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.forProvider.networkLoadBalancerArnsRefs.*.name		elbv2.aws.upbound.io/v1beta2/LB
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.initProvider.gatewayLoadBalancerArnsRefs.*.name		elbv2.aws.upbound.io/v1beta2/LB
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointService	resource-name	spec.initProvider.networkLoadBalancerArnsRefs.*.name		elbv2.aws.upbound.io/v1beta2/LB
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointServiceAllowedPrincipal	resource-name	spec.forProvider.vpcEndpointServiceIdRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointServiceAllowedPrincipal	resource-name	spec.initProvider.vpcEndpointServiceIdRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta1/VPCEndpointSubnetAssociation	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv4CidrBlockAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.forProvider.ipv6IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.initProvider.ipv6IpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIPv6CidrBlockAssociation	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.ipamScopeIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamScope
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.sourceIpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.forProvider.sourceResource.resourceIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.ipamScopeIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamScope
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.sourceIpamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPool	resource-name	spec.initProvider.sourceResource.resourceIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPoolCidr	resource-name	spec.forProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPoolCidr	resource-name	spec.initProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPoolCidrAllocation	resource-name	spec.forProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamPoolCidrAllocation	resource-name	spec.initProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamScope	resource-name	spec.forProvider.ipamIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpam
+attribute	ec2.aws.upbound.io/v1beta1/VPCIpamScope	resource-name	spec.initProvider.ipamIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpam
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.forProvider.peerVpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.initProvider.peerVpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnection	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnectionAccepter	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnectionAccepter	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnectionOptions	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPCPeeringConnectionOptions	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.customerGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.typeRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.customerGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.typeRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnection	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnectionRoute	resource-name	spec.forProvider.vpnConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPNConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPNConnectionRoute	resource-name	spec.initProvider.vpnConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPNConnection
+attribute	ec2.aws.upbound.io/v1beta1/VPNGateway	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPNGateway	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayAttachment	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta1/VPNGatewayRoutePropagation	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.forProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.forProvider.volumeIdRef.name		ec2.aws.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.initProvider.instanceIdRef.name		ec2.aws.upbound.io/v1beta2/Instance
+attribute	ec2.aws.upbound.io/v1beta1/VolumeAttachment	resource-name	spec.initProvider.volumeIdRef.name		ec2.aws.upbound.io/v1beta1/EBSVolume
+attribute	ec2.aws.upbound.io/v1beta2/EBSSnapshotImport	resource-name	spec.forProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/EBSSnapshotImport	resource-name	spec.initProvider.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.forProvider.deliverCrossAccountRoleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.forProvider.iamRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.forProvider.logDestinationRef.name		cloudwatchlogs.aws.upbound.io/v1beta1/Group
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.initProvider.deliverCrossAccountRoleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.initProvider.iamRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.initProvider.logDestinationRef.name		cloudwatchlogs.aws.upbound.io/v1beta1/Group
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/FlowLog	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.primaryNetworkInterface.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.rootBlockDevice.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.ebsBlockDevice.*.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.networkInterface.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.primaryNetworkInterface.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.rootBlockDevice.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/Instance	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.blockDeviceMappings.*.ebs.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.arnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.iamInstanceProfile.nameRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.securityGroupNameRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.blockDeviceMappings.*.ebs.kmsKeyIdRef.name		kms.aws.upbound.io/v1beta1/Key
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.arnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.iamInstanceProfile.nameRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.securityGroupRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.networkInterfaces.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.securityGroupNameRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/LaunchTemplate	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/Route	disruption-high	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.upbound.io/v1beta2/Route	disruption-high	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta2/Route	disruption-high	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta2/Route	disruption-high	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta2/Route	immutable	spec.forProvider.destinationCidrBlock	
+attribute	ec2.aws.upbound.io/v1beta2/Route	immutable	spec.forProvider.routeTableId	
+attribute	ec2.aws.upbound.io/v1beta2/Route	immutable	spec.forProvider.routeTableIdRef	
+attribute	ec2.aws.upbound.io/v1beta2/Route	immutable	spec.forProvider.routeTableIdSelector	
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.destinationPrefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.natGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.destinationPrefixListIdRef.name		ec2.aws.upbound.io/v1beta1/ManagedPrefixList
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.egressOnlyGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/EgressOnlyInternetGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.gatewayIdRef.name		ec2.aws.upbound.io/v1beta1/InternetGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.natGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/NATGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.networkInterfaceIdRef.name		ec2.aws.upbound.io/v1beta1/NetworkInterface
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.routeTableIdRef.name		ec2.aws.upbound.io/v1beta1/RouteTable
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.vpcEndpointIdRef.name		ec2.aws.upbound.io/v1beta2/VPCEndpoint
+attribute	ec2.aws.upbound.io/v1beta2/Route	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.forProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.idRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.forProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.initProvider.launchSpecification.*.iamInstanceProfileArnRef.name		iam.aws.upbound.io/v1beta1/InstanceProfile
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.idRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta2/SpotFleetRequest	resource-name	spec.initProvider.launchTemplateConfig.*.launchTemplateSpecification.versionRef.name		ec2.aws.upbound.io/v1beta2/LaunchTemplate
+attribute	ec2.aws.upbound.io/v1beta2/SpotInstanceRequest	resource-name	spec.forProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/SpotInstanceRequest	resource-name	spec.forProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/SpotInstanceRequest	resource-name	spec.initProvider.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/SpotInstanceRequest	resource-name	spec.initProvider.vpcSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	ec2.aws.upbound.io/v1beta2/TrafficMirrorFilterRule	resource-name	spec.forProvider.trafficMirrorFilterIdRef.name		ec2.aws.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.upbound.io/v1beta2/TrafficMirrorFilterRule	resource-name	spec.initProvider.trafficMirrorFilterIdRef.name		ec2.aws.upbound.io/v1beta1/TrafficMirrorFilter
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.forProvider.resourceConfigurationArnRef.name		vpclattice.aws.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.forProvider.serviceNameRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.forProvider.serviceNetworkArnRef.name		vpclattice.aws.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.forProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.initProvider.resourceConfigurationArnRef.name		vpclattice.aws.upbound.io/v1beta1/ResourceConfiguration
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.initProvider.serviceNameRef.name		ec2.aws.upbound.io/v1beta1/VPCEndpointService
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.initProvider.serviceNetworkArnRef.name		vpclattice.aws.upbound.io/v1beta1/ServiceNetwork
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.initProvider.subnetConfiguration.*.subnetIdRef.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	ec2.aws.upbound.io/v1beta2/VPCEndpoint	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCIpamPoolCidr	resource-name	spec.forProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta2/VPCIpamPoolCidr	resource-name	spec.initProvider.ipamPoolIdRef.name		ec2.aws.upbound.io/v1beta1/VPCIpamPool
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnection	resource-name	spec.forProvider.peerVpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnection	resource-name	spec.forProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnection	resource-name	spec.initProvider.peerVpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnection	resource-name	spec.initProvider.vpcIdRef.name		ec2.aws.upbound.io/v1beta1/VPC
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnectionAccepter	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnectionAccepter	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnectionOptions	resource-name	spec.forProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/VPCPeeringConnectionOptions	resource-name	spec.initProvider.vpcPeeringConnectionIdRef.name		ec2.aws.upbound.io/v1beta2/VPCPeeringConnection
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.forProvider.customerGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.forProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.forProvider.typeRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.forProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.initProvider.customerGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.initProvider.transitGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/TransitGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.initProvider.typeRef.name		ec2.aws.upbound.io/v1beta1/CustomerGateway
+attribute	ec2.aws.upbound.io/v1beta2/VPNConnection	resource-name	spec.initProvider.vpnGatewayIdRef.name		ec2.aws.upbound.io/v1beta1/VPNGateway
 attribute	ec2.services.k8s.aws/v1alpha1/DHCPOptions	resource-name	spec.vpcRef.from.name		ec2.services.k8s.aws/v1alpha1/VPC
 attribute	ec2.services.k8s.aws/v1alpha1/DHCPOptions	resource-name	spec.vpcRefs.*.from.name		ec2.services.k8s.aws/v1alpha1/VPC
 attribute	ec2.services.k8s.aws/v1alpha1/Instance	resource-name	spec.launchTemplate.launchTemplateRef.from.name		ec2.services.k8s.aws/v1alpha1/LaunchTemplate
@@ -795,6 +1735,366 @@ attribute	ec2.services.k8s.aws/v1alpha1/VPCEndpoint	resource-name	spec.subnetRef
 attribute	ec2.services.k8s.aws/v1alpha1/VPCEndpoint	resource-name	spec.vpcRef.from.name		ec2.services.k8s.aws/v1alpha1/VPC
 attribute	ec2.services.k8s.aws/v1alpha1/VPCPeeringConnection	resource-name	spec.peerVPCRef.from.name		ec2.services.k8s.aws/v1alpha1/VPC
 attribute	ec2.services.k8s.aws/v1alpha1/VPCPeeringConnection	resource-name	spec.vpcRef.from.name		ec2.services.k8s.aws/v1alpha1/VPC
+attribute	eks.aws.m.upbound.io/v1beta1/AccessEntry	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/AccessEntry	resource-name	spec.forProvider.principalArnFromRoleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/AccessPolicyAssociation	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/AccessPolicyAssociation	resource-name	spec.forProvider.principalArnRef.name		eks.aws.m.upbound.io/v1beta1/AccessEntry
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.addonName	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.namespaceConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-low	spec.forProvider.addonVersion	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	disruption-low	spec.forProvider.configurationValues	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	immutable	spec.forProvider.addonName	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	immutable	spec.forProvider.namespaceConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	resource-name	spec.forProvider.serviceAccountRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/Addon	resource-name	spec.initProvider.serviceAccountRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Capability	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/Capability	resource-name	spec.forProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Capability	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/Capability	resource-name	spec.initProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.encryptionConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.ipFamily	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.outpostConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.computeConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.kubernetesNetworkConfig.elasticLoadBalancing	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.storageConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.version	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.ipFamily	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.outpostConfig	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.vpcConfig.securityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.vpcConfig.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.vpcConfig.securityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.m.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.vpcConfig.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.selector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIds	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.selector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIds	
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.podExecutionRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.podExecutionRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/IdentityProviderConfig	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/IdentityProviderConfig	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.amiType	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.capacityType	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.diskSize	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.instanceTypes	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.launchTemplate.id	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.launchTemplate.name	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.remoteAccess	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIds	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.forceUpdateVersion	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.launchTemplate.version	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.releaseVersion	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.version	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.versionRef	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.versionSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.amiType	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.capacityType	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.diskSize	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.instanceTypes	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.launchTemplate.id	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.launchTemplate.name	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.remoteAccess	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIds	
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.nodeRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.remoteAccess.sourceSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.versionRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.nodeRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.remoteAccess.sourceSecurityGroupIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.m.upbound.io/v1beta1/Subnet
+attribute	eks.aws.m.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.versionRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.namespace	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.serviceAccount	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.namespace	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.serviceAccount	
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.targetRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.m.upbound.io/v1beta1/Cluster
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.roleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.targetRoleArnRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/AccessEntry	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/AccessEntry	resource-name	spec.forProvider.principalArnFromRoleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/AccessPolicyAssociation	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/AccessPolicyAssociation	resource-name	spec.forProvider.principalArnRef.name		eks.aws.upbound.io/v1beta1/AccessEntry
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.addonName	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-high	spec.forProvider.namespaceConfig	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-low	spec.forProvider.addonVersion	
+attribute	eks.aws.upbound.io/v1beta1/Addon	disruption-low	spec.forProvider.configurationValues	
+attribute	eks.aws.upbound.io/v1beta1/Addon	immutable	spec.forProvider.addonName	
+attribute	eks.aws.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/Addon	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/Addon	immutable	spec.forProvider.namespaceConfig	
+attribute	eks.aws.upbound.io/v1beta1/Addon	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/Addon	resource-name	spec.forProvider.serviceAccountRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Addon	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/Addon	resource-name	spec.initProvider.serviceAccountRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Capability	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/Capability	resource-name	spec.forProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Capability	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/Capability	resource-name	spec.initProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.accessConfig.*.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.encryptionConfig	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.*.ipFamily	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.*.serviceIpv4Cidr	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.outpostConfig	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArn	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-critical	spec.forProvider.roleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.computeConfig	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.kubernetesNetworkConfig.*.elasticLoadBalancing	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.storageConfig	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	disruption-low	spec.forProvider.version	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.accessConfig.*.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.*.ipFamily	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.*.serviceIpv4Cidr	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.outpostConfig	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArn	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	immutable	spec.forProvider.roleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.vpcConfig.*.securityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.forProvider.vpcConfig.*.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.vpcConfig.*.securityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta1/Cluster	resource-name	spec.initProvider.vpcConfig.*.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArn	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.podExecutionRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.selector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	disruption-high	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArn	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.podExecutionRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.selector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	immutable	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.podExecutionRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.podExecutionRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/FargateProfile	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/IdentityProviderConfig	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/IdentityProviderConfig	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.amiType	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.capacityType	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.diskSize	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.instanceTypes	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.launchTemplate.*.id	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.launchTemplate.*.name	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.remoteAccess	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-high	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.forceUpdateVersion	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.launchTemplate.*.version	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.releaseVersion	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.version	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.versionRef	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	disruption-medium	spec.forProvider.versionSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.amiType	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.capacityType	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.diskSize	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.instanceTypes	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.launchTemplate.*.id	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.launchTemplate.*.name	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.remoteAccess	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	immutable	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.nodeRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.remoteAccess.*.sourceSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.forProvider.versionRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.nodeRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.remoteAccess.*.sourceSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta1/NodeGroup	resource-name	spec.initProvider.versionRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.namespace	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	disruption-high	spec.forProvider.serviceAccount	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.namespace	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	immutable	spec.forProvider.serviceAccount	
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.forProvider.targetRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta1/PodIdentityAssociation	resource-name	spec.initProvider.targetRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.encryptionConfig	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.ipFamily	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.outpostConfig	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.roleArn	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.roleArnRef	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-critical	spec.forProvider.roleArnSelector	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-low	spec.forProvider.computeConfig	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-low	spec.forProvider.kubernetesNetworkConfig.elasticLoadBalancing	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-low	spec.forProvider.storageConfig	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	disruption-low	spec.forProvider.version	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.bootstrapSelfManagedAddons	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.ipFamily	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.outpostConfig	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.roleArn	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.roleArnRef	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	immutable	spec.forProvider.roleArnSelector	
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.forProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.forProvider.vpcConfig.securityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.forProvider.vpcConfig.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.initProvider.roleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.initProvider.vpcConfig.securityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta2/Cluster	resource-name	spec.initProvider.vpcConfig.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta2/IdentityProviderConfig	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta2/IdentityProviderConfig	resource-name	spec.initProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.amiType	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.capacityType	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.diskSize	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.instanceTypes	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.launchTemplate.id	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.launchTemplate.name	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.remoteAccess	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-high	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.forceUpdateVersion	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.launchTemplate.version	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.releaseVersion	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.version	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.versionRef	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	disruption-medium	spec.forProvider.versionSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.amiType	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.capacityType	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.clusterName	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.clusterNameRef	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.clusterNameSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.diskSize	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.instanceTypes	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.launchTemplate.id	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.launchTemplate.name	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.nodeRoleArn	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.nodeRoleArnRef	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.nodeRoleArnSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.remoteAccess	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.subnetIdRefs	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.subnetIdSelector	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	immutable	spec.forProvider.subnetIds	
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.forProvider.clusterNameRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.forProvider.nodeRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.forProvider.remoteAccess.sourceSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.forProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.forProvider.versionRef.name		eks.aws.upbound.io/v1beta2/Cluster
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.initProvider.nodeRoleArnRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.initProvider.remoteAccess.sourceSecurityGroupIdRefs.*.name		ec2.aws.upbound.io/v1beta1/SecurityGroup
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.initProvider.subnetIdRefs.*.name		ec2.aws.upbound.io/v1beta1/Subnet
+attribute	eks.aws.upbound.io/v1beta2/NodeGroup	resource-name	spec.initProvider.versionRef.name		eks.aws.upbound.io/v1beta2/Cluster
 attribute	eks.services.k8s.aws/v1alpha1/AccessEntry	resource-name	spec.clusterRef.from.name		eks.services.k8s.aws/v1alpha1/Cluster
 attribute	eks.services.k8s.aws/v1alpha1/Addon	resource-name	spec.clusterRef.from.name		eks.services.k8s.aws/v1alpha1/Cluster
 attribute	eks.services.k8s.aws/v1alpha1/Addon	resource-name	spec.serviceAccountRoleRef.from.name		iam.services.k8s.aws/v1alpha1/Role
@@ -875,6 +2175,96 @@ attribute	helm.toolkit.fluxcd.io/v2/HelmRelease	resource-name	spec.chartRef.|nam
 attribute	helm.toolkit.fluxcd.io/v2/HelmRelease	resource-name	spec.kubeConfig.secretRef.name		v1/Secret
 attribute	helm.toolkit.fluxcd.io/v2/HelmRelease	resource-name	spec.serviceAccountName		v1/ServiceAccount
 attribute	helm.toolkit.fluxcd.io/v2/HelmRelease	resource-name	spec.valuesFrom.*.name		v1/ConfigMap
+attribute	iam.aws.m.upbound.io/v1beta1/AccessKey	resource-name	spec.forProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/AccessKey	resource-name	spec.initProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/GroupMembership	resource-name	spec.forProvider.groupRef.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/GroupMembership	resource-name	spec.forProvider.userRefs.*.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/GroupMembership	resource-name	spec.initProvider.groupRef.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/GroupMembership	resource-name	spec.initProvider.userRefs.*.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.forProvider.groupRef.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.initProvider.groupRef.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/InstanceProfile	resource-name	spec.forProvider.roleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	iam.aws.m.upbound.io/v1beta1/InstanceProfile	resource-name	spec.initProvider.roleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	iam.aws.m.upbound.io/v1beta1/Role	resource-name	spec.forProvider.managedPolicyArnsRefs.*.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/Role	resource-name	spec.initProvider.managedPolicyArnsRefs.*.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicy	resource-name	spec.forProvider.roleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArn	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArnRef	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArnSelector	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.role	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.roleRef	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.roleSelector	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArn	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArnRef	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArnSelector	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.role	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.roleRef	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.roleSelector	
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.forProvider.roleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.initProvider.roleRef.name		iam.aws.m.upbound.io/v1beta1/Role
+attribute	iam.aws.m.upbound.io/v1beta1/ServiceSpecificCredential	resource-name	spec.forProvider.userNameRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/ServiceSpecificCredential	resource-name	spec.initProvider.userNameRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.forProvider.groupRefs.*.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.forProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.initProvider.groupRefs.*.name		iam.aws.m.upbound.io/v1beta1/Group
+attribute	iam.aws.m.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.initProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserLoginProfile	resource-name	spec.forProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserLoginProfile	resource-name	spec.initProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.forProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.m.upbound.io/v1beta1/Policy
+attribute	iam.aws.m.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.initProvider.userRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserSSHKey	resource-name	spec.forProvider.usernameRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.m.upbound.io/v1beta1/UserSSHKey	resource-name	spec.initProvider.usernameRef.name		iam.aws.m.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/AccessKey	resource-name	spec.forProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/AccessKey	resource-name	spec.initProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/GroupMembership	resource-name	spec.forProvider.groupRef.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/GroupMembership	resource-name	spec.forProvider.userRefs.*.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/GroupMembership	resource-name	spec.initProvider.groupRef.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/GroupMembership	resource-name	spec.initProvider.userRefs.*.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.forProvider.groupRef.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.initProvider.groupRef.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/GroupPolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/InstanceProfile	resource-name	spec.forProvider.roleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	iam.aws.upbound.io/v1beta1/InstanceProfile	resource-name	spec.initProvider.roleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	iam.aws.upbound.io/v1beta1/Role	resource-name	spec.forProvider.managedPolicyArnsRefs.*.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/Role	resource-name	spec.initProvider.managedPolicyArnsRefs.*.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/RolePolicy	resource-name	spec.forProvider.roleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArn	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArnRef	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.policyArnSelector	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.role	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.roleRef	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	disruption-high	spec.forProvider.roleSelector	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArn	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArnRef	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.policyArnSelector	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.role	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.roleRef	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	immutable	spec.forProvider.roleSelector	
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.forProvider.roleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/RolePolicyAttachment	resource-name	spec.initProvider.roleRef.name		iam.aws.upbound.io/v1beta1/Role
+attribute	iam.aws.upbound.io/v1beta1/ServiceSpecificCredential	resource-name	spec.forProvider.userNameRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/ServiceSpecificCredential	resource-name	spec.initProvider.userNameRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.forProvider.groupRefs.*.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.forProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.initProvider.groupRefs.*.name		iam.aws.upbound.io/v1beta1/Group
+attribute	iam.aws.upbound.io/v1beta1/UserGroupMembership	resource-name	spec.initProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserLoginProfile	resource-name	spec.forProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserLoginProfile	resource-name	spec.initProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.forProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.forProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.initProvider.policyArnRef.name		iam.aws.upbound.io/v1beta1/Policy
+attribute	iam.aws.upbound.io/v1beta1/UserPolicyAttachment	resource-name	spec.initProvider.userRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserSSHKey	resource-name	spec.forProvider.usernameRef.name		iam.aws.upbound.io/v1beta1/User
+attribute	iam.aws.upbound.io/v1beta1/UserSSHKey	resource-name	spec.initProvider.usernameRef.name		iam.aws.upbound.io/v1beta1/User
 attribute	iam.services.k8s.aws/v1alpha1/Group	resource-name	spec.policyRefs.*.from.name		iam.services.k8s.aws/v1alpha1/Policy
 attribute	iam.services.k8s.aws/v1alpha1/InstanceProfile	immutable	spec.path	
 attribute	iam.services.k8s.aws/v1alpha1/InstanceProfile	resource-name	spec.roleRef.from.name		iam.services.k8s.aws/v1alpha1/Role

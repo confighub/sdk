@@ -40,8 +40,16 @@ What refresh actually does, in order:
      than configuration: status, managedFields, internal metadata, cluster-internal
      annotations and labels, and every field owned only by a controller (the
      workload controllers, HPA/VPA, cert-manager, the API server's own admission
-     plugins). Resource quantities are normalized so "2000m" and "2" don't read
-     as a change. "k8s-mf cleanup" shows exactly this transformation.
+     plugins, and a Crossplane provider resolving references and late-initializing
+     fields). Resource quantities are normalized so "2000m" and "2" don't read
+     as a change.
+
+     That includes a Crossplane external name the provider chose, such as a VPC
+     ID, so the Unit does not record which cloud resource it maps to; recreate
+     the managed resource from it and the provider creates a new one. Put the
+     crossplane.io/external-name annotation in the Unit to keep it: one applied
+     is kept, as configuration. One copied into a variant names the same cloud
+     resource there. "k8s-mf cleanup" shows exactly this transformation.
   2. Diffs what is left against the unit's LastReleasedRevisionNum -- the revision
      the cluster was actually given. Diffing against the released revision rather
      than the unit's head is what isolates cluster-side drift from changes made in

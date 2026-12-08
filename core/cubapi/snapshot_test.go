@@ -4,6 +4,7 @@
 package cubapi
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -69,6 +70,62 @@ func TestDefaultClusterKey(t *testing.T) {
 	// the one bucket rather than standing in for a cluster of its own.
 	if got := DefaultClusterKey(UnitMeta{SpaceSlug: "some-space"}); got != ClusterNone {
 		t.Errorf("unbound unit: got %q, want %q", got, ClusterNone)
+	}
+}
+
+// Every cluster "cub cluster up" makes names its target "target", so a slug alone
+// would merge their resources into one cluster.
+func TestQualifiedClusterKey(t *testing.T) {
+	meta := UnitMeta{TargetSlug: "target", TargetSpaceSlug: "prod-us-1"}
+	if got := QualifiedClusterKey(meta); got != "prod-us-1/target" {
+		t.Errorf("got %q", got)
+	}
+	if got := QualifiedClusterKey(UnitMeta{SpaceSlug: "base"}); got != ClusterNone {
+		t.Errorf("unbound unit: got %q, want %q", got, ClusterNone)
+	}
+}
+
+func TestSharedSlugs(t *testing.T) {
+	target := func(space, slug string) *goclientnew.ExtendedTarget {
+		return &goclientnew.ExtendedTarget{Target: &goclientnew.Target{
+			Slug: slug, SpaceID: goclientnew.UUID(uuid.NewSHA1(uuid.Nil, []byte(space)))}}
+	}
+	shared := sharedSlugs([]*goclientnew.ExtendedTarget{
+		target("prod-us-1", "target"), target("prod-eu-1", "target"),
+		target("fleet", "prod-oci"), {},
+	})
+	if !shared["target"] || shared["prod-oci"] || len(shared) != 1 {
+		t.Errorf("got %v, want only target shared", shared)
+	}
+}
+
+// A fleet with more distinct target slugs than fit in one filter reads every
+// target rather than failing with a 400.
+func TestTargetSlugWhereFallsBackWhenTooLong(t *testing.T) {
+	if got := targetSlugWhere([]string{"target", "prod-oci"}).String(); !strings.Contains(got, "'target'") {
+		t.Errorf("short list: got %q, want the slugs named", got)
+	}
+	var slugs []string
+	for i := 0; len(strings.Join(slugs, ",")) <= MaxFilterLength; i++ {
+		slugs = append(slugs, fmt.Sprintf("cluster-target-%04d", i))
+	}
+	if got := targetSlugWhere(slugs).String(); got != "" {
+		t.Errorf("long list: got a %d-character filter, want none", len(got))
+	}
+}
+
+func TestSnapshotClusterKeyQualifiesSharedSlugs(t *testing.T) {
+	l := SnapshotLoader[int]{}
+	meta := UnitMeta{TargetSlug: "target", TargetSpaceSlug: "prod-eu-1"}
+	if got := l.clusterKey(meta, map[string]bool{"target": true}); got != "prod-eu-1/target" {
+		t.Errorf("shared slug: got %q", got)
+	}
+	if got := l.clusterKey(meta, nil); got != "target" {
+		t.Errorf("unshared slug: got %q", got)
+	}
+	l.ClusterKey = func(UnitMeta) string { return "mine" }
+	if got := l.clusterKey(meta, map[string]bool{"target": true}); got != "mine" {
+		t.Errorf("caller's ClusterKey: got %q", got)
 	}
 }
 

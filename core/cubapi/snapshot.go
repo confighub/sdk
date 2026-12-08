@@ -14,6 +14,7 @@ package cubapi
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
@@ -90,6 +91,9 @@ type UnitMeta struct {
 	// SpaceReleaseTargetID is the release target of the unit's space, empty when
 	// the space has none and so deploys nowhere.
 	SpaceReleaseTargetID string `json:"spaceReleaseTargetId,omitempty"`
+
+	// TargetSpaceSlug is the slug of the Space the unit's target is in.
+	TargetSpaceSlug string `json:"targetSpaceSlug,omitempty"`
 }
 
 // Gated reports whether the unit has any ValidationErrors attached.
@@ -142,12 +146,24 @@ func IsCanonicalSpace(labels map[string]string) bool {
 }
 
 // DefaultClusterKey names the cluster a unit's resources belong to: its target
-// slug, or [ClusterNone] when its space has no release target.
+// slug, or [ClusterNone] when its space has no release target. Where targets in
+// several Spaces share a slug, as every cluster "cub cluster up" makes names its
+// target "target", the loader qualifies it with the target's Space instead:
+// see [QualifiedClusterKey].
 func DefaultClusterKey(meta UnitMeta) string {
 	if meta.TargetSlug != "" {
 		return meta.TargetSlug
 	}
 	return ClusterNone
+}
+
+// QualifiedClusterKey names the cluster of a unit whose target slug other
+// targets share: <target space>/<target slug>.
+func QualifiedClusterKey(meta UnitMeta) string {
+	if meta.TargetSlug == "" || meta.TargetSpaceSlug == "" {
+		return DefaultClusterKey(meta)
+	}
+	return meta.TargetSpaceSlug + "/" + meta.TargetSlug
 }
 
 // SnapshotLoader reads a fleet snapshot. The zero value is not usable: New is
@@ -177,8 +193,15 @@ type SnapshotLoader[R any] struct {
 	UnitWhere string
 
 	// ClusterKey names the cluster a unit's resources belong to. Defaults to
-	// [DefaultClusterKey]. Override it where the cluster a caller reports is not
-	// the target the configuration is delivered to.
+	// [DefaultClusterKey], or [QualifiedClusterKey] for a target whose slug a
+	// target in another Space shares. Override it where the cluster a caller
+	// reports is not the target the configuration is delivered to.
+	//
+	// The default depends on targets outside the snapshot: creating a target
+	// whose slug another Space's target already has renames that cluster from
+	// <slug> to <space>/<slug>, and the shared slugs are judged from the targets
+	// the caller can view. A caller that keys anything durable on the cluster
+	// name, or that needs it the same for every user, should set ClusterKey.
 	ClusterKey func(UnitMeta) string
 
 	// Canonical reports whether a space holds definitions rather than deployed
@@ -205,11 +228,74 @@ func (l SnapshotLoader[R]) toolchain() string {
 	return DefaultToolchainType
 }
 
-func (l SnapshotLoader[R]) clusterKey(meta UnitMeta) string {
+func (l SnapshotLoader[R]) clusterKey(meta UnitMeta, shared map[string]bool) string {
 	if l.ClusterKey != nil {
 		return l.ClusterKey(meta)
 	}
+	if shared[meta.TargetSlug] {
+		return QualifiedClusterKey(meta)
+	}
 	return DefaultClusterKey(meta)
+}
+
+// sharedTargetSlugs are the slugs of the in-scope units' targets that targets in
+// more than one Space have. It asks the organization's targets rather than
+// judging from the units in scope, so a cluster is named the same whatever a
+// caller's predicate selects.
+//
+// The slugs are named in the query only when the filter fits: going over
+// [MaxFilterLength] is a 400, so a fleet with more distinct slugs than fit reads
+// every target instead. Only the selected columns come back, and slugs out of
+// scope are never looked up.
+func sharedTargetSlugs(ctx context.Context, c *Client, inScope map[string]UnitMeta) (map[string]bool, error) {
+	seen := map[string]bool{}
+	var slugs []string
+	for _, m := range inScope {
+		if m.TargetSlug != "" && !seen[m.TargetSlug] {
+			seen[m.TargetSlug] = true
+			slugs = append(slugs, m.TargetSlug)
+		}
+	}
+	shared := map[string]bool{}
+	if len(slugs) == 0 {
+		return shared, nil
+	}
+	sort.Strings(slugs)
+	targets, err := ListTargets(ctx, c, targetSlugWhere(slugs), ListOpts{Select: "TargetID,SpaceID,Slug"})
+	if err != nil {
+		return nil, fmt.Errorf("list targets: %w", err)
+	}
+	return sharedSlugs(targets), nil
+}
+
+// targetSlugWhere names the slugs when the filter fits in [MaxFilterLength], and
+// is empty, every target, when it does not.
+func targetSlugWhere(slugs []string) Where {
+	if named := (Where{}).InStrings("Slug", slugs); len(named.String()) <= MaxFilterLength {
+		return named
+	}
+	return Where{}
+}
+
+// sharedSlugs are the slugs more than one of the targets has.
+func sharedSlugs(targets []*goclientnew.ExtendedTarget) map[string]bool {
+	spaces := map[string]map[string]bool{}
+	for _, t := range targets {
+		if t.Target == nil {
+			continue
+		}
+		if spaces[t.Target.Slug] == nil {
+			spaces[t.Target.Slug] = map[string]bool{}
+		}
+		spaces[t.Target.Slug][t.Target.SpaceID.String()] = true
+	}
+	shared := map[string]bool{}
+	for slug, s := range spaces {
+		if len(s) > 1 {
+			shared[slug] = true
+		}
+	}
+	return shared
 }
 
 func (l SnapshotLoader[R]) canonical(meta UnitMeta) bool {
@@ -270,6 +356,13 @@ func (l SnapshotLoader[R]) Load(ctx context.Context, c *Client, where string) (*
 		unitIDs = append(unitIDs, eu.Unit.UnitID)
 	}
 
+	shared := map[string]bool{}
+	if l.ClusterKey == nil {
+		if shared, err = sharedTargetSlugs(ctx, c, inScope); err != nil {
+			return nil, err
+		}
+	}
+
 	extended, err := listSnapshotResources(ctx, c,
 		resourceWhere.Eq("ToolchainType", l.toolchain()), unitIDs)
 	if err != nil {
@@ -291,7 +384,7 @@ func (l SnapshotLoader[R]) Load(ctx context.Context, c *Client, where string) (*
 			space = meta.SpaceSlug
 		}
 		origin := Origin{
-			Cluster:      l.clusterKey(meta),
+			Cluster:      l.clusterKey(meta, shared),
 			Target:       meta.TargetSlug,
 			Space:        space,
 			SpaceID:      r.SpaceID.String(),
@@ -371,6 +464,7 @@ func newUnitMeta(eu *goclientnew.ExtendedUnit) UnitMeta {
 	}
 	if eu.Target != nil {
 		meta.TargetSlug = eu.Target.Slug
+		meta.TargetSpaceSlug = eu.Target.SpaceSlug
 	}
 	return meta
 }

@@ -246,6 +246,10 @@ func setVariantNamespace(ctx context.Context, c *Client, spec VariantSpec, space
 	where := NewWhere("").SpaceID(space.SpaceID).And(unitWhere).String()
 	protect := true
 	params := &goclientnew.InvokeFunctionsOnOrgParams{Where: &where, ChangeSetId: spec.ChangeSetID, Protect: &protect}
+	// The hidden units cloned are placed in the namespace as the others are.
+	if spec.IncludeHidden != "" {
+		params.IncludeHidden = &spec.IncludeHidden
+	}
 	if spec.DryRun {
 		value := "true"
 		params.DryRun = &value

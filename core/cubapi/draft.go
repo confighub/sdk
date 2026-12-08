@@ -1062,7 +1062,7 @@ func SyncDraft(ctx context.Context, c *Client, draft *goclientnew.Space, dryRunR
 	}
 	if len(held) == 0 {
 		req := goclientnew.PromoteRequest{WhereSpace: fmt.Sprintf("SpaceID = '%s'", draft.SpaceID)}
-		promoted, err := Promote(ctx, c, req, dryRunRequest, with...)
+		promoted, err := PromoteToCompletion(ctx, c, req, dryRunRequest, with...)
 		if promoted == nil {
 			return nil, err
 		}

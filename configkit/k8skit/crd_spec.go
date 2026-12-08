@@ -5,6 +5,7 @@ package k8skit
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -21,9 +22,11 @@ import (
 // prepare rather than something transcribed by hand from validation source, which is how the
 // built-in types' immutable fields had to be collected.
 //
-// What a CRD does not say is which of its fields name *other* resources, what its apply order is,
-// and which types it is interchangeable with. Those are the fields a human adds, and this leaves
-// them out rather than guessing.
+// What a CRD does not usually say is which of its fields name *other* resources, what its apply
+// order is, and which types it is interchangeable with. Those are the fields a human adds, and
+// this leaves them out rather than guessing. The exception is a CRD that upjet generated -- the
+// Crossplane providers for AWS, GCP, Azure and the rest -- which describes every reference field
+// in one fixed sentence naming the kind it refers to; those are read (see readReference).
 //
 // See §8 of docs/design/resource-type-specs.md.
 
@@ -49,6 +52,12 @@ type CRDSpecOptions struct {
 	// spec are declared explicitly instead, which is what a caller wants when the match is
 	// wrong for their type.
 	MatchPodSpec bool
+
+	// TargetCRDs are CustomResourceDefinitions read only to resolve references: a reference to a
+	// kind defined in one of them is written, and no spec is written for the kind itself. A
+	// provider's types refer to types in services the caller is not registering, and naming
+	// those services' CRDs here keeps the references without registering the services.
+	TargetCRDs []byte
 }
 
 // DefaultCRDSpecOptions returns the options the command line uses.
@@ -60,38 +69,80 @@ func DefaultCRDSpecOptions() CRDSpecOptions {
 // per declared version. A document holding anything else is an error rather than an empty
 // result, since a caller who pointed at the wrong file should hear about it.
 func SpecsFromCRD(data []byte, options CRDSpecOptions) ([]CRDSpec, error) {
-	documents, err := splitYAMLDocuments(data)
+	crds, err := readCRDs(data)
 	if err != nil {
 		return nil, err
 	}
+	if len(crds) == 0 {
+		return nil, fmt.Errorf("no CustomResourceDefinition found")
+	}
+
+	// A reference names its target by group and kind; the version comes from the target's own
+	// CRD, which is why the CRDs read together are indexed before any is read.
+	known := knownTypes{}
+	for _, crd := range crds {
+		known.add(crd)
+	}
+	if len(options.TargetCRDs) > 0 {
+		targets, err := readCRDs(options.TargetCRDs)
+		if err != nil {
+			return nil, fmt.Errorf("reading target CRDs: %w", err)
+		}
+		for _, crd := range targets {
+			known.add(crd)
+		}
+	}
 
 	var specs []CRDSpec
-	crdsSeen := 0
-	for _, document := range documents {
-		var crd map[string]any
-		if err := yaml.Unmarshal(document, &crd); err != nil {
-			return nil, fmt.Errorf("parsing document: %w", err)
-		}
-		if len(crd) == 0 {
-			continue
-		}
-		if stringAt(crd, "kind") != "CustomResourceDefinition" {
-			continue
-		}
-		crdsSeen++
-		versionSpecs, err := specsFromOneCRD(crd, options)
+	for _, crd := range crds {
+		versionSpecs, err := specsFromOneCRD(crd, options, known)
 		if err != nil {
 			return nil, err
 		}
 		specs = append(specs, versionSpecs...)
 	}
-	if crdsSeen == 0 {
-		return nil, fmt.Errorf("no CustomResourceDefinition found")
-	}
 	return specs, nil
 }
 
-func specsFromOneCRD(crd map[string]any, options CRDSpecOptions) ([]CRDSpec, error) {
+// readCRDs returns the CustomResourceDefinitions in a multi-document YAML stream, skipping
+// anything else in it.
+func readCRDs(data []byte) ([]map[string]any, error) {
+	documents, err := splitYAMLDocuments(data)
+	if err != nil {
+		return nil, err
+	}
+	var crds []map[string]any
+	for _, document := range documents {
+		var crd map[string]any
+		if err := yaml.Unmarshal(document, &crd); err != nil {
+			return nil, fmt.Errorf("parsing document: %w", err)
+		}
+		if stringAt(crd, "kind") == "CustomResourceDefinition" {
+			crds = append(crds, crd)
+		}
+	}
+	return crds, nil
+}
+
+// knownTypes maps "group/Kind" to the resource type a reference to that kind names: its storage
+// version, the one the API server keeps it in. Reference matching ignores versions, so any served
+// version would match; the storage version is the one that is always there.
+type knownTypes map[string]api.ResourceType
+
+func (k knownTypes) add(crd map[string]any) {
+	spec := mapAt(crd, "spec")
+	group := stringAt(spec, "group")
+	kind := stringAt(mapAt(spec, "names"), "kind")
+	versions, _ := spec["versions"].([]any)
+	for _, entry := range versions {
+		version, _ := entry.(map[string]any)
+		if storage, _ := version["storage"].(bool); storage {
+			k[group+"/"+kind] = api.ResourceType(group + "/" + stringAt(version, "name") + "/" + kind)
+		}
+	}
+}
+
+func specsFromOneCRD(crd map[string]any, options CRDSpecOptions, known knownTypes) ([]CRDSpec, error) {
 	spec, _ := crd["spec"].(map[string]any)
 	group := stringAt(spec, "group")
 	kind := stringAt(mapAt(spec, "names"), "kind")
@@ -124,7 +175,7 @@ func specsFromOneCRD(crd map[string]any, options CRDSpecOptions) ([]CRDSpec, err
 				Notes: []string{"version " + name + " declares no schema, so only its scope could be read"},
 			}
 		} else {
-			generated = specFromSchema(resourceType, scope, schema, options)
+			generated = specFromSchema(resourceType, group, scope, schema, options, known)
 		}
 		// A version the CRD deprecates, as kubebuilder's deprecatedversion marker declares one,
 		// is a deprecated type, since the version is part of the type.
@@ -143,14 +194,19 @@ type reader struct {
 	exclusiveFields []yamlkit.ExclusiveFieldGroup
 	mapKeyPaths     []string
 	immutablePaths  []string
+	references      []yamlkit.AttributePath
 	podSpecPaths    []string
 	notes           []string
 	options         CRDSpecOptions
+	// group is the API group of the type being read, which a reference to a kind in the same
+	// group leaves unsaid.
+	group string
+	known knownTypes
 }
 
-func specFromSchema(resourceType api.ResourceType, scope yamlkit.Scope, schema map[string]any,
-	options CRDSpecOptions) CRDSpec {
-	r := &reader{options: options}
+func specFromSchema(resourceType api.ResourceType, group string, scope yamlkit.Scope,
+	schema map[string]any, options CRDSpecOptions, known knownTypes) CRDSpec {
+	r := &reader{options: options, group: group, known: known}
 	// metadata is registered universally and status is not authored configuration, so neither
 	// is read. Everything else under the root is.
 	for _, property := range sortedKeys(mapAt(schema, "properties")) {
@@ -199,16 +255,20 @@ func specFromSchema(resourceType api.ResourceType, scope yamlkit.Scope, schema m
 			generated.Spec.MapKeyPaths = append(generated.Spec.MapKeyPaths, path)
 		}
 	}
-	// Immutability is the CRD's own statement about its fields, not part of any shape, so it
-	// survives the embed.
+	// Immutability and references are the CRD's own statements about its fields, not part of
+	// any shape, so they survive the embed.
+	if len(r.immutablePaths) > 0 || len(r.references) > 0 {
+		generated.Spec.Attributes = map[api.AttributeName][]yamlkit.AttributePath{}
+	}
 	if len(r.immutablePaths) > 0 {
 		attributePaths := make([]yamlkit.AttributePath, 0, len(r.immutablePaths))
 		for _, path := range r.immutablePaths {
 			attributePaths = append(attributePaths, yamlkit.AttributePath{Path: path})
 		}
-		generated.Spec.Attributes = map[api.AttributeName][]yamlkit.AttributePath{
-			AttributeNameImmutable: attributePaths,
-		}
+		generated.Spec.Attributes[AttributeNameImmutable] = attributePaths
+	}
+	if len(r.references) > 0 {
+		generated.Spec.Attributes[api.AttributeNameResourceName] = r.references
 	}
 
 	generated.SuggestedEmbeds = embeds
@@ -258,9 +318,70 @@ func (r *reader) walk(schema map[string]any, path string) {
 		}
 		properties := mapAt(schema, "properties")
 		for _, property := range sortedKeys(properties) {
+			r.readReference(mapAt(properties, property), path, property)
 			r.walk(mapAt(properties, property), path+"."+property)
 		}
 	}
+}
+
+// upjet, which generates the Crossplane providers backed by Terraform providers, describes each
+// reference field in one of these sentences: a Ref to a single target, a Refs to a list of them.
+// The service is left out when the target is in the referring type's own group.
+var (
+	upjetReferenceDescription     = regexp.MustCompile(`^Reference to a (\w+)(?: in (\w+))? to populate \w+\.$`)
+	upjetReferenceListDescription = regexp.MustCompile(`^References to (\w+)(?: in (\w+))? to populate \w+\.$`)
+)
+
+// readReference reads a field upjet generated to reference another managed resource: fooRef, an
+// object whose name is the target's metadata.name, or fooRefs, a list of them, each the
+// companion of a field foo that the provider fills in from the target once it exists. A
+// namespaced managed resource's reference carries the target's namespace beside the name, and
+// takes its own when that is left out.
+//
+// The sentence names the target's kind and the service its group is for; the group itself is
+// the service followed by what the referring group has after its own service, so ec2 from
+// eks.aws.upbound.io is ec2.aws.upbound.io, and from the namespaced eks.aws.m.upbound.io is
+// ec2.aws.m.upbound.io.
+func (r *reader) readReference(schema map[string]any, path, property string) {
+	description := strings.Join(strings.Fields(stringAt(schema, "description")), " ")
+	var match []string
+	referencePath := path + "." + property
+	reference := schema
+	switch {
+	case strings.HasSuffix(property, "Refs"):
+		match = upjetReferenceListDescription.FindStringSubmatch(description)
+		referencePath += ".*"
+		reference = mapAt(schema, "items")
+	case strings.HasSuffix(property, "Ref"):
+		match = upjetReferenceDescription.FindStringSubmatch(description)
+	}
+	if match == nil {
+		return
+	}
+	fields := mapAt(reference, "properties")
+	if _, named := fields["name"]; !named {
+		r.note(referencePath + " is described as a reference but has no name field, so it was left out")
+		return
+	}
+
+	kind, service := match[1], match[2]
+	targetGroup := r.group
+	if service != "" {
+		_, providerSuffix, _ := strings.Cut(r.group, ".")
+		targetGroup = service + "." + providerSuffix
+	}
+	target, known := r.known[targetGroup+"/"+kind]
+	if !known {
+		r.note(fmt.Sprintf("%s refers to a %s in %s, whose CRD was not read, so it was left out; "+
+			"read that CRD too, as a target CRD if it is not to be registered, to include it", referencePath, kind, targetGroup))
+		return
+	}
+
+	attributePath := yamlkit.AttributePath{Path: referencePath + ".name", Target: target}
+	if _, scoped := fields["namespace"]; scoped {
+		attributePath.TargetScope = "namespace"
+	}
+	r.references = append(r.references, attributePath)
 }
 
 // readMergeKeys reads the two spellings of "this array is keyed": the structural-schema one that

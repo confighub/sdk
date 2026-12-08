@@ -54,7 +54,8 @@ This is a convenience command that combines two bulk operations:
   1. Clone the upstream space (like "cub space create" in bulk mode), setting the new space's
      "Variant" label to <variant-name>.
   2. Clone every unit from the upstream space into the new space (like "cub unit create" in bulk mode),
-     linking each clone to its upstream unit.
+     linking each clone to its upstream unit. Hidden units are not cloned unless --include-hidden
+     names their reasons.
 
 The first argument is the variant name, which becomes the value of the "Variant" label on the new
 space. The second argument is the slug (or UUID) of the upstream space to clone from. The upstream
@@ -237,6 +238,8 @@ func init() {
 	variantCreateCmd.MarkFlagsMutuallyExclusive("prune", "no-argo-app")
 	variantCreateCmd.Flags().BoolVar(&variantCreateArgs.syncback, "syncback", false, "also link each cloned unit back to its upstream unit, with a MergeUnits link in the upstream space, so changes made in the variant can be merged back into the upstream units (see the draft workflow in the long help)")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.includeOutgoingLinksWhere, "include-outgoing-links-where", "", "where expression selecting which of the upstream units' links to units in other spaces to copy onto the clones; each copy keeps the original unit as its to-unit, so the variant reads from the same producers. Links within the cloned space are always copied and retargeted at the clones")
+	variantCreateCmd.Flags().StringVar(&includeHidden, "include-hidden", "", cloneIncludeHiddenUsage("units of the upstream space")+". \"cub variant promote --include-hidden\" clones those added upstream later")
+	variantCreateCmd.Flags().Lookup("include-hidden").NoOptDefVal = "*"
 	enableWaitFlag(variantCreateCmd)
 	variantCmd.AddCommand(variantCreateCmd)
 }

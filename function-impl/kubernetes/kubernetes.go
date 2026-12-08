@@ -10,6 +10,7 @@ import (
 	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/function/api"
 	"github.com/confighub/sdk/core/function/handler"
+	"github.com/confighub/sdk/function-impl/generic"
 )
 
 func initFunctions(rp *k8skit.K8sResourceProviderType) {
@@ -32,7 +33,7 @@ func initFunctions(rp *k8skit.K8sResourceProviderType) {
 // regexps an accessor is configured with are themselves assembled during init, and a package
 // variable would capture them before that.
 func attributeDescriptors() map[api.AttributeName]yamlkit.AttributeDescriptor {
-	return map[api.AttributeName]yamlkit.AttributeDescriptor{
+	descriptors := map[api.AttributeName]yamlkit.AttributeDescriptor{
 		// Nothing reads the value at an immutable path -- the attribute is a predicate on the
 		// path, read by vet-immutable -- so it has no getter, no setter, and a data type that
 		// admits anything.
@@ -127,6 +128,12 @@ func attributeDescriptors() map[api.AttributeName]yamlkit.AttributeDescriptor {
 			DescribePaths: true,
 		},
 	}
+	// The disruption tiers are predicates on the path, as immutable is, read by vet-disruption,
+	// which compares each path's value across revisions without interpreting it.
+	for _, attributeName := range generic.DisruptionAttributeNames() {
+		descriptors[attributeName] = yamlkit.AttributeDescriptor{DataType: api.DataTypeYAML}
+	}
+	return descriptors
 }
 
 // registerDeclaredAttributePaths registers every attribute path the built-in specs declare.

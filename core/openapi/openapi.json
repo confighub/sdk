@@ -76308,7 +76308,7 @@
           },
           "Reason": {
             "type": "string",
-            "description": "Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkDeleted for an Orphaned one.",
+            "description": "Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkDeleted for an Orphaned one; Deferred for a Create whose Unit a Resumable request has not yet cloned.",
             "x-go-type-skip-optional-pointer": true
           },
           "Slug": {
@@ -76391,6 +76391,11 @@
             ],
             "description": "Reasons to record on the paths each Unit write changes. A later operation must be cleared for them before overwriting those paths. Clearance must cover them, since a write is withheld by guards it is not cleared for, its own included."
           },
+          "IncludeHidden": {
+            "type": "string",
+            "description": "Also clone the upstream Units the Space does not track yet that are hidden for these HiddenReasons, comma-separated, or for any reason but Archived with *, as include_hidden does when a variant is created. Without it no hidden upstream Unit is cloned. A hidden Unit the Space already tracks is promoted either way, and archived Units and ConfigHub/YAML Units are never cloned.",
+            "x-go-type-skip-optional-pointer": true
+          },
           "PriorRevisions": {
             "enum": [
               "Include",
@@ -76406,6 +76411,11 @@
           "Protect": {
             "type": "boolean",
             "description": "Deprecated: use Guards, as {\"Override\":\"Upstream\"}, with a Clearance admitting it. Records each Unit's Override guard on the paths its writes change -- Override=Upstream for a Unit with an upstream Unit, Override=External for one without -- with the clearance to write over one. Accepted only for an Invoke ChangeOrder and for one that follows Insert, Upsert, or TransformPaths Links: refused for a promotion that merges, which the guard holds paths against.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Resumable": {
+            "type": "boolean",
+            "description": "Stop writing in time to return the response before the server's request deadline, and report what was not written as Deferred with Incomplete set. What was written is kept: send the same request again, without ExpectedPlan, which no longer matches, until Incomplete is false. Without it, the promotion writes everything, however long that takes.",
             "x-go-type-skip-optional-pointer": true
           },
           "Revisions": {
@@ -76484,6 +76494,11 @@
             "description": "When Complete, the gates of the ChangeWorkflow's Final, evaluated over each Space of the last Stage. The ChangeOrder's Stage becomes Completed once they all hold.",
             "x-go-type-skip-optional-pointer": true
           },
+          "Incomplete": {
+            "type": "boolean",
+            "description": "A Resumable request ran out of time: the Units and Spaces it did not write have the Reason Deferred. Send the same request again to continue.",
+            "x-go-type-skip-optional-pointer": true
+          },
           "Plan": {
             "type": "string",
             "description": "Digest of the planned actions. Send it as ExpectedPlan to apply exactly this plan.",
@@ -76537,7 +76552,7 @@
           },
           "Reason": {
             "type": "string",
-            "description": "Why the Space was Skipped or Blocked, as a code: Origin, NotInScope, UpstreamPromotedFirst, or UpstreamFailed.",
+            "description": "Why the Space was Skipped or Blocked, as a code: Origin, NotInScope, UpstreamPromotedFirst, or UpstreamFailed; or, for a Space to Promote, Deferred when a Resumable request ran out of time before finishing its writes.",
             "x-go-type-skip-optional-pointer": true
           },
           "SpaceID": {
@@ -76677,7 +76692,7 @@
           },
           "Reason": {
             "type": "string",
-            "description": "For Skip and Unchanged: NotCovered, CreatedAfterChangeOrder, AlreadyTaken, NotChanged when the change does not change the Unit, CreatedInSpace when the Unit was created in this Space rather than cloned into it, or NotSelected when the Revisions named name nothing of its upstream it has not merged, or nothing but Revisions its Link declined, or EndRevision names no revision of its upstream. A Unit in the Space that the change does not change is marked once the Space's writes are done, with both Tags on the Revision the ChangeOrder's PriorRevisions names. For an applied Upgrade or Resolve: NoChange, when the Unit already held the change, so no Revision was made and the ChangeOrder's Tags mark its head.",
+            "description": "For Skip and Unchanged: NotCovered, CreatedAfterChangeOrder, AlreadyTaken, NotChanged when the change does not change the Unit, CreatedInSpace when the Unit was created in this Space rather than cloned into it, or NotSelected when the Revisions named name nothing of its upstream it has not merged, or nothing but Revisions its Link declined, or EndRevision names no revision of its upstream. A Unit in the Space that the change does not change is marked once the Space's writes are done, with both Tags on the Revision the ChangeOrder's PriorRevisions names. For an applied Upgrade or Resolve: NoChange, when the Unit already held the change, so no Revision was made and the ChangeOrder's Tags mark its head. For any action, Deferred when a Resumable request ran out of time before writing the Unit.",
             "x-go-type-skip-optional-pointer": true
           },
           "Slug": {

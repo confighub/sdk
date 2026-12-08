@@ -44,6 +44,11 @@ func TestClassifyManager(t *testing.T) {
 		{"linkerd-destination", CategoryAsyncController},
 		// The API server's own built-in admission plugins.
 		{"kube-apiserver", CategoryAsyncController},
+		// Crossplane's reference resolver, and a provider's own writes.
+		{"managed.crossplane.io/api-simple-reference-resolver", CategoryAsyncController},
+		{"provider", CategoryAsyncController},
+		{"crossplane-kubernetes-provider", CategoryAsyncController},
+		{"provider-helm", CategoryAsyncController},
 		// Names that must NOT be caught by the kubectl prefix
 		{"kube-scheduler", CategoryAsyncController},
 		// Unknown

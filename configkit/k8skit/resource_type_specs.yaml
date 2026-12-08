@@ -18,6 +18,12 @@
 #                    and recreating the resource. Transcribed from Kubernetes validation source
 #                    and from the ACK and Crossplane CRDs. Read by vet-immutable.
 #
+#   disruption-critical, disruption-high, disruption-medium, disruption-low
+#                    How disruptive changing a field is, worst first: the resource's cluster is
+#                    replaced, the resource itself is replaced, its nodes are rolled, or it is
+#                    updated in place but service is affected. Read by vet-disruption, whose
+#                    score-threshold says which of them fail.
+#
 #   hostname         Fields holding a single DNS hostname. Each path must address one hostname
 #                    scalar -- an element of a string array via `*` is fine -- because the
 #                    subdomain and domain within it are read through an accessor at
@@ -948,6 +954,637 @@ resourceTypes:
     attributes:
       immutable:
         - {path: type}
+
+  # ---------------------------------------------------------------------------------------
+  # Crossplane AWS managed resources: which fields cannot change, and how disruptive a change is.
+  #
+  # Terraform replaces a resource when a ForceNew field changes. Crossplane's upjet providers
+  # refuse instead: the managed resource goes Synced=False with "refuse to update the external
+  # resource because the following update requires replacing it" and is retried forever, while
+  # AWS is never touched. So a change to one of these is committed and released and then does
+  # nothing, which is why they are declared rather than left for the provider to report.
+  #
+  # Transcribed from the ForceNew markers in terraform-provider-aws, for the EKS cluster
+  # envelope: the control plane, node groups, addons, and the VPC and IAM resources around
+  # them. Each field's *Ref, *Refs and *Selector companions are declared with it: changing what
+  # a reference names asks for the same replacement, or nothing at all once the provider has
+  # written the resolved value into the spec. The deprecated v1beta1 Cluster and NodeGroup keep
+  # their nested blocks in one-element lists, hence the `*`. Their references, and every other
+  # eks, ec2 and iam type's, are in crossplane_aws_specs.yaml.
+  #
+  # encryptionConfig is disruptive but not immutable: adding it is an in-place update, and only
+  # removing it replaces the cluster.
+  # ---------------------------------------------------------------------------------------
+  - type: ec2.aws.m.upbound.io/v1beta1/EIP
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.domain}
+      disruption-high:
+        - {path: spec.forProvider.domain}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/InternetGateway
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/NATGateway
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.allocationId}
+        - {path: spec.forProvider.allocationIdRef}
+        - {path: spec.forProvider.allocationIdSelector}
+        - {path: spec.forProvider.connectivityType}
+      disruption-high:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.allocationId}
+        - {path: spec.forProvider.allocationIdRef}
+        - {path: spec.forProvider.allocationIdSelector}
+        - {path: spec.forProvider.connectivityType}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/Route
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+      disruption-high:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/RouteTable
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/RouteTableAssociation
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/Subnet
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.availabilityZone}
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.availabilityZone}
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.m.upbound.io/v1beta1/VPC
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.instanceTenancy}
+      disruption-high:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.instanceTenancy}
+
+  - type: ec2.aws.upbound.io/v1beta1/EIP
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.domain}
+      disruption-high:
+        - {path: spec.forProvider.domain}
+
+  - type: ec2.aws.upbound.io/v1beta1/InternetGateway
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.upbound.io/v1beta1/NATGateway
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.allocationId}
+        - {path: spec.forProvider.allocationIdRef}
+        - {path: spec.forProvider.allocationIdSelector}
+        - {path: spec.forProvider.connectivityType}
+      disruption-high:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.allocationId}
+        - {path: spec.forProvider.allocationIdRef}
+        - {path: spec.forProvider.allocationIdSelector}
+        - {path: spec.forProvider.connectivityType}
+
+  - type: ec2.aws.upbound.io/v1beta1/Route
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+      disruption-high:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+
+  - type: ec2.aws.upbound.io/v1beta1/RouteTable
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.upbound.io/v1beta1/RouteTableAssociation
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.subnetId}
+        - {path: spec.forProvider.subnetIdRef}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+
+  - type: ec2.aws.upbound.io/v1beta1/Subnet
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.availabilityZone}
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.availabilityZone}
+        - {path: spec.forProvider.vpcId}
+        - {path: spec.forProvider.vpcIdRef}
+        - {path: spec.forProvider.vpcIdSelector}
+
+  - type: ec2.aws.upbound.io/v1beta1/VPC
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.instanceTenancy}
+      disruption-high:
+        - {path: spec.forProvider.cidrBlock}
+        - {path: spec.forProvider.instanceTenancy}
+
+  - type: ec2.aws.upbound.io/v1beta2/Route
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+      disruption-high:
+        - {path: spec.forProvider.routeTableId}
+        - {path: spec.forProvider.routeTableIdRef}
+        - {path: spec.forProvider.routeTableIdSelector}
+        - {path: spec.forProvider.destinationCidrBlock}
+
+  - type: eks.aws.m.upbound.io/v1beta1/Addon
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.addonName}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespaceConfig}
+      disruption-high:
+        - {path: spec.forProvider.addonName}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespaceConfig}
+      disruption-low:
+        - {path: spec.forProvider.addonVersion}
+        - {path: spec.forProvider.configurationValues}
+
+  - type: eks.aws.m.upbound.io/v1beta1/Cluster
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+      disruption-critical:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+        - {path: spec.forProvider.encryptionConfig}
+      disruption-low:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.computeConfig}
+        - {path: spec.forProvider.storageConfig}
+        - {path: spec.forProvider.kubernetesNetworkConfig.elasticLoadBalancing}
+
+  - type: eks.aws.m.upbound.io/v1beta1/FargateProfile
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.podExecutionRoleArn}
+        - {path: spec.forProvider.podExecutionRoleArnRef}
+        - {path: spec.forProvider.podExecutionRoleArnSelector}
+        - {path: spec.forProvider.selector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.podExecutionRoleArn}
+        - {path: spec.forProvider.podExecutionRoleArnRef}
+        - {path: spec.forProvider.podExecutionRoleArnSelector}
+        - {path: spec.forProvider.selector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+
+  - type: eks.aws.m.upbound.io/v1beta1/NodeGroup
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.id}
+        - {path: spec.forProvider.launchTemplate.name}
+      disruption-high:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.id}
+        - {path: spec.forProvider.launchTemplate.name}
+      disruption-medium:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.versionRef}
+        - {path: spec.forProvider.versionSelector}
+        - {path: spec.forProvider.releaseVersion}
+        - {path: spec.forProvider.launchTemplate.version}
+        - {path: spec.forProvider.forceUpdateVersion}
+
+  - type: eks.aws.m.upbound.io/v1beta1/PodIdentityAssociation
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespace}
+        - {path: spec.forProvider.serviceAccount}
+      disruption-high:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespace}
+        - {path: spec.forProvider.serviceAccount}
+
+  - type: eks.aws.upbound.io/v1beta1/Addon
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.addonName}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespaceConfig}
+      disruption-high:
+        - {path: spec.forProvider.addonName}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespaceConfig}
+      disruption-low:
+        - {path: spec.forProvider.addonVersion}
+        - {path: spec.forProvider.configurationValues}
+
+  - type: eks.aws.upbound.io/v1beta1/Cluster
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.*.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.*.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.*.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+      disruption-critical:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.*.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.*.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.*.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+        - {path: spec.forProvider.encryptionConfig}
+      disruption-low:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.computeConfig}
+        - {path: spec.forProvider.storageConfig}
+        - {path: spec.forProvider.kubernetesNetworkConfig.*.elasticLoadBalancing}
+
+  - type: eks.aws.upbound.io/v1beta1/FargateProfile
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.podExecutionRoleArn}
+        - {path: spec.forProvider.podExecutionRoleArnRef}
+        - {path: spec.forProvider.podExecutionRoleArnSelector}
+        - {path: spec.forProvider.selector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+      disruption-high:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.podExecutionRoleArn}
+        - {path: spec.forProvider.podExecutionRoleArnRef}
+        - {path: spec.forProvider.podExecutionRoleArnSelector}
+        - {path: spec.forProvider.selector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+
+  - type: eks.aws.upbound.io/v1beta1/NodeGroup
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.*.id}
+        - {path: spec.forProvider.launchTemplate.*.name}
+      disruption-high:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.*.id}
+        - {path: spec.forProvider.launchTemplate.*.name}
+      disruption-medium:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.versionRef}
+        - {path: spec.forProvider.versionSelector}
+        - {path: spec.forProvider.releaseVersion}
+        - {path: spec.forProvider.launchTemplate.*.version}
+        - {path: spec.forProvider.forceUpdateVersion}
+
+  - type: eks.aws.upbound.io/v1beta1/PodIdentityAssociation
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespace}
+        - {path: spec.forProvider.serviceAccount}
+      disruption-high:
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.namespace}
+        - {path: spec.forProvider.serviceAccount}
+
+  - type: eks.aws.upbound.io/v1beta2/Cluster
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+      disruption-critical:
+        - {path: spec.forProvider.roleArn}
+        - {path: spec.forProvider.roleArnRef}
+        - {path: spec.forProvider.roleArnSelector}
+        - {path: spec.forProvider.bootstrapSelfManagedAddons}
+        - {path: spec.forProvider.accessConfig.bootstrapClusterCreatorAdminPermissions}
+        - {path: spec.forProvider.kubernetesNetworkConfig.ipFamily}
+        - {path: spec.forProvider.kubernetesNetworkConfig.serviceIpv4Cidr}
+        - {path: spec.forProvider.outpostConfig}
+        - {path: spec.forProvider.encryptionConfig}
+      disruption-low:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.computeConfig}
+        - {path: spec.forProvider.storageConfig}
+        - {path: spec.forProvider.kubernetesNetworkConfig.elasticLoadBalancing}
+
+  - type: eks.aws.upbound.io/v1beta2/NodeGroup
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.id}
+        - {path: spec.forProvider.launchTemplate.name}
+      disruption-high:
+        - {path: spec.forProvider.amiType}
+        - {path: spec.forProvider.capacityType}
+        - {path: spec.forProvider.instanceTypes}
+        - {path: spec.forProvider.diskSize}
+        - {path: spec.forProvider.clusterName}
+        - {path: spec.forProvider.clusterNameRef}
+        - {path: spec.forProvider.clusterNameSelector}
+        - {path: spec.forProvider.nodeRoleArn}
+        - {path: spec.forProvider.nodeRoleArnRef}
+        - {path: spec.forProvider.nodeRoleArnSelector}
+        - {path: spec.forProvider.subnetIds}
+        - {path: spec.forProvider.subnetIdRefs}
+        - {path: spec.forProvider.subnetIdSelector}
+        - {path: spec.forProvider.remoteAccess}
+        - {path: spec.forProvider.launchTemplate.id}
+        - {path: spec.forProvider.launchTemplate.name}
+      disruption-medium:
+        - {path: spec.forProvider.version}
+        - {path: spec.forProvider.versionRef}
+        - {path: spec.forProvider.versionSelector}
+        - {path: spec.forProvider.releaseVersion}
+        - {path: spec.forProvider.launchTemplate.version}
+        - {path: spec.forProvider.forceUpdateVersion}
+
+  - type: iam.aws.m.upbound.io/v1beta1/RolePolicyAttachment
+    scope: Namespaced
+    attributes:
+      immutable:
+        - {path: spec.forProvider.policyArn}
+        - {path: spec.forProvider.policyArnRef}
+        - {path: spec.forProvider.policyArnSelector}
+        - {path: spec.forProvider.role}
+        - {path: spec.forProvider.roleRef}
+        - {path: spec.forProvider.roleSelector}
+      disruption-high:
+        - {path: spec.forProvider.policyArn}
+        - {path: spec.forProvider.policyArnRef}
+        - {path: spec.forProvider.policyArnSelector}
+        - {path: spec.forProvider.role}
+        - {path: spec.forProvider.roleRef}
+        - {path: spec.forProvider.roleSelector}
+
+  - type: iam.aws.upbound.io/v1beta1/RolePolicyAttachment
+    scope: Cluster
+    attributes:
+      immutable:
+        - {path: spec.forProvider.policyArn}
+        - {path: spec.forProvider.policyArnRef}
+        - {path: spec.forProvider.policyArnSelector}
+        - {path: spec.forProvider.role}
+        - {path: spec.forProvider.roleRef}
+        - {path: spec.forProvider.roleSelector}
+      disruption-high:
+        - {path: spec.forProvider.policyArn}
+        - {path: spec.forProvider.policyArnRef}
+        - {path: spec.forProvider.policyArnSelector}
+        - {path: spec.forProvider.role}
+        - {path: spec.forProvider.roleRef}
+        - {path: spec.forProvider.roleSelector}
 
   # ---------------------------------------------------------------------------------------
   # Types whose only declared fact is where the labels that select their pods live.

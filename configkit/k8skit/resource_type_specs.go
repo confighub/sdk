@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -25,11 +26,27 @@ import (
 //go:embed resource_type_specs.yaml
 var builtinSpecSetYAML []byte
 
+// The Crossplane AWS provider's eks, ec2 and iam types are generated from its CRDs rather than
+// written by hand, and are kept in a file of their own so that regenerating them touches nothing
+// else. They are part of the built-in set all the same.
+//
+//go:embed crossplane_aws_specs.yaml
+var crossplaneAWSSpecSetYAML []byte
+
 // BuiltinSpecSet returns the built-in Kubernetes resource-type specs, parsed. Callers that
 // want to add types compile it alongside their own sets rather than mutating it; the returned
 // value is a fresh parse, so a caller cannot disturb the compiled built-ins.
 func BuiltinSpecSet() (yamlkit.SpecSet, error) {
-	return yamlkit.LoadSpecSet(builtinSpecSetYAML)
+	set, err := yamlkit.LoadSpecSet(builtinSpecSetYAML)
+	if err != nil {
+		return yamlkit.SpecSet{}, err
+	}
+	crossplane, err := yamlkit.LoadSpecSet(crossplaneAWSSpecSetYAML)
+	if err != nil {
+		return yamlkit.SpecSet{}, fmt.Errorf("crossplane_aws_specs.yaml: %w", err)
+	}
+	set.ResourceTypes = append(set.ResourceTypes, crossplane.ResourceTypes...)
+	return set, nil
 }
 
 // compiledK8sSpecs holds the structure lookups the merge engine reads, compiled once at init.

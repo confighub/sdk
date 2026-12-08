@@ -30,6 +30,17 @@ var disruptionTiers = []struct {
 	{"low", api.ScoreLow},
 }
 
+// DisruptionAttributeNames returns the per-severity attribute names vet-disruption reads under
+// the default prefix, worst first. A toolchain declaring disruption paths in its resource-type
+// specs registers a descriptor for each.
+func DisruptionAttributeNames() []api.AttributeName {
+	names := make([]api.AttributeName, 0, len(disruptionTiers))
+	for _, tier := range disruptionTiers {
+		names = append(names, api.AttributeName(DefaultDisruptionAttributePrefix+"-"+tier.suffix))
+	}
+	return names
+}
+
 // disruptionOtherDataPreference is the order in which baselines are accepted.
 //
 // LastReleasedRevisionNum is "what the target was last told", and it is what the GitOps release
