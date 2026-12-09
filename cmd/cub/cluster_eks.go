@@ -49,7 +49,7 @@ func clusterAWSArgs(profile, region string, args ...string) []string {
 // the error, since that is where the CLI explains itself.
 func clusterAWS(ctx context.Context, profile, region string, args ...string) ([]byte, error) {
 	if _, err := exec.LookPath("aws"); err != nil {
-		return nil, fmt.Errorf("aws not found on PATH; --eks-cluster needs the AWS CLI")
+		return nil, fmt.Errorf("aws not found on PATH; --provider eks needs the AWS CLI")
 	}
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "aws", clusterAWSArgs(profile, region, args...)...)
@@ -78,7 +78,8 @@ func clusterEKSKubeconfig(ctx context.Context, profile, region, cluster, path st
 //
 // sts:GetCallerIdentity returns the SESSION for anything assumed — an SSO login
 // reports arn:aws:sts::123:assumed-role/AWSReservedSSO_Admin_abc/user@example.com
-// — and EKS wants the underlying role, arn:aws:iam::123:role/AWSReservedSSO_Admin_abc.
+// — and EKS wants the underlying role, arn:aws:iam::123:role/AWSReservedSSO_Admin_abc,
+// with its path, which clusterEKSCallerPrincipal reads from IAM.
 // Passing the session ARN is accepted by nothing and the error does not explain
 // why. An IAM user ARN needs no conversion.
 func clusterEKSAccessEntryPrincipal(callerARN string) string {
@@ -106,7 +107,34 @@ func clusterEKSCallerPrincipal(ctx context.Context, profile, region string) (str
 	if err := json.Unmarshal(out, &id); err != nil || id.Arn == "" {
 		return "", fmt.Errorf("sts get-caller-identity returned no Arn")
 	}
-	return clusterEKSAccessEntryPrincipal(id.Arn), nil
+	principal := clusterEKSAccessEntryPrincipal(id.Arn)
+	if principal == id.Arn {
+		return principal, nil
+	}
+	// The session names the role but not its path, and EKS takes only the
+	// role's full ARN. An SSO role's path, such as
+	// /aws-reserved/sso.amazonaws.com/us-west-2/, depends on the identity
+	// center's region, so it is read from IAM.
+	roleName := principal[strings.LastIndex(principal, "/")+1:]
+	out, err = clusterAWS(ctx, profile, region, "iam", "get-role", "--role-name", roleName,
+		"--query", "Role.Arn", "--output", "text")
+	if err == nil {
+		if arn := strings.TrimSpace(string(out)); strings.HasPrefix(arn, "arn:") {
+			return arn, nil
+		}
+		err = fmt.Errorf("iam get-role returned %q", strings.TrimSpace(string(out)))
+	}
+	// Without iam:GetRole, the ARN without a path is still right for a role at
+	// the root. An SSO role is never at the root, so that ARN would only be
+	// refused by EKS, with an error that does not say why.
+	if strings.HasPrefix(roleName, "AWSReservedSSO_") {
+		rolePrefix := strings.TrimSuffix(principal, roleName)
+		return "", fmt.Errorf("could not read the path of SSO role %s, which needs iam:GetRole: %w\n"+
+			"EKS takes the role's full ARN, %saws-reserved/sso.amazonaws.com/<identity-center-region>/%s;\n"+
+			"grant iam:GetRole, or create the access entry by hand with that ARN",
+			roleName, err, rolePrefix, roleName)
+	}
+	return principal, nil
 }
 
 // clusterEKSHasAccessEntry reports whether the principal has an access entry

@@ -143,6 +143,7 @@ func registerMetadataFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResour
 	}); err != nil {
 		slog.Error("failed to register function", "error", err)
 	}
+	registerSetNamePrefix(fh, rp)
 	nameParameters := []api.FunctionParameter{
 		{
 			ParameterName: "name",

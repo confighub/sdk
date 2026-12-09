@@ -4,8 +4,12 @@
 package main
 
 import (
+	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -419,6 +423,59 @@ func TestClusterUnitTargetUIAnnotations(t *testing.T) {
 			got := clusterUnitTargetUIAnnotations(tc.targetAnnotations, tc.unitName)
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// An assumed role's session ARN carries no path, and EKS takes only the role's
+// full ARN, so the caller's principal is read from IAM. A fake aws on PATH
+// answers the two calls.
+func TestClusterEKSCallerPrincipalReadsRolePath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake aws is a shell script")
+	}
+	cases := []struct {
+		name, role, getRole, want, wantErr string
+	}{
+		{name: "SSO role with a path", role: "AWSReservedSSO_Admin_abc",
+			getRole: "arn:aws:iam::1:role/aws-reserved/sso.amazonaws.com/us-west-2/AWSReservedSSO_Admin_abc",
+			want:    "arn:aws:iam::1:role/aws-reserved/sso.amazonaws.com/us-west-2/AWSReservedSSO_Admin_abc"},
+		// An SSO role is never at the root, so without iam:GetRole there is no
+		// ARN EKS would take, and the error says what to grant.
+		{name: "SSO role, get-role refused", role: "AWSReservedSSO_Admin_abc",
+			wantErr: "arn:aws:iam::1:role/aws-reserved/sso.amazonaws.com/<identity-center-region>/AWSReservedSSO_Admin_abc"},
+		// Other roles are usually at the root, where the ARN without a path is right.
+		{name: "other role, get-role refused", role: "deployer",
+			want: "arn:aws:iam::1:role/deployer"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			getRole := "echo 'AccessDenied' >&2; exit 254"
+			if tc.getRole != "" {
+				getRole = "echo '" + tc.getRole + "'"
+			}
+			script := "#!/bin/sh\ncase \"$*\" in\n" +
+				"*get-caller-identity*) echo '{\"Arn\": \"arn:aws:sts::1:assumed-role/" + tc.role + "/user@example.com\"}' ;;\n" +
+				"*get-role*" + tc.role + "*) " + getRole + " ;;\n" +
+				"*) echo \"unexpected: $*\" >&2; exit 2 ;;\nesac\n"
+			if err := os.WriteFile(filepath.Join(dir, "aws"), []byte(script), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", dir)
+			got, err := clusterEKSCallerPrincipal(context.Background(), "", "")
+			if tc.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantErr) || !strings.Contains(err.Error(), "iam:GetRole") {
+					t.Fatalf("err = %v, want one naming iam:GetRole and %s", err, tc.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tc.want {
+				t.Errorf("principal = %q, want %q", got, tc.want)
 			}
 		})
 	}

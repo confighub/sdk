@@ -145,6 +145,8 @@ func clusterJoinHostPort(host, port string) string {
 // plain HTTP. The advertised registry URL states its own transport, so it
 // answers for itself when set; otherwise an http:// API URL implies an http://
 // OCI endpoint (the local-dev case) and anything else (https://) uses TLS.
+// Plain HTTP to a registry that is not on this machine is warned about: the
+// controller sends its long-lived pull token to it over the network unencrypted.
 func clusterOCIInsecure(ociURL, apiURL string) (bool, error) {
 	target := ociURL
 	if target == "" {
@@ -153,6 +155,9 @@ func clusterOCIInsecure(ociURL, apiURL string) (bool, error) {
 	u, err := url.Parse(target)
 	if err != nil {
 		return false, fmt.Errorf("parse %q: %w", target, err)
+	}
+	if plainHTTPToRemoteHost(target) {
+		printWarning(fmt.Sprintf("the registry at %s is plain HTTP to a host cub does not recognize as this machine, so the controller's pull token may cross a network unencrypted; serve the registry over https:// and set OCI_EXTERNAL_URL on the ConfigHub server to that URL", target))
 	}
 	return strings.EqualFold(u.Scheme, "http"), nil
 }

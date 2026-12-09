@@ -64,6 +64,11 @@ func InitializeClient(ctx *Context) (*goclientnew.ClientWithResponses, error) {
 				opts.Token = ""
 			}
 		}
+		// Shell completion runs on every tab press and prints its candidates to
+		// the terminal, where a warning would land in the middle of the line.
+		if plainHTTPToRemoteHost(opts.ServerURL) && !isShellCompletion() {
+			printWarning(fmt.Sprintf("the server %s is plain HTTP to a host cub does not recognize as this machine, so your credentials may cross a network unencrypted; use its https:// URL", opts.ServerURL))
+		}
 	}
 	c, err := cubapi.NewClient(opts)
 	if err != nil {
