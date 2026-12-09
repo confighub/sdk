@@ -6,6 +6,7 @@ package kubernetes
 import (
 	"fmt"
 	"log/slog"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -28,9 +29,9 @@ func registerMetadataFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResour
 				{
 					ParameterName: "cluster-scoped-types",
 					Required:      false,
-					Description:   "Additional Kubernetes resource types to treat as cluster-scoped, as a comma-separated list of apiVersion/Kind (e.g. \"example.com/v1/Foo,example.com/v1/Bar\")",
+					Description:   "Additional Kubernetes resource types to treat as cluster-scoped. " + clusterScopedTypesDescription,
 					DataType:      api.DataTypeCSV,
-					Example:       "example.com/v1/Foo,example.com/v1/Bar",
+					Example:       clusterScopedTypesExample,
 				},
 			},
 			Mutating:              true,
@@ -52,9 +53,9 @@ func registerMetadataFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResour
 				{
 					ParameterName: "cluster-scoped-types",
 					Required:      false,
-					Description:   "Additional Kubernetes resource types to treat as cluster-scoped, which need no namespace, as a comma-separated list of apiVersion/Kind (e.g. \"example.com/v1/Foo,example.com/v1/Bar\")",
+					Description:   "Additional Kubernetes resource types to treat as cluster-scoped, which need no namespace. " + clusterScopedTypesDescription,
 					DataType:      api.DataTypeCSV,
-					Example:       "example.com/v1/Foo,example.com/v1/Bar",
+					Example:       clusterScopedTypesExample,
 				},
 			},
 			OutputInfo: &api.FunctionOutput{
@@ -120,9 +121,9 @@ func registerMetadataFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResour
 		{
 			ParameterName: "cluster-scoped-types",
 			Required:      false,
-			Description:   "Additional Kubernetes resource types to treat as cluster-scoped (and therefore leave without a namespace), as a comma-separated list of apiVersion/Kind (e.g. \"example.com/v1/Foo,example.com/v1/Bar\")",
+			Description:   "Additional Kubernetes resource types to treat as cluster-scoped, and so leave without a namespace. " + clusterScopedTypesDescription,
 			DataType:      api.DataTypeCSV,
-			Example:       "example.com/v1/Foo,example.com/v1/Bar",
+			Example:       clusterScopedTypesExample,
 		},
 	}
 	setNamespaceResourceTypes := yamlkit.ResourceTypesForAttribute(AttributeNameNamespaceNameReference, rp)
@@ -394,31 +395,85 @@ func makeK8sFnEnsureNamespaces(rp *k8skit.K8sResourceProviderType) handler.Funct
 	}
 }
 
-// clusterScopedTypesArgument returns the types the cluster-scoped-types argument names, keyed
-// without the API version: a type names its kind in every version. It is nil when there are none.
-func clusterScopedTypesArgument(rp *k8skit.K8sResourceProviderType, args []api.FunctionArgument) (map[api.ResourceType]bool, error) {
-	var extraClusterScoped map[api.ResourceType]bool
+// clusterScopedTypesDescription and clusterScopedTypesExample describe the cluster-scoped-types
+// parameter, which the namespace functions share.
+const (
+	clusterScopedTypesDescription = "A comma-separated list of apiVersion/Kind, each naming its kind in every version " +
+		"(e.g. \"example.com/v1/Foo\"). An entry with *, ? or [...] is a pattern over group/version/Kind, matched " +
+		"segment by segment as by path.Match: \"platform.example.com/*/X*\" names every kind whose name starts " +
+		"with X in that group, as a platform's Crossplane composite resources do and its claims do not, and " +
+		"\"*.example.com/*/*\" every kind in every group under example.com."
+	clusterScopedTypesExample = "example.com/v1/Foo,platform.example.com/*/X*"
+)
+
+// clusterScopedTypes is what the cluster-scoped-types argument names: types, each in every
+// version, and patterns over group/version/Kind. The zero value names none.
+type clusterScopedTypes struct {
+	types    map[api.ResourceType]bool
+	patterns []string
+}
+
+// isEmpty reports whether the argument named nothing.
+func (c clusterScopedTypes) isEmpty() bool {
+	return len(c.types) == 0 && len(c.patterns) == 0
+}
+
+// matches reports whether the argument names a resource type.
+func (c clusterScopedTypes) matches(rp *k8skit.K8sResourceProviderType, resourceType api.ResourceType) bool {
+	if c.types[rp.RemoveAPIVersionFromResourceType(resourceType)] {
+		return true
+	}
+	for _, pattern := range c.patterns {
+		// A pattern cannot have syntax errors here: clusterScopedTypesArgument checked it.
+		if matched, _ := path.Match(pattern, string(resourceType)); matched {
+			return true
+		}
+	}
+	return false
+}
+
+// clusterScopedTypesArgument returns what the cluster-scoped-types argument names. A type is
+// keyed without the API version, since it names its kind in every version. A pattern has to name
+// all three of group, version and Kind: a type without a group is a core type, every one of which
+// ConfigHub already knows the scope of.
+func clusterScopedTypesArgument(rp *k8skit.K8sResourceProviderType, args []api.FunctionArgument) (clusterScopedTypes, error) {
+	var named clusterScopedTypes
 	for _, arg := range args {
 		if arg.ParameterName != "cluster-scoped-types" {
 			continue
 		}
-		types, err := api.ParseStringArrayCSV(arg.Value)
+		entries, err := api.ParseStringArrayCSV(arg.Value)
 		if err != nil {
-			return nil, fmt.Errorf("cluster-scoped-types: %w", err)
+			return clusterScopedTypes{}, fmt.Errorf("cluster-scoped-types: %w", err)
 		}
-		if len(types) > 0 {
-			extraClusterScoped = make(map[api.ResourceType]bool, len(types))
-			for _, t := range types {
-				extraClusterScoped[rp.RemoveAPIVersionFromResourceType(api.ResourceType(t))] = true
+		for _, entry := range entries {
+			entry = strings.TrimSpace(entry)
+			if entry == "" {
+				continue
 			}
+			if !strings.ContainsAny(entry, "*?[") {
+				if named.types == nil {
+					named.types = make(map[api.ResourceType]bool)
+				}
+				named.types[rp.RemoveAPIVersionFromResourceType(api.ResourceType(entry))] = true
+				continue
+			}
+			if strings.Count(entry, "/") != 2 {
+				return clusterScopedTypes{}, fmt.Errorf("cluster-scoped-types: pattern %q does not name group/version/Kind; "+
+					"write a version as * to match every one, as in platform.example.com/*/X*", entry)
+			}
+			if _, err := path.Match(entry, ""); err != nil {
+				return clusterScopedTypes{}, fmt.Errorf("cluster-scoped-types: pattern %q: %w", entry, err)
+			}
+			named.patterns = append(named.patterns, entry)
 		}
 	}
-	return extraClusterScoped, nil
+	return named, nil
 }
 
 // needsNamespace reports whether a resource lacks the namespace it should have: it sets none, and
 // its type is neither known to be cluster-scoped nor named in extraClusterScoped.
-func needsNamespace(rp *k8skit.K8sResourceProviderType, resourceInfo *api.ResourceInfo, extraClusterScoped map[api.ResourceType]bool) (bool, error) {
+func needsNamespace(rp *k8skit.K8sResourceProviderType, resourceInfo *api.ResourceInfo, extraClusterScoped clusterScopedTypes) (bool, error) {
 	nameSegments := strings.Split(string(resourceInfo.ResourceName), "/")
 	if len(nameSegments) != 2 {
 		return false, fmt.Errorf("improperly formatted resource name %s", string(resourceInfo.ResourceName))
@@ -427,7 +482,7 @@ func needsNamespace(rp *k8skit.K8sResourceProviderType, resourceInfo *api.Resour
 		return false, nil
 	}
 	return !k8skit.IsResourceTypeClusterScoped(resourceInfo.ResourceType) &&
-		!extraClusterScoped[rp.RemoveAPIVersionFromResourceType(resourceInfo.ResourceType)], nil
+		!extraClusterScoped.matches(rp, resourceInfo.ResourceType), nil
 }
 
 func k8sFnEnsureNamespaces(rp *k8skit.K8sResourceProviderType, options *api.FunctionOptions, parsedData gaby.Container, args []api.FunctionArgument) (gaby.Container, any, error) {
@@ -571,7 +626,7 @@ func k8sFnSetNamespace(rp *k8skit.K8sResourceProviderType, options *api.Function
 	}
 
 	resourceTypeToPaths := yamlkit.GetPathRegistryForAttributeName(rp, AttributeNameNamespaceNameReference)
-	if len(extraClusterScoped) > 0 {
+	if !extraClusterScoped.isEmpty() {
 		resourceTypeToPaths = overlayClusterScopedExceptions(rp, resourceTypeToPaths, extraClusterScoped)
 	}
 	updater := func(current string) string {
@@ -621,7 +676,7 @@ func k8sFnSetNamespace(rp *k8skit.K8sResourceProviderType, options *api.Function
 func overlayClusterScopedExceptions(
 	rp *k8skit.K8sResourceProviderType,
 	registry api.ResourceTypeToPathToVisitorInfoType,
-	extra map[api.ResourceType]bool,
+	extra clusterScopedTypes,
 ) api.ResourceTypeToPathToVisitorInfoType {
 	anyPaths, ok := registry[api.ResourceType(api.ResourceTypeAny)]
 	if !ok {
@@ -636,7 +691,7 @@ func overlayClusterScopedExceptions(
 		clone := *info
 		base := info
 		clone.TypeExceptionFunc = api.TypeExceptionPredicate(func(rt api.ResourceType) bool {
-			return extra[rp.RemoveAPIVersionFromResourceType(rt)] || base.SkipsResourceType(rt)
+			return extra.matches(rp, rt) || base.SkipsResourceType(rt)
 		})
 		overlaid[path] = &clone
 	}

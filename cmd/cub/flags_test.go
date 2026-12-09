@@ -168,7 +168,7 @@ var entityFieldFlags = map[string][]string{
 	"space update":       {"where-attribute", "attribute-filter", "where-trigger", "trigger-filter"},
 	"variant create":     {"release-target", "permission"},
 	"unit create":        {"unreleasable"},
-	"unit update":        {"toolchain", "unreleasable"},
+	"unit update":        {"unreleasable"},
 	"link create":        {"update-type"},
 	"view update":        {"of"},
 	"invocation create":  {"parameter"},
@@ -189,7 +189,7 @@ func TestEntityFieldFlagsAreRegistered(t *testing.T) {
 
 // A flag for a field that cannot change after creation would only ever restate the value.
 func TestUpdateHasNoFlagForImmutableField(t *testing.T) {
-	for path, flag := range map[string]string{"link update": "update-type"} {
+	for path, flag := range map[string]string{"link update": "update-type", "unit update": "toolchain"} {
 		if findCommand(t, path).Flags().Lookup(flag) != nil {
 			t.Errorf("cub %s has --%s, which names an immutable field", path, flag)
 		}

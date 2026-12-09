@@ -110,6 +110,14 @@ func TestVetNamespaceClusterScopedTypes(t *testing.T) {
 	assert.Empty(t, result.FailedAttributes)
 }
 
+// A pattern in cluster-scoped-types excuses every kind it matches, in every version.
+func TestVetNamespaceClusterScopedTypePatterns(t *testing.T) {
+	result := vetNamespace(t, namespaceFixture, api.FunctionArgument{
+		ParameterName: "cluster-scoped-types", Value: "example.com/*/W*,apps/*/*",
+	})
+	assert.Equal(t, []string{"v1/ConfigMap /empty-namespace"}, failedResources(result))
+}
+
 // vet-namespace fails exactly the resources ensure-namespaces gives a namespace, which then pass.
 func TestVetNamespaceMatchesEnsureNamespaces(t *testing.T) {
 	docs, err := gaby.ParseAll([]byte(namespaceFixture))

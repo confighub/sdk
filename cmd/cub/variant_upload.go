@@ -110,7 +110,9 @@ with its source name (--source-name, defaulting to --component), and a Unit belo
 to another source, or to no source, is never written or emptied — so one Space can
 hold several sources and hand-written Units side by side.
 
-Rendered Secrets are never uploaded — apply them out-of-band. AppConfig ConfigMaps
+A rendered Secret with values in data or stringData is never uploaded: apply it
+out-of-band. One with neither, as charts create for a controller to fill in on the
+cluster, is uploaded like any other resource. AppConfig ConfigMaps
 (carrying the confighub.com/toolchain annotation) are expanded into an AppConfig data
 Unit, a render-configmap Invocation, a placeholder Unit, and an Upsert link. The link
 guards the ConfigMaps it renders with Link=Upsert, so another change to them, such as an

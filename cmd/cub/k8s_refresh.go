@@ -42,7 +42,10 @@ What refresh actually does, in order:
      workload controllers, HPA/VPA, cert-manager, the API server's own admission
      plugins, and a Crossplane provider resolving references and late-initializing
      fields). Resource quantities are normalized so "2000m" and "2" don't read
-     as a change.
+     as a change. A Secret's data and stringData are left out of the comparison:
+     refresh neither copies values from the cluster into a unit, such as the
+     certificates a controller writes into a Secret released empty, nor removes
+     values a unit already holds.
 
      That includes a Crossplane external name the provider chose, such as a VPC
      ID, so the Unit does not record which cloud resource it maps to; recreate
@@ -238,12 +241,42 @@ func computeClusterDrift(releasedData, liveData, resourceType, name string) (api
 			!matchesResourceName(rm.Resource, name) {
 			continue
 		}
+		if api.SameResourceType(refreshResourceIdentifier, rm.Resource.ResourceType, secretResourceType) {
+			rm = withoutSecretValues(rm)
+		}
 		if isNoOpMutation(rm) {
 			continue
 		}
 		drift = append(drift, rm)
 	}
 	return drift, nil
+}
+
+const secretResourceType api.ResourceType = "v1/Secret"
+
+// withoutSecretValues drops a Secret's data and stringData from its mutations. Refresh never
+// changes a Secret's values in a unit, in either direction: it never copies values a
+// controller wrote on the cluster into the unit, and it never removes values a unit already
+// holds, which the cleaned live object lacks because the cleanup strips them. A mutation left
+// with nothing to change becomes a no-op.
+func withoutSecretValues(rm api.ResourceMutation) api.ResourceMutation {
+	var kept api.MutationMap
+	for path, info := range rm.PathMutationMap {
+		p := string(path)
+		if p == "data" || p == "stringData" || strings.HasPrefix(p, "data.") || strings.HasPrefix(p, "stringData.") {
+			continue
+		}
+		if kept == nil {
+			kept = api.MutationMap{}
+		}
+		kept[path] = info
+	}
+	rm.PathMutationMap = kept
+	if len(kept) == 0 && len(rm.ArrayOrders) == 0 && len(rm.ArrayElementAliases) == 0 &&
+		rm.ResourceMutationInfo.MutationType == api.MutationTypeUpdate {
+		rm.ResourceMutationInfo.MutationType = api.MutationTypeNone
+	}
+	return rm
 }
 
 // isNoOpMutation reports whether a resource mutation says nothing changed. Array ordering

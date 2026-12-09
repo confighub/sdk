@@ -8378,7 +8378,7 @@ type Unit struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	TargetID *openapi_types.UUID `json:"TargetID,omitempty" yaml:"TargetID,omitempty"`
 
-	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML".
+	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML". It cannot be changed once the Unit is created.
 	ToolchainType string `json:"ToolchainType" yaml:"ToolchainType"`
 
 	// UnitID Unique identifier for a Unit.
@@ -8834,7 +8834,7 @@ type UploadComponentResult struct {
 	// NamespaceCollision Set when CreateNamespace was asked for but the bundle already carried the release Namespace.
 	NamespaceCollision *UploadNamespaceCollision `json:"NamespaceCollision,omitempty" yaml:"NamespaceCollision,omitempty"`
 
-	// SkippedSecrets Secret resources dropped from the bundle, as Kind/namespace/name. Secrets are never uploaded.
+	// SkippedSecrets Secret resources dropped from the bundle, as Kind/namespace/name: those with an entry in data or stringData, which are never uploaded. A Secret with neither is uploaded like any other resource.
 	SkippedSecrets []string            `json:"SkippedSecrets,omitempty" yaml:"SkippedSecrets,omitempty"`
 	SourceName     string              `json:"SourceName,omitempty" yaml:"SourceName,omitempty"`
 	Spaces         []UploadSpaceResult `json:"Spaces,omitempty" yaml:"Spaces,omitempty"`
@@ -24302,7 +24302,7 @@ type PatchUnitApplicationMergePatchPlusJSONBody struct {
 	// Slug Unique URL-safe identifier for the entity.
 	Slug *string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
 
-	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML".
+	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML". It cannot be changed once the Unit is created.
 	ToolchainType *string `json:"ToolchainType,omitempty" yaml:"ToolchainType,omitempty"`
 	Unreleasable  *bool   `json:"Unreleasable,omitempty" yaml:"Unreleasable,omitempty"`
 
@@ -28450,7 +28450,7 @@ type BulkPatchUnitsApplicationMergePatchPlusJSONBody struct {
 	// Slug Unique URL-safe identifier for the entity.
 	Slug *string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
 
-	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML".
+	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML". It cannot be changed once the Unit is created.
 	ToolchainType *string `json:"ToolchainType,omitempty" yaml:"ToolchainType,omitempty"`
 	Unreleasable  *bool   `json:"Unreleasable,omitempty" yaml:"Unreleasable,omitempty"`
 
@@ -28719,7 +28719,7 @@ type BulkCreateUnitsApplicationMergePatchPlusJSONBody struct {
 	// Slug Unique URL-safe identifier for the entity.
 	Slug *string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
 
-	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML".
+	// ToolchainType ToolchainType specifies the type of toolchain for this unit. Possible values include "Kubernetes/YAML", "AppConfig/Properties", "AppConfig/YAML", "AppConfig/TOML", "AppConfig/INI", "AppConfig/JSON", "AppConfig/Env", "AppConfig/Text", "ConfigHub/YAML". It cannot be changed once the Unit is created.
 	ToolchainType *string `json:"ToolchainType,omitempty" yaml:"ToolchainType,omitempty"`
 	Unreleasable  *bool   `json:"Unreleasable,omitempty" yaml:"Unreleasable,omitempty"`
 

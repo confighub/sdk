@@ -51,6 +51,10 @@ type VariantSpec struct {
 	// namespace of its own, and records it as the Space's Namespace label. When the upstream
 	// records its own namespace, only what is in that namespace moves.
 	Namespace string
+	// ClusterScopedTypes is set-namespace's cluster-scoped-types: the types, and patterns over
+	// group/version/Kind, it leaves without a namespace beyond those ConfigHub knows to be
+	// cluster-scoped, such as a platform's Crossplane composite resources.
+	ClusterScopedTypes string
 	// ChangeSetID puts the cloned units in a ChangeSet.
 	ChangeSetID *goclientnew.UUID
 	// ChangeDescription is recorded on every unit the variant writes.
@@ -242,6 +246,9 @@ func setVariantNamespace(ctx context.Context, c *Client, spec VariantSpec, space
 	args := []api.FunctionArgument{{Value: spec.Namespace}}
 	if upstreamNamespace != "" {
 		args = append(args, api.FunctionArgument{ParameterName: "old-namespace", Value: upstreamNamespace})
+	}
+	if spec.ClusterScopedTypes != "" {
+		args = append(args, api.FunctionArgument{ParameterName: "cluster-scoped-types", Value: spec.ClusterScopedTypes})
 	}
 	where := NewWhere("").SpaceID(space.SpaceID).And(unitWhere).String()
 	protect := true

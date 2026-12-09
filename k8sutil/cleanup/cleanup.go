@@ -67,6 +67,10 @@ func IsService(gvk *schema.GroupVersionKind) bool {
 	return gvk.Kind == "Service" && gvk.Group == "" && gvk.Version == "v1"
 }
 
+func IsSecret(gvk *schema.GroupVersionKind) bool {
+	return gvk.Group == "" && gvk.Version == "v1" && gvk.Kind == "Secret"
+}
+
 func IsPersistentVolume(gvk *schema.GroupVersionKind) bool {
 	return gvk.Kind == "PersistentVolume" && gvk.Group == "" && gvk.Version == "v1"
 }
@@ -541,6 +545,12 @@ func ExtraCleanupObjects(objects []*unstructured.Unstructured) []*unstructured.U
 		} else if IsPersistentVolume(&gvk) {
 			unstructured.RemoveNestedField(obj.Object, "spec", "claimRef", "uid")
 			unstructured.RemoveNestedField(obj.Object, "spec", "claimRef", "resourceVersion")
+		} else if IsSecret(&gvk) {
+			// Secret values never enter configuration, whoever wrote them: a
+			// Secret in configuration is one with no values, such as one a
+			// controller fills in on the cluster, and it stays that way.
+			unstructured.RemoveNestedField(obj.Object, "data")
+			unstructured.RemoveNestedField(obj.Object, "stringData")
 		}
 	}
 	return objects

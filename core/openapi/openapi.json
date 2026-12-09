@@ -49426,7 +49426,7 @@
                   },
                   "ToolchainType": {
                     "type": "string",
-                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\".",
+                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\". It cannot be changed once the Unit is created.",
                     "nullable": true
                   },
                   "Unreleasable": {
@@ -61505,7 +61505,7 @@
                   },
                   "ToolchainType": {
                     "type": "string",
-                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\".",
+                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\". It cannot be changed once the Unit is created.",
                     "nullable": true
                   },
                   "Unreleasable": {
@@ -61906,7 +61906,7 @@
                   },
                   "ToolchainType": {
                     "type": "string",
-                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\".",
+                    "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\". It cannot be changed once the Unit is created.",
                     "nullable": true
                   },
                   "Unreleasable": {
@@ -80568,7 +80568,7 @@
           },
           "ToolchainType": {
             "type": "string",
-            "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\".",
+            "description": "ToolchainType specifies the type of toolchain for this unit. Possible values include \"Kubernetes/YAML\", \"AppConfig/Properties\", \"AppConfig/YAML\", \"AppConfig/TOML\", \"AppConfig/INI\", \"AppConfig/JSON\", \"AppConfig/Env\", \"AppConfig/Text\", \"ConfigHub/YAML\". It cannot be changed once the Unit is created.",
             "x-confighub-where": {
               "dataType": "string"
             },
@@ -81573,7 +81573,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Secret resources dropped from the bundle, as Kind/namespace/name. Secrets are never uploaded.",
+            "description": "Secret resources dropped from the bundle, as Kind/namespace/name: those with an entry in data or stringData, which are never uploaded. A Secret with neither is uploaded like any other resource.",
             "x-go-type-skip-optional-pointer": true
           },
           "SourceName": {

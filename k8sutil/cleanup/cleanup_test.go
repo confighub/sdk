@@ -529,3 +529,51 @@ status:
 	labels := obj.GetLabels()
 	assert.Empty(t, labels["kubernetes.io/metadata.name"], "unmanaged label should be removed")
 }
+
+// A Secret's values never reach configuration, even ones a field manager the
+// cleanup does not know wrote, such as a controller filling in the TLS
+// certificates of a Secret applied empty.
+func TestSecretValuesRemoved(t *testing.T) {
+	secretYAML := `
+apiVersion: v1
+kind: Secret
+metadata:
+  name: crossplane-tls-server
+  namespace: crossplane-system
+  managedFields:
+  - apiVersion: v1
+    fieldsType: FieldsV1
+    fieldsV1:
+      f:metadata:
+        f:labels:
+          f:app: {}
+    manager: argocd-controller
+    operation: Apply
+  - apiVersion: v1
+    fieldsType: FieldsV1
+    fieldsV1:
+      f:data:
+        .: {}
+        f:tls.crt: {}
+        f:tls.key: {}
+    manager: crossplane
+    operation: Update
+  labels:
+    app: crossplane
+type: Opaque
+data:
+  tls.crt: Y2VydA==
+  tls.key: a2V5
+stringData:
+  extra: value
+`
+	var objMap map[string]interface{}
+	require.NoError(t, yaml.Unmarshal([]byte(secretYAML), &objMap))
+	result := ExtraCleanupObjects([]*unstructured.Unstructured{{Object: objMap}})
+	require.Len(t, result, 1)
+
+	assert.NotContains(t, result[0].Object, "data")
+	assert.NotContains(t, result[0].Object, "stringData")
+	labels, _, _ := unstructured.NestedStringMap(result[0].Object, "metadata", "labels")
+	assert.Equal(t, map[string]string{"app": "crossplane"}, labels, "the rest of the Secret is kept")
+}

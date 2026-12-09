@@ -167,3 +167,72 @@ func TestWhereResourceForOneResource(t *testing.T) {
 		t.Errorf("the clause refresh builds does not parse: %v", err)
 	}
 }
+
+// Refresh leaves a Secret's values alone both ways. Values a controller wrote into a Secret
+// released empty must not be copied into the unit, and values a unit already holds must not
+// be removed because the cleaned live object, which never carries them, lacks them. Other
+// drift on the Secret is still recorded.
+func TestComputeClusterDriftLeavesSecretValuesAlone(t *testing.T) {
+	empty := `apiVersion: v1
+kind: Secret
+metadata:
+  name: webhook-tls
+  namespace: prod
+`
+	holding := `apiVersion: v1
+kind: Secret
+metadata:
+  name: webhook-tls
+  namespace: prod
+data:
+  tls.crt: Y2VydA==
+stringData:
+  user: admin
+`
+	relabeled := `apiVersion: v1
+kind: Secret
+metadata:
+  name: webhook-tls
+  namespace: prod
+  labels:
+    tier: web
+`
+	for _, tc := range []struct {
+		name, released, live string
+		wantPaths            []string
+	}{
+		{"values written on the cluster", empty, holding, nil},
+		{"values held by the unit", holding, empty, nil},
+		{"other drift is kept", holding, relabeled, []string{"metadata.labels"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			drift, err := computeClusterDrift(tc.released, tc.live, "v1/Secret", "webhook-tls")
+			if err != nil {
+				t.Fatalf("computeClusterDrift: %v", err)
+			}
+			var paths []string
+			for _, rm := range drift {
+				for p := range rm.PathMutationMap {
+					paths = append(paths, string(p))
+				}
+			}
+			for _, p := range paths {
+				if strings.HasPrefix(p, "data") || strings.HasPrefix(p, "stringData") {
+					t.Errorf("drift touches Secret values at %s", p)
+				}
+			}
+			if tc.wantPaths == nil && len(drift) != 0 {
+				t.Errorf("expected no drift, got paths %v", paths)
+			}
+			for _, want := range tc.wantPaths {
+				found := false
+				for _, p := range paths {
+					found = found || strings.HasPrefix(p, want)
+				}
+				if !found {
+					t.Errorf("expected drift at %s, got %v", want, paths)
+				}
+			}
+		})
+	}
+}

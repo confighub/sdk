@@ -26,6 +26,7 @@ var variantCreateArgs struct {
 	layer            string
 	owner            string
 	namespace        string
+	clusterScoped    string
 	variantLabels    []string
 	spaceLabels      []string
 	spaceAnnotations []string
@@ -189,6 +190,9 @@ Examples:
   # the Argo CD Application so the cluster picks up the deployment (skip with --no-argo-app).
   cub variant create dev cubbychat-base --target dev/target --namespace cubbychat
 
+  # Leave a platform's Crossplane composite resources, which are cluster-scoped, without one.
+  cub variant create dev platform-base --namespace platform --cluster-scoped-types 'platform.acme.io/*/X*'
+
   # Show the configuration each clone was created with, and what set-namespace changed in it.
   cub variant create staging website-prod --namespace website-staging -o mutations
 
@@ -222,6 +226,7 @@ func init() {
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.layer, "layer", "", "set the \"Layer\" label on the new space (example: \"App\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.owner, "owner", "", "set the \"Owner\" label on the Component the new space is in, not on the space; refused when the Component already has a different owner (example: \"Engineering\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.namespace, "namespace", "", "run set-namespace with this value on the cloned Kubernetes/YAML units, replacing the placeholder namespace from the upstream (e.g. a base uploaded with --namespace confighubplaceholder), and record it as the new space's Namespace label, which cub variant promote applies to units it adds later")
+	variantCreateCmd.Flags().StringVar(&variantCreateArgs.clusterScoped, "cluster-scoped-types", "", "with --namespace, more types for set-namespace to leave without a namespace, beyond those ConfigHub knows to be cluster-scoped: a comma-separated list of apiVersion/Kind, each in every version, or patterns over group/version/Kind such as 'platform.acme.io/*/X*' for a platform's Crossplane composite resources")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.variantLabels, "variant-labels", []string{}, "additional variant labels for the new space in the format key1=value1,key2=value2 (the Variant label is always set from <variant-name>)")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.spaceLabels, "space-label", []string{}, "label key=value to set on the new space (repeatable); merged onto the labels copied from the upstream space. It may not name a label another flag sets, such as Region")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.spaceAnnotations, "space-annotation", []string{}, "annotation key=value to set on the new space (repeatable); merged onto the annotations copied from the upstream space. PostClone trigger args can read these via {{.SpaceAnnotations.<key>}}. \"TargetID\" is reserved (use --target)")
@@ -261,6 +266,9 @@ func variantCreateCmdRun(cmd *cobra.Command, args []string) (retErr error) {
 	}
 	if variantCreateArgs.prune && variantCreateArgs.target == "" {
 		return fmt.Errorf("--prune applies to the Argo CD Application, Flux Kustomization or Sveltos ClusterProfile created for --target; give --target")
+	}
+	if variantCreateArgs.clusterScoped != "" && variantCreateArgs.namespace == "" {
+		return fmt.Errorf("--cluster-scoped-types says what set-namespace leaves without a namespace; give --namespace")
 	}
 	ownerComponent, setOwner, err := checkVariantCreateOwner(upstreamSpace.Space, variantCreateArgs.owner)
 	if err != nil {
@@ -334,6 +342,7 @@ func variantCreateCmdRun(cmd *cobra.Command, args []string) (retErr error) {
 		UnitPatch:                 unitPatch,
 		ReleaseTarget:             releaseTargetID,
 		Namespace:                 variantCreateArgs.namespace,
+		ClusterScopedTypes:        variantCreateArgs.clusterScoped,
 		ChangeSetID:               changesetID,
 		ChangeDescription:         variantCreateArgs.changeDesc,
 		Syncback:                  variantCreateArgs.syncback,

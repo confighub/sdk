@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/function/api"
 	"github.com/confighub/sdk/core/third_party/gaby"
 )
@@ -1068,6 +1069,77 @@ spec:
 	assert.Equal(t, 1, strings.Count(got, "namespace: new-ns"),
 		"cluster-scoped-types did not exclude the composite resource:\n%s", got)
 	assert.Contains(t, got, "kind: XCluster")
+}
+
+// A platform's composite resources share a group with its claims, and in Crossplane v1 only the
+// composite resources are cluster-scoped. Their kinds start with X, so a pattern names them in
+// every version without naming the claims.
+func TestK8sFnSetNamespace_ClusterScopedTypePatterns(t *testing.T) {
+	input := `
+apiVersion: platform.acme.io/v1alpha1
+kind: XCluster
+metadata:
+  name: xc
+---
+apiVersion: platform.acme.io/v1beta1
+kind: XNetwork
+metadata:
+  name: xn
+---
+apiVersion: platform.acme.io/v1alpha1
+kind: Cluster
+metadata:
+  name: claim
+---
+apiVersion: billing.acme.io/v1
+kind: Account
+metadata:
+  name: acct
+`
+	for _, tc := range []struct {
+		pattern    string
+		namespaced []string
+	}{
+		{"platform.acme.io/*/X*", []string{"claim", "acct"}},
+		{"*.acme.io/*/*", nil},
+		{"platform.acme.io/v1alpha1/*", []string{"xn", "acct"}},
+		{"platform.acme.io/*/X*,billing.acme.io/v1/Account", []string{"claim"}},
+	} {
+		t.Run(tc.pattern, func(t *testing.T) {
+			parsed, err := gaby.ParseAll([]byte(input))
+			require.NoError(t, err)
+			out, _, err := k8sFnSetNamespace(testResourceProvider, nil, parsed, []api.FunctionArgument{
+				{ParameterName: "namespace-name", Value: "new-ns"},
+				{ParameterName: "cluster-scoped-types", Value: tc.pattern},
+			})
+			require.NoError(t, err)
+			namespaced := []string{}
+			for _, doc := range out {
+				if namespace, _, _ := yamlkit.YamlSafePathGetValue[string](doc, "metadata.namespace", true); namespace == "new-ns" {
+					name, _, _ := yamlkit.YamlSafePathGetValue[string](doc, "metadata.name", true)
+					namespaced = append(namespaced, name)
+				}
+			}
+			if tc.namespaced == nil {
+				tc.namespaced = []string{}
+			}
+			assert.Equal(t, tc.namespaced, namespaced)
+		})
+	}
+}
+
+// A pattern has to name a group, version and kind, and be one path.Match can read.
+func TestClusterScopedTypePatternErrors(t *testing.T) {
+	for pattern, message := range map[string]string{
+		"platform.acme.io/X*":   "does not name group/version/Kind",
+		"platform.acme.io/*/X[": "syntax error in pattern",
+	} {
+		_, err := clusterScopedTypesArgument(testResourceProvider, []api.FunctionArgument{
+			{ParameterName: "cluster-scoped-types", Value: pattern},
+		})
+		require.Error(t, err, pattern)
+		assert.Contains(t, err.Error(), message)
+	}
 }
 
 // With old-namespace, set-namespace moves only the release namespace: a component's resources and
