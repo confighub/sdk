@@ -31,7 +31,10 @@ import (
 // Go-Live tutorial: named after the variant Space, sourced from that Space's OCI
 // Release, auto-synced with self-heal. allowEmpty lets Argo sync the Application
 // before the variant's first Release is published (the OCI endpoint serves an
-// empty bundle until then) instead of erroring on a resource-less sync.
+// empty bundle until then) instead of erroring on a resource-less sync. It
+// applies server-side, with the root Application's sync options: CRDs and other
+// large objects would exceed the annotation client-side apply records, and
+// fields another manager owns are taken over rather than failing the sync.
 //
 // Without prune, Argo never deletes what the Application deployed: a resource
 // that leaves the Release stays running, and deleting the Application orphans
@@ -62,6 +65,11 @@ metadata:
     automated:
       selfHeal: true
 %s      allowEmpty: true
+    syncOptions:
+      - ServerSideApply=true
+      - ServerSideApply.ForceConflicts=true
+      - RespectIgnoreDifferences=true
+      - CreateNamespace=false
 `, appName, clusterArgoNamespace, finalizers, ociRepoURL, pruneLine)
 }
 

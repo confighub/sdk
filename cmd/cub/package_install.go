@@ -77,9 +77,11 @@ resources are no longer rendered asks first, unless --yes is given.
 Install does not release anything: the Space's Units are released to its
 Target as any others are.
 
-Rendered Secrets are never uploaded. Without --work-dir, the install works
-in a temporary directory, which is removed unless the package rendered
-Secrets; then the directory is kept and named.`,
+A rendered Secret with values in data or stringData is never uploaded. One
+with neither, as charts create for a controller to fill in on the cluster, is
+uploaded like any other resource. Without --work-dir, the install works in a
+temporary directory, which is removed unless the package rendered Secrets
+with values; then the directory is kept and named.`,
 	Example: `  # Install k8sbot's newest package into a new Space.
   cub package install k8sbot --space k8sbot-base --select argocd --namespace confighubbot
 
@@ -230,12 +232,12 @@ func keyValueFlags(flag string, values []string) (map[string]string, error) {
 }
 
 // keepPackageWorkDir removes a temporary work-dir, unless the package rendered
-// Secrets into it, which are never uploaded and would be lost; then it says
-// where they are.
+// Secrets with values into it, which are never uploaded and would be lost; then
+// it says where they are.
 func keepPackageWorkDir(workDir string, installErr error) {
 	if installErr == nil {
 		if secrets, _ := filepath.Glob(filepath.Join(workDir, "out", "secrets", "*")); len(secrets) > 0 {
-			fmt.Fprintf(os.Stderr, "The package rendered Secrets, which are not uploaded. They are in %s; apply them to the cluster yourself.\n", filepath.Join(workDir, "out", "secrets"))
+			fmt.Fprintf(os.Stderr, "The package rendered Secrets with values, which are not uploaded. They are in %s; apply them to the cluster yourself.\n", filepath.Join(workDir, "out", "secrets"))
 			return
 		}
 	}
