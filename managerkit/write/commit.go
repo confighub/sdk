@@ -15,8 +15,8 @@ import (
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
 
-// CommitFlags are the flags every mutating command of a manager tool takes: --commit and
-// --change-desc, which make it write; the guards it records on what it writes and the
+// CommitFlags are the flags every mutating command of a manager tool takes: --change-desc, which
+// describes what it writes, and --dry-run, which previews it instead; the guards it records on what it writes and the
 // clearance it writes with, as cub's own writes take them; and the ChangeSet to make it in.
 //
 // A value a tool writes into a Unit whose configuration is uploaded from somewhere else, such as
@@ -32,7 +32,7 @@ type CommitFlags struct {
 	ChangeSet string
 }
 
-// Bind registers --commit, --change-desc, --guard, --inherited-guard, --changeset and --clearance
+// Bind registers --dry-run, --change-desc, --guard, --inherited-guard, --changeset and --clearance
 // on cmd.
 func (c *CommitFlags) Bind(cmd *cobra.Command) {
 	c.CommitFlags.Bind(cmd)
@@ -42,12 +42,12 @@ func (c *CommitFlags) Bind(cmd *cobra.Command) {
 	f.StringArrayVar(&c.InheritedGuards, "inherited-guard", nil,
 		"reason to record as --guard does, which clones of the Unit receive and merges carry to the Units downstream (repeatable)")
 	f.StringVar(&c.ChangeSet, "changeset", "",
-		"ChangeSet to make the change in, as space/slug or UUID, so it can be reviewed as one: a commit opens it on the Units the change selects, all of them or none, and leaves it open; its revisions cannot be released until it is closed, as with 'cub variant changeset close'")
+		"ChangeSet to make the change in, as space/slug or UUID, so it can be reviewed as one: a write opens it on the Units the change selects, all of them or none, and leaves it open; its revisions cannot be released until it is closed, as with 'cub variant changeset close'")
 	f.StringArrayVar(&c.Clearance, "clearance", nil,
 		"guarded reason the change is cleared for (repeatable): KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY. A path whose guards it does not cover is left as it is, and reported. Without it the change is cleared for Override guards, whatever their value; a clearance given replaces that, and --clearance '' clears nothing")
 }
 
-// Change validates the flags and returns the change they describe: a dry run unless --commit,
+// Change validates the flags and returns the change they describe: a dry run with --dry-run,
 // asking for each Unit's diff either way, as [Change] does, with the guards to record and the
 // clearance to write with. summary is suggested when --change-desc is missing.
 //

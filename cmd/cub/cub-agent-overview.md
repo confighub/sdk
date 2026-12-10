@@ -166,6 +166,11 @@ cub variant tag ChangeOrder:web-base/bump-image --move --stage staging
 cub release publish --revision ChangeOrder:web-base/bump-image web-staging --dry-run
 cub changeorder get --space web-base bump-image
 
+# Find the resources holding a value, across every Space, in one request rather than reading
+# each Unit's data in turn
+cub resource list --where "Data.metadata.labels.app = 'web'"
+cub resource list --where "ResourceType = 'v1/Secret' AND Space.Labels.Environment = 'prod'"
+
 # Where a value came from, and everything recorded about one field
 cub unit blame --space web-dev backend --path image
 cub unit path --space web-dev backend REF

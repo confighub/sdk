@@ -185,7 +185,8 @@ at the least cost from the rules asking for replicas and requests, declare the
 intent instead, with 'intent add': the rules honoring it skip the resource.
 
 An exception is part of the resource's configuration: adding or removing one is
-a change to its Unit, dry-run unless --commit --change-desc, and released like
+a change to its Unit, written with --change-desc (--dry-run previews it), and
+released like
 any other.
 
 'exception add-temporary' excepts every resource that fails a rule now, so the
@@ -223,7 +224,7 @@ since the annotation is written into the resource's existing metadata.
 Rules, and those installed with --policy-unit, named after their Units:
 ` + wrapList(rules),
 		Example: "  exception add prod/web --rule workload-pdb-coverage --reason \"singleton by design\"\n" +
-			"  exception add prod/web --resource apps/v1/Deployment/shop/web --rule workload-pdb-coverage --reason \"…\" --commit --change-desc \"…\"",
+			"  exception add prod/web --resource apps/v1/Deployment/shop/web --rule workload-pdb-coverage --reason \"…\" --change-desc \"…\"",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if rule == "" {
@@ -285,7 +286,7 @@ cleared for Override guards unless --clearance says otherwise.
 
 Rules, and those installed with --policy-unit, named after their Units:
 ` + wrapList(rules),
-		Example: "  exception remove prod/web --rule workload-pdb-coverage --commit --change-desc \"web has a PDB now\"",
+		Example: "  exception remove prod/web --rule workload-pdb-coverage --change-desc \"web has a PDB now\"",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if rule == "" {

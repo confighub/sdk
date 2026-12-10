@@ -5,10 +5,12 @@ package kubernetes
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"sigs.k8s.io/yaml"
 
 	"github.com/confighub/sdk/core/function/api"
 	"github.com/confighub/sdk/core/function/handler"
@@ -837,4 +839,103 @@ spec:
 	assert.Contains(t, newYaml.String(), "ghcr.io/actions/runner:2.999.0")
 	assert.NotContains(t, newYaml.String(), "ghcr.io/actions/runner:2.320.0",
 		"the old image is still there, so the function did nothing")
+}
+
+func TestK8sFnSetContainerResources(t *testing.T) {
+	const deployment = `
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    spec:
+      containers:
+      - name: app
+        resources:
+          requests: {cpu: 500m, memory: 512Mi}
+          limits: {cpu: "1", memory: 1Gi}
+      - name: sidecar
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {cpu: 120m}
+      - name: numeric
+        resources:
+          requests: {cpu: 1}
+          limits: {cpu: 1, memory: 1Gi}
+`
+	run := func(t *testing.T, container, operation, cpu, memory string, factor int, optional ...api.FunctionArgument) (requests, limits map[string]any) {
+		t.Helper()
+		docs, err := gaby.ParseAll([]byte(deployment))
+		require.NoError(t, err)
+		args := append([]api.FunctionArgument{
+			{ParameterName: "container-name", Value: container},
+			{ParameterName: "operation", Value: operation},
+			{ParameterName: "cpu", Value: cpu},
+			{ParameterName: "memory", Value: memory},
+			{ParameterName: "limit-factor", Value: factor},
+		}, optional...)
+		out, _, err := testFunctionHandler.GetHandlerImplementation("set-container-resources")(handler.FunctionImplementationArguments{
+			FunctionContext: &fakeContext,
+			ParsedData:      docs,
+			Arguments:       args,
+		})
+		require.NoError(t, err)
+		var d struct {
+			Spec struct {
+				Template struct {
+					Spec struct {
+						Containers []struct {
+							Name      string
+							Resources struct{ Requests, Limits map[string]any }
+						}
+					}
+				}
+			}
+		}
+		require.NoError(t, yaml.Unmarshal([]byte(out.String()), &d))
+		for _, c := range d.Spec.Template.Spec.Containers {
+			if c.Name == container {
+				return c.Resources.Requests, c.Resources.Limits
+			}
+		}
+		t.Fatalf("no container %s", container)
+		return nil, nil
+	}
+
+	t.Run("all sets the limits from the requests", func(t *testing.T) {
+		requests, limits := run(t, "app", "all", "100m", "128Mi", 2)
+		assert.Equal(t, map[string]any{"cpu": "100m", "memory": "128Mi"}, requests)
+		assert.Equal(t, map[string]any{"cpu": "200m", "memory": "256Mi"}, limits)
+	})
+	t.Run("requests keeps the limits", func(t *testing.T) {
+		requests, limits := run(t, "app", "requests", "100m", "128Mi", 2)
+		assert.Equal(t, map[string]any{"cpu": "100m", "memory": "128Mi"}, requests)
+		assert.Equal(t, map[string]any{"cpu": "1", "memory": "1Gi"}, limits)
+	})
+	t.Run("requests raises a limit below its new request, and adds none", func(t *testing.T) {
+		requests, limits := run(t, "sidecar", "requests", "150m", "32Mi", 0)
+		assert.Equal(t, map[string]any{"cpu": "150m", "memory": "32Mi"}, requests)
+		assert.Equal(t, map[string]any{"cpu": "150m"}, limits)
+	})
+	t.Run("a limit floor raises a lower limit", func(t *testing.T) {
+		_, limits := run(t, "app", "all", "100m", "128Mi", 2,
+			api.FunctionArgument{ParameterName: "memory-limit-floor", Value: "355Mi"},
+			api.FunctionArgument{ParameterName: "cpu-limit-floor", Value: "100m"})
+		assert.Equal(t, map[string]any{"cpu": "200m", "memory": "355Mi"}, limits)
+	})
+	t.Run("quantities written as numbers are read", func(t *testing.T) {
+		requests, limits := run(t, "numeric", "requests", "1500m", "128Mi", 0,
+			api.FunctionArgument{ParameterName: "cpu-limit-floor", Value: "3"})
+		assert.Equal(t, map[string]any{"cpu": "1500m", "memory": "128Mi"}, requests)
+		assert.Equal(t, map[string]any{"cpu": "3", "memory": "1Gi"}, limits)
+
+		requests, _ = run(t, "numeric", "cap", "2", "128Mi", 0)
+		assert.Equal(t, "1", fmt.Sprint(requests["cpu"]))
+	})
+	t.Run("a limit floor adds no limit", func(t *testing.T) {
+		_, limits := run(t, "sidecar", "requests", "100m", "32Mi", 0,
+			api.FunctionArgument{ParameterName: "memory-limit-floor", Value: "355Mi"})
+		assert.Equal(t, map[string]any{"cpu": "120m"}, limits)
+	})
 }

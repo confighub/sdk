@@ -394,12 +394,12 @@ hand with 'exception add --resource' or fix.
 
 Scope it to some Units with --where and the label shorthands; without them it
 covers every Unit failing the rule. Like any exception, it is a change to each
-Unit, dry-run unless --commit --change-desc.
+Unit, written with --change-desc (--dry-run previews it).
 
 Rules, and those installed with --policy-unit, named after their Units:
 ` + wrapList(rules),
 		Example: "  exception add-temporary --rule workload-runs-nonroot --reason \"images rebuilt in Q1\"\n" +
-			"  exception add-temporary --rule workload-runs-nonroot --environment prod --reason \"…\" --commit --change-desc \"…\"",
+			"  exception add-temporary --rule workload-runs-nonroot --environment prod --reason \"…\" --change-desc \"…\"",
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if rule == "" {

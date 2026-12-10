@@ -428,11 +428,11 @@ func reevaluateFailing(ctx context.Context, client *cubapi.Client, trigger gocli
 // rule of its own.
 func UpdateCmd(preflight Preflight, packs ...Pack) *cobra.Command {
 	var policySpace, output, priority, enforcedBy string
-	var enforce, audit, commit bool
+	var enforce, audit, dryRun bool
 	var separate []string
 	cmd := &cobra.Command{
 		Use:   "update <rule>... [--priority <p>] [--enforced-by <date>] [--enforce | --audit]",
-		Short: "Set a guardrail rule's priority and enforcement date, or enforce it (dry-run by default)",
+		Short: "Set a guardrail rule's priority and enforcement date, or enforce it (--dry-run previews)",
 		Long: `update changes how a guardrail rule is rolled out:
 
   --priority      how urgent it is: High, Medium or Low; - removes it
@@ -448,16 +448,16 @@ Enforcing a rule, or returning it to audit, runs it again on the Units it fails,
 so what it warned on becomes blocked, or the reverse. 'guardrails status --by-rule' shows how many
 Units each rule still warns on, which is what enforcing it would block.
 
-Dry-run by default: it prints what would change. Re-run with --commit to apply.`,
+--dry-run prints what would change, and changes nothing.`,
 		Example: "  guardrails update workload-runs-nonroot --priority High --enforced-by 2026-12-31\n" +
-			"  guardrails update workload-runs-nonroot --enforce --commit",
+			"  guardrails update workload-runs-nonroot --enforce",
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(separate) > 0 {
 				if priority != "" || enforcedBy != "" || enforce || audit || len(args) != 1 {
 					return fmt.Errorf("--separate takes one rule, and no other change")
 				}
-				return runSeparate(cmd, preflight, policySpace, packs, args[0], separate, commit, output)
+				return runSeparate(cmd, preflight, policySpace, packs, args[0], separate, !dryRun, output)
 			}
 			var update EnforcementUpdate
 			// An empty value is a flag not given; - removes the annotation.
@@ -492,7 +492,7 @@ Dry-run by default: it prints what would change. Re-run with --commit to apply.`
 			if err != nil {
 				return err
 			}
-			if commit {
+			if !dryRun {
 				if err := ExecuteEnforcementUpdate(cmd.Context(), client, changes); err != nil {
 					return err
 				}
@@ -503,7 +503,7 @@ Dry-run by default: it prints what would change. Re-run with --commit to apply.`
 			if done, err := managerkit.Render(cmd.OutOrStdout(), output, changes); done || err != nil {
 				return err
 			}
-			printEnforcementChanges(cmd, changes, commit)
+			printEnforcementChanges(cmd, changes, !dryRun)
 			return nil
 		},
 	}
@@ -512,7 +512,7 @@ Dry-run by default: it prints what would change. Re-run with --commit to apply.`
 	cmd.Flags().StringVar(&enforcedBy, "enforced-by", "", "when the rule is due to be enforced: a date (2026-12-31) or RFC 3339; - removes it")
 	cmd.Flags().BoolVar(&enforce, "enforce", false, "make the rule block, and record when")
 	cmd.Flags().BoolVar(&audit, "audit", false, "make the rule warn rather than block")
-	cmd.Flags().BoolVar(&commit, "commit", false, "apply the change (default is dry-run)")
+	bindDryRun(cmd, &dryRun, "print what would change without changing it")
 	if slices.ContainsFunc(packs, func(p Pack) bool { return len(p.Checks) > 0 }) {
 		cmd.Use = "update <rule>... [--priority <p>] [--enforced-by <date>] [--enforce | --audit] | update <rule> --separate <check>"
 		cmd.Long += `
@@ -522,7 +522,7 @@ its check, to stage them ahead of the rest of the rule: to enforce one while the
 others are audited. Each new rule starts at the rule's stage, priority and
 dates, and skips the resources excepted from the rule as well as its own.
 Installing the pack again leaves a separated check in its own rule.`
-		cmd.Example += "\n  guardrails update workload-pod-security-baseline --separate privileged --commit"
+		cmd.Example += "\n  guardrails update workload-pod-security-baseline --separate privileged"
 		cmd.Flags().StringSliceVar(&separate, "separate", nil, "checks to move out of the rule into rules of their own")
 	}
 	managerkit.AddOutputFlag(cmd, &output)
@@ -564,7 +564,7 @@ func runSeparate(cmd *cobra.Command, preflight Preflight, policySpace string, pa
 		cliutil.Fprintln(out, fmt.Sprintf("  skipped %s, where the new rules do not run yet: %s", f.Name(), f.Reason))
 	}
 	if !sep.Committed {
-		cliutil.Fprintln(out, "\nNothing changed. Re-run with --commit to apply.")
+		cliutil.Fprintln(out, "\nNothing changed: run it without --dry-run to apply it.")
 	}
 	return failedError(sep.Failed)
 }
@@ -586,6 +586,6 @@ func printEnforcementChanges(cmd *cobra.Command, changes []EnforcementChange, co
 		}
 	}
 	if !commit {
-		cliutil.Fprintln(out, "\nNothing changed. Re-run with --commit to apply.")
+		cliutil.Fprintln(out, "\nNothing changed: run it without --dry-run to apply it.")
 	}
 }

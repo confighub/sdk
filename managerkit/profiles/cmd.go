@@ -32,8 +32,8 @@ func (l Library) Command() *cobra.Command {
 named %ss stored as ConfigHub Invocations.
 
 A profile bundles a function with preset arguments and exposes whatever has to
-vary as a parameter. 'profile apply' invokes one over %s, dry-run by
-default.`, l.noun(), l.Target),
+vary as a parameter. 'profile apply' invokes one over %s; --dry-run
+previews it.`, l.noun(), l.Target),
 	}
 	cmd.AddCommand(l.installCmd(), l.listCmd(), l.applyCmd())
 	return cmd
@@ -131,6 +131,11 @@ func (l Library) listCmd() *cobra.Command {
 			if done, err := managerkit.Render(cmd.OutOrStdout(), output, rows); done || err != nil {
 				return err
 			}
+			if len(rows) == 0 {
+				fmt.Fprintf(cmd.OutOrStdout(), "No %ss in %s: `%s profile install` seeds the default ones.\n",
+					l.noun(), profilesSpace, l.InvocationName())
+				return nil
+			}
 			tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 2, 2, ' ', 0)
 			fmt.Fprintln(tw, "PROFILE\tFUNCTION\tPARAMS\tDESCRIPTION")
 			for _, r := range rows {
@@ -160,11 +165,12 @@ func (l Library) applyCmd() *cobra.Command {
 	var commit write.CommitFlags
 	cmd := &cobra.Command{
 		Use:   "apply <profile> <space>/<unit>",
-		Short: fmt.Sprintf("Apply %s to %s (dry-run unless --commit)", article(l.noun()), l.Target),
+		Short: fmt.Sprintf("Apply %s to %s (--dry-run previews)", article(l.noun()), l.Target),
 		Long: fmt.Sprintf(`apply invokes a stored %s over %s.
 %s
 
-Dry-run unless --commit --change-desc; never bypasses ValidationErrors.`,
+Writes with --change-desc, or previews with --dry-run; never bypasses
+ValidationErrors.`,
 			l.noun(), l.Target, l.paramHelp()),
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -215,7 +221,7 @@ func (l Library) FleetEditCommand() *cobra.Command {
 	var commit write.CommitFlags
 	cmd := &cobra.Command{
 		Use:   "fleet-edit --profile <slug> [--where …]",
-		Short: fmt.Sprintf("Apply %s across a selector of Units (bulk, dry-run unless --commit)", article(l.noun())),
+		Short: fmt.Sprintf("Apply %s across a selector of Units (bulk; --dry-run previews)", article(l.noun())),
 		Long: fmt.Sprintf(`fleet-edit applies one %s to every Unit a selector
 matches, in one server-side operation — the bulk analog of 'profile apply'.
 
@@ -226,7 +232,7 @@ A selector is required: --where, or a label shorthand such as --environment
 prod.
 %s
 
-Dry-run unless --commit --change-desc.%s`,
+Writes with --change-desc, or previews with --dry-run.%s`,
 			l.noun(), l.FleetEdit.scope(), l.paramHelp(), l.FleetEdit.example()),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -294,7 +300,8 @@ func (l Library) resolveProfile(ctx context.Context, client *cubapi.Client, prof
 	}
 	inv, err := cubapi.ResolveInvocation(ctx, client, cubapi.ParseRef(slug), cubapi.ResolveOpts{Space: lib.Space.SpaceID})
 	if err != nil {
-		return nil, fmt.Errorf("resolve profile %q: %w", slug, err)
+		return nil, fmt.Errorf("resolve %s %q in %s (`%s profile list` lists those installed, and `%s profile install` seeds the default ones): %w",
+			l.noun(), slug, profilesSpace, l.InvocationName(), l.InvocationName(), err)
 	}
 	return inv.Invocation, nil
 }

@@ -278,6 +278,8 @@ type Scope struct {
 	// WhereTarget is a filter over Targets, used only by a pack with Target
 	// rules.
 	WhereTarget string
+	// NoTargets leaves every Target as it is, wiring none.
+	NoTargets bool
 }
 
 // Wiring is a Space or Target whose selection an install sets.
@@ -482,7 +484,7 @@ func (p Pack) PlanFor(ctx context.Context, client *cubapi.Client, policySpace st
 		}
 	}
 
-	if p.hasTargetRules() {
+	if p.hasTargetRules() && !scope.NoTargets {
 		targets, err := listTargets(ctx, client, scope.WhereTarget)
 		if err != nil {
 			return plan, fmt.Errorf("list targets: %w", err)

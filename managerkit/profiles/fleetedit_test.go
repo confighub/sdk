@@ -21,9 +21,9 @@ func TestFleetEditRequiresSelector(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "no selector", args: []string{"--profile", "p"}, want: "needs a selector"},
-		{name: "--where", args: []string{"--profile", "p", "--where", "Slug = 'web'"}, want: errSession.Error()},
-		{name: "label shorthand", args: []string{"--profile", "p", "--environment", "prod"}, want: errSession.Error()},
+		{name: "no selector", args: []string{"--profile", "p", "--dry-run"}, want: "needs a selector"},
+		{name: "--where", args: []string{"--profile", "p", "--dry-run", "--where", "Slug = 'web'"}, want: errSession.Error()},
+		{name: "label shorthand", args: []string{"--profile", "p", "--dry-run", "--environment", "prod"}, want: errSession.Error()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			l := lib

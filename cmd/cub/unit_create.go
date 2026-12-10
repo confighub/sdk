@@ -40,6 +40,11 @@ and otherwise read from stdin using the flag --from-stdin.
 Unlike other ConfigHub entities, Units also contain configuration data, which is read from another
 source.
 
+A Unit is delivered to its Space's release Target, which it takes when it is created: a Unit has
+no Target of its own to name, so there is no --target flag. The Space's release Target is set with
+"cub space update <space> --release-target <target-space>/<target>", and applies to every releasable
+Unit in it. A Unit left out of releases is created with --unreleasable.
+
 Unit configuration data can be provided in multiple ways:
 
   1. From a local or remote configuration file, or from stdin (by specifying "-")
@@ -523,6 +528,9 @@ func runSingleUnitCreate(args []string) error {
 		unitDetails = awaitWrittenUnit(unitDetails, writtenRevisionNum)
 	}
 	displayCreateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
+	if !dryRun {
+		displayUnitDelivery(unitDetails.UnitID, spaceID)
+	}
 	space := selectedSpaceSlug
 	if space == "" || space == "*" {
 		space = unitDetails.SpaceID.String()
@@ -733,4 +741,24 @@ func checkConfigData(toolchain, data string) error {
 	}
 	_, err = gaby.ParseAll(yamlData)
 	return err
+}
+
+// displayUnitDelivery says where the Space's releases deliver a Unit just created. A Unit takes its
+// Space's release Target rather than one of its own, which nothing else in the output says, so a
+// caller used to naming a Unit's Target sets out to do it with a flag or command there is none of.
+// The Target may be in another Space, so it is named with its Space.
+func displayUnitDelivery(unitID, spaceID uuid.UUID) {
+	if quiet || isAlternativeOutput() {
+		return
+	}
+	unit, err := cubapi.ResolveUnit(ctx, cubClient, cubapi.ParseRef(unitID.String()),
+		cubapi.ResolveOpts{Space: spaceID, Select: "UnitID,SpaceID,TargetID,Unreleasable", Include: "TargetID"})
+	if err != nil || unit.Unit == nil || unit.Unit.Unreleasable {
+		return
+	}
+	if unit.Target == nil {
+		tprint("Released nowhere yet: its Space has no release Target")
+		return
+	}
+	tprint("Released to Target %s, its Space's release Target", prefixedSlug(unit.Target.SpaceSlug, unit.Target.Slug))
 }

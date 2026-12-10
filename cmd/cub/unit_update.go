@@ -839,8 +839,12 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	// The parameters go with the configuration, not with the metadata. The metadata call
 	// changes no data, so protect, the external-merge trio, tag and subgroup have nothing to
 	// act on there -- and dry_run on it alone would leave this write to happen for real.
+	//
+	// The description is the one given with --change-desc, never the one the Unit holds: the
+	// server records a description sent with the configuration as given, even when it repeats
+	// the last one.
 	if newConfigDataSupplied {
-		dataParams := unitDataParamsFromUpdate(newParams, currentUnit.LastChangeDescription)
+		dataParams := unitDataParamsFromUpdate(newParams, changeDescription)
 		if ifMatchDataHash != "" {
 			dataParams.IfMatch = &ifMatchDataHash
 		}

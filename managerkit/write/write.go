@@ -155,6 +155,29 @@ func ReportMutations(cmd *cobra.Command, command, space string, dryRun bool, out
 	return nil
 }
 
+// ReportOutcome ends the report of a write command whose own report already says what each Unit's
+// change is, as ReportMutations would say it again, as a table of Units and each one's diff: the
+// Units it failed on, how many it changed or would, and after a write, that nothing is released.
+// It prints a table's lines; a command rendering another format puts the Report in its own value.
+func ReportOutcome(cmd *cobra.Command, command, space string, dryRun bool, results ...*cubapi.Result) {
+	rep := Summarize(command, space, dryRun, results...)
+	out := cmd.OutOrStdout()
+	for _, o := range rep.Outcomes {
+		if o.Error != "" {
+			cliutil.Fprintln(out, fmt.Sprintf("%s/%s failed: %s", cliutil.Dash(o.Space), o.Unit, o.Error))
+		}
+	}
+	verb := "changed"
+	if dryRun {
+		verb = "would change"
+	}
+	cliutil.Fprintln(out, fmt.Sprintf("%s: %d of %d Unit(s) %s%s",
+		command, rep.Mutated, len(rep.Outcomes), verb, DryRunSuffix(dryRun)))
+	if rep.Committed > 0 {
+		cliutil.Fprintln(out, ReleaseNote(space))
+	}
+}
+
 // ReleaseNote is what a committed write's report ends with, for a command with a
 // report of its own as for ReportMutations: the Units changed, and none of it
 // reaches a Target until the Space is released. A write command edits
@@ -320,7 +343,7 @@ func Summarize(command, space string, dryRun bool, results ...*cubapi.Result) Re
 // DryRunSuffix is the reminder a dry run's summary line ends with.
 func DryRunSuffix(dryRun bool) string {
 	if dryRun {
-		return " (dry-run — pass --commit --change-desc to write)"
+		return " (dry run: run it without --dry-run, with --change-desc, to write it)"
 	}
 	return ""
 }

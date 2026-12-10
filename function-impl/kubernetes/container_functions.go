@@ -334,10 +334,10 @@ func registerContainerFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResou
 				}, {
 					ParameterName:    "operation",
 					Required:         true,
-					Description:      "If \"all\" then requests and limits will be set unconditionally; if \"cap\", then the values will be set if they exceed the values; if \"floor\", then the values will be set if they are less than the values",
+					Description:      "If \"all\" then requests and limits will be set unconditionally; if \"cap\", then the values will be set if they exceed the values; if \"floor\", then the values will be set if they are less than the values; if \"requests\", then the requests will be set unconditionally and the limits kept, except that a limit below its new request is raised to it, and limit-factor is ignored",
 					DataType:         api.DataTypeEnum,
 					Example:          "all",
-					ValueConstraints: api.ValueConstraints{EnumValues: []string{containerResourceOperationAll, containerResourceOperationCap, containerResourceOperationFloor}},
+					ValueConstraints: api.ValueConstraints{EnumValues: []string{containerResourceOperationAll, containerResourceOperationCap, containerResourceOperationFloor, containerResourceOperationRequests}},
 				}, {
 					ParameterName:    "cpu",
 					Required:         true,
@@ -359,6 +359,20 @@ func registerContainerFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResou
 					DataType:         api.DataTypeInt,
 					Example:          "2",
 					ValueConstraints: api.ValueConstraints{Min: &minFactor, Max: &maxFactor},
+				}, {
+					ParameterName:    "cpu-limit-floor",
+					Required:         false,
+					Description:      "Lowest the cpu limit may be after the change, as a Kubernetes resource quantity: a limit below it is raised to it. A container with no cpu limit is given none",
+					DataType:         api.DataTypeString,
+					Example:          "100m",
+					ValueConstraints: api.ValueConstraints{Regexp: resourceQuantityRegexpString},
+				}, {
+					ParameterName:    "memory-limit-floor",
+					Required:         false,
+					Description:      "Lowest the memory limit may be after the change, as a Kubernetes resource quantity, such as the upper bound a VerticalPodAutoscaler recommends: a limit below it is raised to it. A container with no memory limit is given none",
+					DataType:         api.DataTypeString,
+					Example:          "512Mi",
+					ValueConstraints: api.ValueConstraints{Regexp: resourceQuantityRegexpString},
 				},
 			},
 			Mutating:              true,
@@ -937,13 +951,49 @@ const (
 	containerResourceOperationAll   = "all"
 	containerResourceOperationCap   = "cap"
 	containerResourceOperationFloor = "floor"
+	// containerResourceOperationRequests sets the requests and keeps the limits: what a container
+	// reserves on a node is its requests, so lowering them is what saves, and lowering a limit
+	// with them buys only OOM kills and throttling.
+	containerResourceOperationRequests = "requests"
 )
+
+// quantityAt reads the quantity at path, which a manifest may write as a string, such as 500m, or
+// as a number, such as cpu: 1.
+func quantityAt(doc *gaby.YamlDoc, path string) (string, quantity.Quantity, bool) {
+	if !doc.ExistsP(path) {
+		return "", quantity.Quantity{}, false
+	}
+	value := doc.Path(path).Data()
+	if value == nil {
+		return "", quantity.Quantity{}, false
+	}
+	s := fmt.Sprint(value)
+	q, err := quantity.ParseQuantity(s)
+	if err != nil {
+		return "", quantity.Quantity{}, false
+	}
+	return s, q, true
+}
+
+// raiseLimitTo sets the limit at path to floor when the resources have a limit there below it.
+func raiseLimitTo(newDoc *gaby.YamlDoc, path string, floor quantity.Quantity) error {
+	if !newDoc.ExistsP(path) {
+		return nil
+	}
+	_, current, ok := quantityAt(newDoc, path)
+	if !ok || current.Cmp(floor) >= 0 {
+		return nil
+	}
+	_, err := newDoc.SetP(floor.String(), path)
+	return err
+}
 
 func k8sSetResources(
 	resourcesDoc *gaby.YamlDoc,
 	operation, cpu, memory, cpuLimit, memoryLimit string,
 	cpuQuantity, memoryQuantity, cpuLimitQuantity, memoryLimitQuantity quantity.Quantity,
 	factor int,
+	cpuLimitFloor, memoryLimitFloor *quantity.Quantity,
 ) (*gaby.YamlDoc, error) {
 	// TODO: Maybe the updater should just update currentDoc directly.
 	// The advantage of a copy is that we can drop changes on error.
@@ -952,20 +1002,17 @@ func k8sSetResources(
 		return resourcesDoc, err
 	}
 	if cpu != "" {
-		if operation != containerResourceOperationAll && newDoc.ExistsP("requests.cpu") {
-			currentCpuString, present, err := yamlkit.YamlSafePathGetValue[string](newDoc, api.ResolvedPath("requests.cpu"), true)
-			if err == nil && present {
-				currentCpuQuantity, err := quantity.ParseQuantity(currentCpuString)
-				if err == nil {
-					switch operation {
-					case containerResourceOperationCap:
-						if currentCpuQuantity.Cmp(cpuQuantity) < 0 {
-							cpu = currentCpuString
-						}
-					case containerResourceOperationFloor:
-						if currentCpuQuantity.Cmp(cpuQuantity) > 0 {
-							cpu = currentCpuString
-						}
+		if operation != containerResourceOperationAll && operation != containerResourceOperationRequests && newDoc.ExistsP("requests.cpu") {
+			currentCpuString, currentCpuQuantity, present := quantityAt(newDoc, "requests.cpu")
+			if present {
+				switch operation {
+				case containerResourceOperationCap:
+					if currentCpuQuantity.Cmp(cpuQuantity) < 0 {
+						cpu = currentCpuString
+					}
+				case containerResourceOperationFloor:
+					if currentCpuQuantity.Cmp(cpuQuantity) > 0 {
+						cpu = currentCpuString
 					}
 				}
 			}
@@ -976,20 +1023,17 @@ func k8sSetResources(
 		}
 	}
 	if memory != "" {
-		if operation != containerResourceOperationAll && newDoc.ExistsP("requests.memory") {
-			currentMemoryString, present, err := yamlkit.YamlSafePathGetValue[string](newDoc, api.ResolvedPath("requests.memory"), true)
-			if err == nil && present {
-				currentMemoryQuantity, err := quantity.ParseQuantity(currentMemoryString)
-				if err == nil {
-					switch operation {
-					case containerResourceOperationCap:
-						if currentMemoryQuantity.Cmp(memoryQuantity) < 0 {
-							memory = currentMemoryString
-						}
-					case containerResourceOperationFloor:
-						if currentMemoryQuantity.Cmp(memoryQuantity) > 0 {
-							memory = currentMemoryString
-						}
+		if operation != containerResourceOperationAll && operation != containerResourceOperationRequests && newDoc.ExistsP("requests.memory") {
+			currentMemoryString, currentMemoryQuantity, present := quantityAt(newDoc, "requests.memory")
+			if present {
+				switch operation {
+				case containerResourceOperationCap:
+					if currentMemoryQuantity.Cmp(memoryQuantity) < 0 {
+						memory = currentMemoryString
+					}
+				case containerResourceOperationFloor:
+					if currentMemoryQuantity.Cmp(memoryQuantity) > 0 {
+						memory = currentMemoryString
 					}
 				}
 			}
@@ -999,7 +1043,19 @@ func k8sSetResources(
 			return resourcesDoc, err
 		}
 	}
-	if factor == 0 {
+	if operation == containerResourceOperationRequests {
+		// The limits stay, but none may be below its request.
+		if cpu != "" {
+			if err := raiseLimitTo(newDoc, "limits.cpu", cpuQuantity); err != nil {
+				return resourcesDoc, err
+			}
+		}
+		if memory != "" {
+			if err := raiseLimitTo(newDoc, "limits.memory", memoryQuantity); err != nil {
+				return resourcesDoc, err
+			}
+		}
+	} else if factor == 0 {
 		if newDoc.ExistsP("limits") {
 			err = newDoc.DeleteP("limits")
 			if err != nil {
@@ -1009,19 +1065,16 @@ func k8sSetResources(
 	} else {
 		if cpuLimit != "" {
 			if operation != containerResourceOperationAll && newDoc.ExistsP("limits.cpu") {
-				currentCpuString, present, err := yamlkit.YamlSafePathGetValue[string](newDoc, api.ResolvedPath("limits.cpu"), true)
-				if err == nil && present {
-					currentCpuQuantity, err := quantity.ParseQuantity(currentCpuString)
-					if err == nil {
-						switch operation {
-						case containerResourceOperationCap:
-							if currentCpuQuantity.Cmp(cpuLimitQuantity) < 0 {
-								cpuLimit = currentCpuString
-							}
-						case containerResourceOperationFloor:
-							if currentCpuQuantity.Cmp(cpuLimitQuantity) > 0 {
-								cpuLimit = currentCpuString
-							}
+				currentCpuString, currentCpuQuantity, present := quantityAt(newDoc, "limits.cpu")
+				if present {
+					switch operation {
+					case containerResourceOperationCap:
+						if currentCpuQuantity.Cmp(cpuLimitQuantity) < 0 {
+							cpuLimit = currentCpuString
+						}
+					case containerResourceOperationFloor:
+						if currentCpuQuantity.Cmp(cpuLimitQuantity) > 0 {
+							cpuLimit = currentCpuString
 						}
 					}
 				}
@@ -1033,19 +1086,16 @@ func k8sSetResources(
 		}
 		if memoryLimit != "" {
 			if operation != containerResourceOperationAll && newDoc.ExistsP("limits.memory") {
-				currentMemoryString, present, err := yamlkit.YamlSafePathGetValue[string](newDoc, api.ResolvedPath("limits.memory"), true)
-				if err == nil && present {
-					currentMemoryQuantity, err := quantity.ParseQuantity(currentMemoryString)
-					if err == nil {
-						switch operation {
-						case containerResourceOperationCap:
-							if currentMemoryQuantity.Cmp(memoryLimitQuantity) < 0 {
-								memoryLimit = currentMemoryString
-							}
-						case containerResourceOperationFloor:
-							if currentMemoryQuantity.Cmp(memoryLimitQuantity) > 0 {
-								memoryLimit = currentMemoryString
-							}
+				currentMemoryString, currentMemoryQuantity, present := quantityAt(newDoc, "limits.memory")
+				if present {
+					switch operation {
+					case containerResourceOperationCap:
+						if currentMemoryQuantity.Cmp(memoryLimitQuantity) < 0 {
+							memoryLimit = currentMemoryString
+						}
+					case containerResourceOperationFloor:
+						if currentMemoryQuantity.Cmp(memoryLimitQuantity) > 0 {
+							memoryLimit = currentMemoryString
 						}
 					}
 				}
@@ -1054,6 +1104,16 @@ func k8sSetResources(
 			if err != nil {
 				return resourcesDoc, err
 			}
+		}
+	}
+	if cpuLimitFloor != nil {
+		if err := raiseLimitTo(newDoc, "limits.cpu", *cpuLimitFloor); err != nil {
+			return resourcesDoc, err
+		}
+	}
+	if memoryLimitFloor != nil {
+		if err := raiseLimitTo(newDoc, "limits.memory", *memoryLimitFloor); err != nil {
+			return resourcesDoc, err
 		}
 	}
 	return newDoc, nil
@@ -1074,8 +1134,25 @@ func k8sFnSetContainerResources(rp *k8skit.K8sResourceProviderType, parsedData g
 	factor := args[4].Value.(int)
 
 	if operation != containerResourceOperationAll && operation != containerResourceOperationCap &&
-		operation != containerResourceOperationFloor {
+		operation != containerResourceOperationFloor && operation != containerResourceOperationRequests {
 		return parsedData, nil, errors.New("invalid operation " + operation)
+	}
+	var cpuLimitFloor, memoryLimitFloor *quantity.Quantity
+	for _, arg := range args[5:] {
+		value, _ := arg.Value.(string)
+		if value == "" {
+			continue
+		}
+		q, err := quantity.ParseQuantity(value)
+		if err != nil {
+			return parsedData, nil, errors.Wrap(err, "invalid "+arg.ParameterName+" "+value)
+		}
+		switch arg.ParameterName {
+		case "cpu-limit-floor":
+			cpuLimitFloor = &q
+		case "memory-limit-floor":
+			memoryLimitFloor = &q
+		}
 	}
 
 	var cpuQuantity, memoryQuantity quantity.Quantity
@@ -1098,7 +1175,7 @@ func k8sFnSetContainerResources(rp *k8skit.K8sResourceProviderType, parsedData g
 
 	var cpuLimit, memoryLimit string
 	var cpuLimitQuantity, memoryLimitQuantity quantity.Quantity
-	if factor != 0 {
+	if factor != 0 && operation != containerResourceOperationRequests {
 		if cpu != "" {
 			cpuLimitQuantity = cpuQuantity.DeepCopy()
 			// Discard exact/inexact result for now
@@ -1117,7 +1194,7 @@ func k8sFnSetContainerResources(rp *k8skit.K8sResourceProviderType, parsedData g
 		// The advantage of a copy is that we can drop changes on error.
 		newDoc, err := k8sSetResources(currentDoc, operation,
 			cpu, memory, cpuLimit, memoryLimit,
-			cpuQuantity, memoryQuantity, cpuLimitQuantity, memoryLimitQuantity, factor)
+			cpuQuantity, memoryQuantity, cpuLimitQuantity, memoryLimitQuantity, factor, cpuLimitFloor, memoryLimitFloor)
 		if err != nil {
 			return currentDoc
 		}
@@ -1334,7 +1411,7 @@ func k8sFnSetPodDefaults(rp *k8skit.K8sResourceProviderType, options *api.Functi
 						var cpuLimitQuantity, memoryLimitQuantity quantity.Quantity
 						newDoc, err := k8sSetResources(resourcesDoc, containerResourceOperationFloor,
 							cpu, memory, cpuLimit, memoryLimit,
-							cpuQuantity, memoryQuantity, cpuLimitQuantity, memoryLimitQuantity, factor)
+							cpuQuantity, memoryQuantity, cpuLimitQuantity, memoryLimitQuantity, factor, nil, nil)
 						if err != nil {
 							visitorErrs = append(visitorErrs, err)
 							continue

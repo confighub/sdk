@@ -29,12 +29,12 @@ type Preflight func(context.Context) (*cubapi.Client, error)
 func (p Pack) InstallCmd(preflight Preflight) *cobra.Command {
 	var policySpace, output, priority, enforcedBy string
 	var scope Scope
-	var commit bool
+	var dryRun bool
 	var sel CheckSelection
 	var params []string
 	cmd := &cobra.Command{
 		Use:   "install",
-		Short: "Install the guardrail group and add it to in-scope Spaces (dry-run by default)",
+		Short: "Install the guardrail group and add it to in-scope Spaces (--dry-run previews)",
 		Long: `install creates the policy Space and the Warn=true guardrail Triggers, labeled
 ` + GroupLabel + `: ` + p.Group + `, then adds the group to each in-scope Space's WhereTrigger.
 
@@ -51,9 +51,8 @@ Each rule skips the resources annotated ` + ExceptionAnnotationPrefix + `<rule>,
 whose value says why the resource is excepted. 'guardrails exception' adds,
 removes and lists them.
 
-Dry-run by default: it prints the plan and changes nothing. Re-run with --commit
-to apply. Spaces that already select Triggers another way are reported, not
-modified. Narrow which Spaces get wired with --where-space. Re-running updates
+--dry-run prints the plan and changes nothing. Spaces that already select
+Triggers another way are reported, not modified. Narrow which Spaces get wired with --where-space. Re-running updates
 the Triggers to this version of the rules, and leaves a rule promoted with
 --unwarn blocking.
 
@@ -69,6 +68,12 @@ select; a paramRef is looked up in the same Unit. Installing again without the
 flag leaves the rule as it is.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if p.hasTargetRules() {
+				if !dryRun && !cmd.Flags().Changed("where-target") {
+					return fmt.Errorf("the %s group has rules for Targets, and without --where-target install would wire every Target that selects no Triggers: give --where-target with the Targets to wire, '' for none, or preview with --dry-run", p.Group)
+				}
+				scope.NoTargets = cmd.Flags().Changed("where-target") && strings.TrimSpace(scope.WhereTarget) == ""
+			}
 			client, err := preflight(cmd.Context())
 			if err != nil {
 				return err
@@ -86,16 +91,21 @@ flag leaves the rule as it is.`,
 			if plan.EnforcedBy, err = cubapi.ParseEnforcementTime(enforcedBy); err != nil {
 				return err
 			}
-			return p.Report(cmd, client, plan, commit, output)
+			return p.Report(cmd, client, plan, !dryRun, output)
 		},
 	}
-	p.BindInstallFlags(cmd, &policySpace, &commit, &output)
+	p.BindInstallFlags(cmd, &policySpace, &dryRun, &output)
 	cmd.Flags().StringVar(&priority, "priority", "", "priority of the group's rules, recorded on each Trigger: High, Medium or Low")
 	cmd.Flags().StringVar(&enforcedBy, "enforced-by", "", "when the group's rules are due to be enforced, recorded on each Trigger: a date (2026-12-31) or RFC 3339")
 	cmd.Flags().StringVar(&scope.WhereSpace, "where-space", "", "ConfigHub filter over Spaces to narrow which Spaces get wired")
 	cmd.Flags().StringSliceVar(&sel.PolicyUnits, "policy-unit", nil, "a Unit of your own ValidatingAdmissionPolicies, <space>/<unit>, to install a rule running; repeat or comma-separate")
 	if p.hasTargetRules() {
-		cmd.Flags().StringVar(&scope.WhereTarget, "where-target", "", "ConfigHub filter over Targets to narrow which Targets get wired")
+		cmd.Flags().StringVar(&scope.WhereTarget, "where-target", "", "ConfigHub filter over the Targets to wire, '' for none; required unless --dry-run, since the group has rules for Targets")
+		cmd.Long += `
+
+The group has rules for Targets, so install also wires Targets, and needs
+--where-target to say which: without it, every Target that selects no Triggers
+would be. --where-target '' wires none, and leaves the Targets as they are.`
 	}
 	if len(p.Checks) > 0 {
 		cmd.Long += `
@@ -140,14 +150,33 @@ func parseParams(params []string) (map[string]string, error) {
 
 // BindInstallFlags binds the flags every install command shares, for a tool
 // that builds its own install over PlanFor.
-func (p Pack) BindInstallFlags(cmd *cobra.Command, policySpace *string, commit *bool, output *string) {
+func (p Pack) BindInstallFlags(cmd *cobra.Command, policySpace *string, dryRun *bool, output *string) {
 	cmd.Flags().StringVar(policySpace, "policy-space", DefaultPolicySpace,
 		"Space holding the guardrail Triggers; every tool defaults to the same one")
-	cmd.Flags().BoolVar(commit, "commit", false, "apply the plan (default is dry-run)")
+	bindDryRun(cmd, dryRun, "print the plan without applying it")
 	managerkit.AddOutputFlag(cmd, output)
 }
 
-// Report applies plan when commit is set, then renders it.
+// bindDryRun binds --dry-run, and the deprecated --commit, from when these commands were dry runs
+// unless it was given; it changes nothing now.
+func bindDryRun(cmd *cobra.Command, dryRun *bool, usage string) {
+	cmd.Flags().BoolVar(dryRun, "dry-run", false, usage)
+	cmd.Flags().Bool("commit", false, "apply the change, which is now the default")
+	_ = cmd.Flags().MarkDeprecated("commit", "the change is applied unless --dry-run is given")
+	// Refused as cliutil.CommitFlags refuses it: the two ask for opposite things.
+	prev := cmd.PreRunE
+	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
+		if commit, _ := cmd.Flags().GetBool("commit"); commit && *dryRun {
+			return fmt.Errorf("--dry-run previews the change and --commit applies it: give one")
+		}
+		if prev != nil {
+			return prev(cmd, args)
+		}
+		return nil
+	}
+}
+
+// Report applies plan when commit is set, which it is unless --dry-run, then renders it.
 func (p Pack) Report(cmd *cobra.Command, client *cubapi.Client, plan Plan, commit bool, output string) error {
 	if commit {
 		out := managerkit.ProgressWriter(cmd, output)
@@ -361,7 +390,7 @@ func PrintPlan(cmd *cobra.Command, plan Plan) {
 		_ = tw.Flush()
 	}
 	if !plan.Committed {
-		cliutil.Fprintln(out, "\nNothing changed. Re-run with --commit to apply.")
+		cliutil.Fprintln(out, "\nNothing changed: run it without --dry-run to apply it.")
 	}
 }
 

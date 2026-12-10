@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/confighub/sdk/cliutil"
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/google/uuid"
@@ -140,6 +141,32 @@ func TestReportMutationsReleaseNote(t *testing.T) {
 	}
 }
 
+// A command with a report of its own ends with the outcome alone: the Units it failed on, the
+// count, and after a write the release note, but no table of Units or diff, which would say its
+// report again.
+func TestReportOutcomeOmitsWhatTheReportSaid(t *testing.T) {
+	outcomes := []cubapi.UnitOutcome{
+		{UnitID: "u-web", SpaceSlug: "prod", UnitSlug: "web", Success: true, HasMutations: true, Diff: replicasDiff("1", "3")},
+		{UnitID: "u-api", SpaceSlug: "prod", UnitSlug: "api", Success: false, Error: "locked"},
+	}
+	for _, dryRun := range []bool{true, false} {
+		var out bytes.Buffer
+		cmd := &cobra.Command{}
+		cmd.SetOut(&out)
+		ReportOutcome(cmd, "rightsize", "", dryRun, &cubapi.Result{DryRun: dryRun, Outcomes: outcomes})
+		got := out.String()
+		if !strings.Contains(got, "prod/api failed: locked") || !strings.Contains(got, "rightsize: 1 of 2 Unit(s)") {
+			t.Errorf("dryRun=%v: output lacks the failure or the count:\n%s", dryRun, got)
+		}
+		if strings.Contains(got, "MUTATED") || strings.Contains(got, "spec.replicas") {
+			t.Errorf("dryRun=%v: output repeats the change:\n%s", dryRun, got)
+		}
+		if shown := strings.Contains(got, ReleaseNote("")); shown == dryRun {
+			t.Errorf("dryRun=%v: release note shown = %v:\n%s", dryRun, shown, got)
+		}
+	}
+}
+
 // A command that runs several functions over the same Unit shows one row,
 // mutated if any function changed it.
 func TestSummarizeAggregatesPerUnit(t *testing.T) {
@@ -222,17 +249,17 @@ func TestSummarizeTolerantOfNilResults(t *testing.T) {
 	}
 }
 
-// The flags a mutating command takes become one Change: a dry run without --commit, the guards
+// The flags a mutating command takes become one Change: a dry run with --dry-run, the guards
 // to record, and a clearance that covers them as well as what --clearance names, so a second
 // run is not withheld from the paths the first one guarded.
 func TestCommitFlagsChange(t *testing.T) {
-	c := CommitFlags{Guards: []string{"Override=External"}, InheritedGuards: []string{"Policy=PSS"}, Clearance: []string{"Link"}, ChangeSet: " platform/hardening "}
+	c := CommitFlags{CommitFlags: cliutil.CommitFlags{DryRun: true}, Guards: []string{"Override=External"}, InheritedGuards: []string{"Policy=PSS"}, Clearance: []string{"Link"}, ChangeSet: " platform/hardening "}
 	ch, err := c.Change("summary")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !ch.DryRun() || !ch.Diff {
-		t.Errorf("without --commit the change is a dry run asking for diffs, got %+v", ch)
+		t.Errorf("with --dry-run the change is a dry run asking for diffs, got %+v", ch)
 	}
 	if ch.ChangeSet != "platform/hardening" {
 		t.Errorf("ChangeSet = %q, want platform/hardening", ch.ChangeSet)
@@ -249,29 +276,29 @@ func TestCommitFlagsChange(t *testing.T) {
 		t.Errorf("clearance = %q, want %q", got, want)
 	}
 
-	c.Commit = true
+	c.DryRun = false
 	if _, err := c.Change("summary"); err == nil || !strings.Contains(err.Error(), "--change-desc") {
-		t.Errorf("--commit without --change-desc was accepted: %v", err)
+		t.Errorf("a write without --change-desc was accepted: %v", err)
 	}
 	c.ChangeDesc = "why"
 	if ch, err = c.Change("summary"); err != nil || ch.DryRun() || ch.Description != "why" {
-		t.Errorf("--commit --change-desc did not commit: %+v %v", ch, err)
+		t.Errorf("--change-desc did not write: %+v %v", ch, err)
 	}
 
-	if _, err := (CommitFlags{Guards: []string{"NoValue"}}).Change("summary"); err == nil {
+	if _, err := (CommitFlags{CommitFlags: cliutil.CommitFlags{DryRun: true}, Guards: []string{"NoValue"}}).Change("summary"); err == nil {
 		t.Error("a guard without =VALUE was accepted")
 	}
 	// Without --clearance the change, which is not a merge, is cleared for the default, and
 	// what covers the guards it records is added to that.
-	if ch, _ := (CommitFlags{}).Change("summary"); ch.Guards != nil || cubapi.FormatClearance(&ch.Clearance) != "Override" {
+	if ch, _ := (CommitFlags{CommitFlags: cliutil.CommitFlags{DryRun: true}}).Change("summary"); ch.Guards != nil || cubapi.FormatClearance(&ch.Clearance) != "Override" {
 		t.Errorf("no flags should mean no guards and the default clearance, got %+v", ch)
 	}
-	if ch, _ := (CommitFlags{Guards: []string{"owner=platform"}}).Change("summary"); cubapi.FormatClearance(&ch.Clearance) != "Override owner=platform" {
+	if ch, _ := (CommitFlags{CommitFlags: cliutil.CommitFlags{DryRun: true}, Guards: []string{"owner=platform"}}).Change("summary"); cubapi.FormatClearance(&ch.Clearance) != "Override owner=platform" {
 		t.Errorf("a guard without --clearance: clearance %q", cubapi.FormatClearance(&ch.Clearance))
 	}
 	// --clearance '' clears nothing, and is sent as an empty clearance, which a nil one would
 	// replace with the default.
-	if ch, _ := (CommitFlags{Clearance: []string{""}}).Change("summary"); ch.Clearance == nil || len(ch.Clearance) != 0 {
+	if ch, _ := (CommitFlags{CommitFlags: cliutil.CommitFlags{DryRun: true}, Clearance: []string{""}}).Change("summary"); ch.Clearance == nil || len(ch.Clearance) != 0 {
 		t.Errorf("--clearance '': clearance %#v, want empty and not nil", ch.Clearance)
 	}
 }

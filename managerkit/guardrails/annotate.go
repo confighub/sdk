@@ -224,7 +224,7 @@ func printAnnotate(cmd *cobra.Command, results []Result, noun string, dryRun boo
 	}
 	if dryRun {
 		cliutil.Fprintln(out, fmt.Sprintf(
-			"\nDry run — %d of %d %s(s) would be annotated. Re-run with --commit --change-desc \"…\".",
+			"\nDry run — %d of %d %s(s) would be annotated. Run it without --dry-run, with --change-desc \"…\", to write it.",
 			annotated, len(results), noun))
 		return
 	}

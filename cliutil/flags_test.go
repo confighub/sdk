@@ -15,8 +15,8 @@ func TestOutputFlagDefault(t *testing.T) {
 	cmd := &cobra.Command{Use: "x"}
 	var out string
 	OutputFlag(cmd, &out, "")
-	if got, _ := cmd.Flags().GetString("output"); got != "json" {
-		t.Fatalf("default output = %q, want json", got)
+	if got, _ := cmd.Flags().GetString("output"); got != "table" {
+		t.Fatalf("default output = %q, want table", got)
 	}
 }
 
@@ -169,18 +169,27 @@ func TestProfilesSpaceFlag(t *testing.T) {
 }
 
 func TestCommitFlagsValidate(t *testing.T) {
-	// Dry-run by default.
-	desc, dryRun, err := (CommitFlags{}).Validate("scale checkout")
+	// Dry run: no description needed.
+	desc, dryRun, err := (CommitFlags{DryRun: true}).Validate("scale checkout")
 	if err != nil || !dryRun || desc != "" {
 		t.Fatalf("dry-run: desc=%q dryRun=%v err=%v", desc, dryRun, err)
 	}
-	// Commit without description -> error.
-	if _, _, err := (CommitFlags{Commit: true}).Validate("scale checkout"); err == nil {
-		t.Fatal("commit without --change-desc = nil error, want error")
+	// A write without a description is refused, pointing at --dry-run, so a bare command writes
+	// nothing.
+	if _, _, err := (CommitFlags{}).Validate("scale checkout"); err == nil || !strings.Contains(err.Error(), "--dry-run") {
+		t.Fatalf("expected an error naming --dry-run for a write without --change-desc, got %v", err)
 	}
-	// Commit with description.
+	// A write with a description.
+	desc, dryRun, err = (CommitFlags{ChangeDesc: "scale to 3"}).Validate("scale checkout")
+	if err != nil || dryRun || desc != "scale to 3" {
+		t.Fatalf("write: desc=%q dryRun=%v err=%v", desc, dryRun, err)
+	}
+	// The deprecated --commit changes nothing, but contradicts --dry-run.
 	desc, dryRun, err = (CommitFlags{Commit: true, ChangeDesc: "scale to 3"}).Validate("scale checkout")
 	if err != nil || dryRun || desc != "scale to 3" {
-		t.Fatalf("commit: desc=%q dryRun=%v err=%v", desc, dryRun, err)
+		t.Fatalf("--commit: desc=%q dryRun=%v err=%v", desc, dryRun, err)
+	}
+	if _, _, err := (CommitFlags{Commit: true, DryRun: true}).Validate("scale checkout"); err == nil {
+		t.Fatal("expected --commit with --dry-run to be refused")
 	}
 }

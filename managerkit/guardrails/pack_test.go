@@ -259,3 +259,29 @@ func TestPlanWiresAVariantOfASpaceWithNoTriggers(t *testing.T) {
 		t.Errorf("skipped %q, want %q", skipped, want)
 	}
 }
+
+// A pack with rules for Targets would wire every Target that selects no Triggers if install were
+// not told which, so a write without --where-target is refused before anything is read; a dry run
+// and an explicit --where-target, an empty one included, go on to connect.
+func TestInstallNeedsWhereTargetToWrite(t *testing.T) {
+	errSession := fmt.Errorf("session checked")
+	pack := Pack{Group: "basic", Rules: []Rule{{Slug: "r", AppliedTo: AppliedToTarget, Expression: "[]"}}}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{nil, "--where-target"},
+		{[]string{"--dry-run"}, errSession.Error()},
+		{[]string{"--where-target", "Slug = 'prod'"}, errSession.Error()},
+		{[]string{"--where-target", ""}, errSession.Error()},
+		{[]string{"--dry-run", "--commit"}, "give one"},
+	} {
+		cmd := pack.InstallCmd(func(context.Context) (*cubapi.Client, error) { return nil, errSession })
+		cmd.SetArgs(tc.args)
+		cmd.SetOut(new(strings.Builder))
+		cmd.SetErr(new(strings.Builder))
+		if err := cmd.ExecuteContext(context.Background()); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("install %q: err = %v, want it to contain %q", tc.args, err, tc.want)
+		}
+	}
+}

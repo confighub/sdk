@@ -12,13 +12,15 @@ import (
 )
 
 // OutputFlag registers the standard -o/--output flag, binding it to dest. If
-// defaultValue is empty, "json" is used (the agent-friendly default).
+// defaultValue is empty, a table is used: it reads in a fraction of the JSON's
+// tokens, for an agent as for a person, and a program that parses the output
+// passes -o json.
 func OutputFlag(cmd *cobra.Command, dest *string, defaultValue string) {
 	if defaultValue == "" {
-		defaultValue = "json"
+		defaultValue = "table"
 	}
 	cmd.Flags().StringVarP(dest, "output", "o", defaultValue,
-		"output format: json | yaml | table | name | jq=<expr> | yq=<expr>")
+		"output format: table | json | yaml | name | jq=<expr> | yq=<expr>")
 }
 
 // QueryFlags are the standard read/list scoping flags, plus the Space-label
@@ -218,30 +220,38 @@ func ProfilesSpaceFlag(cmd *cobra.Command, dest *string, defaultSpace string) {
 		"Space holding the profile library")
 }
 
-// CommitFlags carry the dry-run/commit controls shared by mutating commands.
-// Mutations are dry-run by default; --commit performs the write and requires
-// --change-desc for provenance.
+// CommitFlags carry the write controls shared by mutating commands, which follow cub's own: a
+// command writes, recording --change-desc, which it requires, and --dry-run previews instead.
+// Requiring the description means a command run bare, as a preview used to be, writes nothing.
 type CommitFlags struct {
-	Commit     bool
+	DryRun     bool
 	ChangeDesc string
+	// Commit is the deprecated --commit, from when commands were dry runs by default. It
+	// changes nothing: a command writes unless --dry-run is given.
+	Commit bool
 }
 
-// Bind registers --commit and --change-desc on cmd.
+// Bind registers --dry-run and --change-desc on cmd, and the deprecated --commit.
 func (c *CommitFlags) Bind(cmd *cobra.Command) {
 	f := cmd.Flags()
-	f.BoolVar(&c.Commit, "commit", false, "perform the change (default is dry-run: preview only)")
-	f.StringVar(&c.ChangeDesc, "change-desc", "", "change description recorded with the change (required with --commit)")
+	f.BoolVar(&c.DryRun, "dry-run", false, "preview the change without writing it")
+	f.StringVar(&c.ChangeDesc, "change-desc", "", "change description recorded with the change (required unless --dry-run)")
+	f.BoolVar(&c.Commit, "commit", false, "write the change, which is now the default")
+	_ = f.MarkDeprecated("commit", "the change is written unless --dry-run is given")
 }
 
-// Validate enforces the commit policy and returns the change description to
-// record (empty on dry-run) plus whether this is a dry-run. summary is suggested
-// in the error when --change-desc is missing on commit.
+// Validate enforces the write policy and returns the change description to record (empty on a
+// dry run) plus whether this is a dry run. summary is suggested in the error when --change-desc
+// is missing.
 func (c CommitFlags) Validate(summary string) (changeDesc string, dryRun bool, err error) {
-	if !c.Commit {
+	if c.DryRun {
+		if c.Commit {
+			return "", false, fmt.Errorf("--dry-run previews the change and --commit writes it: give one")
+		}
 		return "", true, nil
 	}
 	if strings.TrimSpace(c.ChangeDesc) == "" {
-		return "", false, fmt.Errorf("--change-desc is required with --commit (describe the change and why; suggested: %q)", summary)
+		return "", false, fmt.Errorf("--change-desc is required to write the change: describe the change and why (suggested: %q), or preview it with --dry-run", summary)
 	}
 	return c.ChangeDesc, false, nil
 }

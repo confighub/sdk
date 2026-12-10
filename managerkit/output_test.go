@@ -23,7 +23,6 @@ func TestRenderHandlesValueProjections(t *testing.T) {
 		want   string
 	}{
 		{"json", `"slug": "web"`},
-		{"", `"slug": "web"`}, // an empty -o is the default, which is JSON
 		{"yaml", "slug: web"},
 		{"jq=.[0].slug", "web"},
 		{"yq=.[0].replicas", "3"},
@@ -46,17 +45,20 @@ func TestRenderHandlesValueProjections(t *testing.T) {
 
 // A table is the one format Render declines: its columns are a decision about
 // what matters, so the command renders it.
+// An empty -o is the default, which is a table.
 func TestRenderDeclinesTable(t *testing.T) {
-	var buf bytes.Buffer
-	done, err := Render(&buf, "table", []row{{Slug: "web"}})
-	if err != nil {
-		t.Fatalf("table: %v", err)
-	}
-	if done {
-		t.Error("table was handled, leaving the command's own table unrendered")
-	}
-	if buf.Len() != 0 {
-		t.Errorf("table wrote %q, want nothing", buf.String())
+	for _, output := range []string{"table", ""} {
+		var buf bytes.Buffer
+		done, err := Render(&buf, output, []row{{Slug: "web"}})
+		if err != nil {
+			t.Fatalf("-o %q: %v", output, err)
+		}
+		if done {
+			t.Errorf("-o %q was handled, leaving the command's own table unrendered", output)
+		}
+		if buf.Len() != 0 {
+			t.Errorf("-o %q wrote %q, want nothing", output, buf.String())
+		}
 	}
 }
 

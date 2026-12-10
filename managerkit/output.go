@@ -12,8 +12,7 @@ import (
 	"github.com/confighub/sdk/cliutil"
 )
 
-// Output formats. JSON is the default so that the tools compose; a table is for
-// a human reading one answer.
+// Output formats. A table is the default; JSON is for a program, which asks for it.
 //
 // A command does not compare against these: [Render] decides, and a command only
 // renders its table when Render declines. They are here because the flag's
@@ -26,13 +25,13 @@ const (
 // AddOutputFlag registers the -o/--output flag every command in a manager tool
 // has.
 //
-// The default is JSON rather than a table, which is the opposite of what a
-// person at a terminal usually wants. Manager tools are meant to be read by an
-// agent as often as by a person, and an agent that has to parse a table is an
-// agent that will eventually parse it wrong.
+// The default is a table, for an agent as much as for a person: a table says the
+// same answer in a fraction of the JSON's tokens, and its columns are the ones
+// that matter. An agent reading a report asks for one anyway; a program that
+// parses the output passes -o json.
 func AddOutputFlag(cmd *cobra.Command, dest *string) {
-	cmd.Flags().StringVarP(dest, "output", "o", OutputJSON,
-		"output format: json | yaml | table | jq=<expr> | yq=<expr>")
+	cmd.Flags().StringVarP(dest, "output", "o", OutputTable,
+		"output format: table | json | yaml | jq=<expr> | yq=<expr>")
 }
 
 // Render writes v in the format output names, reporting whether it did.
@@ -57,7 +56,7 @@ func AddOutputFlag(cmd *cobra.Command, dest *string) {
 // models rather than entities, and no command here has named columns for one.
 func Render(w io.Writer, output string, v any) (bool, error) {
 	if output == "" {
-		output = OutputJSON
+		output = OutputTable
 	}
 	spec, err := cliutil.ParseOutput(output)
 	if err != nil {

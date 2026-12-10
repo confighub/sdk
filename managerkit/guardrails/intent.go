@@ -265,8 +265,8 @@ A check separated into a rule of its own with 'update --separate' keeps the
 intents it honors, though the rule it came from is the one named above.
 
 An intent is part of the resource's configuration: adding or removing one is a
-change to its Unit, dry-run unless --commit --change-desc, and released like
-any other.`,
+change to its Unit, written with --change-desc (--dry-run previews it), and
+released like any other.`,
 	}
 	cmd.AddCommand(intentAddCmd(preflight), intentRemoveCmd(preflight), intentListCmd(preflight, packs))
 	return cmd
@@ -288,7 +288,7 @@ has to be cleared for it before overwriting it.
 
 Intents: ` + strings.Join(intentNames(), ", "),
 		Example: "  intent add dev/web --intent " + IntentMinimizeCost + " --reason \"dev runs one cheap replica\"\n" +
-			"  intent add prod/web --resource v1/Service/shop/web --intent " + IntentPrometheus + " --commit --change-desc \"…\"",
+			"  intent add prod/web --resource v1/Service/shop/web --intent " + IntentPrometheus + " --change-desc \"…\"",
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if intent == "" {
@@ -345,7 +345,7 @@ func intentRemoveCmd(preflight Preflight) *cobra.Command {
 		Long: `remove deletes the ` + IntentAnnotationPrefix + `<intent> annotation. Without
 --resource, it removes the intent from every resource in the Unit declaring it.
 An intent added with --guard is removed with --clearance for that guard.`,
-		Example: "  intent remove dev/web --intent " + IntentMinimizeCost + " --commit --change-desc \"web needs two replicas now\"",
+		Example: "  intent remove dev/web --intent " + IntentMinimizeCost + " --change-desc \"web needs two replicas now\"",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if intent == "" {
