@@ -24,21 +24,10 @@ func getSpaceCommandGroupHelp() string {
 	baseHelp := `The space subcommands are used to manage spaces.
 
 Spaces are explained at https://docs.confighub.com/background/entities/space/.
-A guide for how to use spaces is at https://docs.confighub.com/guide/environments/.`
-	agentContext := `Spaces are organizational boundaries within ConfigHub that contain units, define access control, and provide collaboration contexts.
+A guide for how to use spaces is at https://docs.confighub.com/guide/environments/.
+'cub help model' says how Spaces relate to the other entities.`
 
-Key concepts for agents:
-- Spaces contain all units and their configurations
-- Each space has independent access control and permissions
-- Lists and bulk operations span every space unless --space narrows them
-- A single entity is named as SPACE_SLUG/SLUG, or with --space SPACE_SLUG and its slug
-- Creating an entity always takes --space
-
-Setup workflow:
-1. List available spaces ('space list') to discover accessible spaces
-2. Use --space SPACE_SLUG, or SPACE_SLUG/SLUG references, on every command that needs one`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {
@@ -58,9 +47,9 @@ var selectedSpaceSlug string
 var spaceScopedCommands []*cobra.Command
 
 func addSpaceFlags(cmd *cobra.Command) {
-	cmd.PersistentFlags().StringVar(&spaceFlag, "space", "", "space to operate in, by slug or UUID. Omitted, a list or bulk operation spans the organization and a single entity is named as <space>/<slug>; \"*\" means the same as omitting it")
-	cmd.PersistentFlags().StringVar(&variantFlag, "variant", "", "variant to operate in, as <component>/<variant>, or as <variant> with --component: the space naming that Component whose Variant label is <variant>. The same scope as --space, named by what it is rather than by the space's slug; the two cannot be combined")
-	cmd.PersistentFlags().StringVar(&componentFlag, "component", "", "the Component of --variant, when that names the variant alone; --variant <component>/<variant> says the same in one flag")
+	cmd.PersistentFlags().StringVar(&spaceFlag, "space", "", "space to operate in, by slug or UUID; omitted, a list spans the organization (cub help flags space)")
+	cmd.PersistentFlags().StringVar(&variantFlag, "variant", "", "variant to operate in, as <component>/<variant>, instead of --space (cub help flags variant)")
+	cmd.PersistentFlags().StringVar(&componentFlag, "component", "", "the Component of a --variant that names the variant alone (cub help flags variant)")
 	spaceScopedCommands = append(spaceScopedCommands, cmd)
 }
 

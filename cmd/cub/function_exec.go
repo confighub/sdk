@@ -15,17 +15,17 @@ import (
 var functionExecCmd = &cobra.Command{
 	Use:   "exec file",
 	Short: "Invoke a list of functions",
-	Long: getCommandHelp(`Invoke functions on units. Functions can be used to modify, validate, or query unit configurations.
+	Long: `Invoke functions on units. Functions can be used to modify, validate, or query unit configurations.
 
 To display a list of supported functions, run:
-`+"```"+`
+` + "```" + `
   cub function list
-`+"```"+`
+` + "```" + `
 
 To display usage details of a specific function, run:
-`+"```"+`
+` + "```" + `
   cub function explain --toolchain TOOLCHAIN_TYPE FUNCTION_NAME
-`+"```"+`
+` + "```" + `
 
 Example Functions:
 
@@ -47,18 +47,18 @@ list, which is the point of it: one request can inspect, mutate, and validate. F
 a single invocation, prefer cub function get, set or vet.
 
 Example:
-`+"```"+`
+` + "```" + `
   cub function exec --space my-space functions.txt --where "Slug = 'mydeployment'"
-`+"```"+`
+` + "```" + `
 
 Where functions.txt contains:
-`+"```"+`
+` + "```" + `
 set-replicas 3
 set-container-image nginx nginx:v234
 set-namespace myns
 vet-cel "r.kind != 'Deployment' || r.spec.replicas > 1"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        functionExecCommandRun,

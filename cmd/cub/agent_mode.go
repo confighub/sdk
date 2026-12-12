@@ -39,6 +39,25 @@ func requireForAgents(cmd *cobra.Command, flag string) {
 	}
 }
 
+// bulkCreateMode says whether a create's arguments, and the flags changed reports set, ask it to
+// clone entities rather than create one.
+type bulkCreateMode func(args []string, changed func(flag string) bool) bool
+
+// bulkCreateModes holds the bulkCreateMode of each command requireForAgentsOfOne marked.
+var bulkCreateModes = map[*cobra.Command]bulkCreateMode{}
+
+// requireForAgentsOfOne is requireForAgents for a create whose bulk mode clones entities, which
+// keep the descriptions of the entities they were cloned from: an agent has to set the flag only to
+// create one entity.
+func requireForAgentsOfOne(cmd *cobra.Command, flag string, isBulk bulkCreateMode) {
+	requireForAgents(cmd, flag)
+	bulkCreateModes[cmd] = isBulk
+	if IsAgent {
+		f := cmd.Flags().Lookup(flag)
+		f.Usage = strings.TrimSuffix(f.Usage, requiredForAgentsSuffix) + " (required when CONFIGHUB_AGENT is set, unless cloning)"
+	}
+}
+
 // requireForAgentsWhenMutating marks --change-desc on a command that writes only
 // when a function it runs is mutating. The command checks it itself, with
 // checkChangeDescForMutatingFunctions, once it knows the functions.
@@ -52,15 +71,18 @@ func requireForAgentsWhenMutating(cmd *cobra.Command) {
 	}
 }
 
-// checkRequiredForAgents fails a command an agent runs without the flag
-// requireForAgents marked on it. A dry run records nothing, so it requires
+// checkRequiredForAgents fails a command an agent runs, with args, without the
+// flag requireForAgents marked on it. A dry run records nothing, so it requires
 // nothing.
-func checkRequiredForAgents(cmd *cobra.Command) error {
+func checkRequiredForAgents(cmd *cobra.Command, args []string) error {
 	if !IsAgent {
 		return nil
 	}
 	flag, ok := cmd.Annotations[requiredForAgentsAnnotation]
 	if !ok || isDryRun(cmd) || flagHasValue(cmd, flag) {
+		return nil
+	}
+	if isBulk := bulkCreateModes[cmd]; isBulk != nil && isBulk(args, cmd.Flags().Changed) {
 		return nil
 	}
 	return requiredForAgentsError(flag)

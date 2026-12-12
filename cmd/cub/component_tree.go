@@ -31,6 +31,11 @@ from, so a variant whose units were cloned from another variant of the Component
 under it. A variant with no such upstream, the base, is a root. A variant whose units
 have no common upstream, or an upstream outside the Component, is a root too.
 
+The tree is the promotion graph: a change made on a variant flows to the variants under it
+with 'cub variant promote'. The arrow names the Target a deployment's releases go to, as
+<space>/<target>; a variant without one is not deployed. Variants are named as --variant
+<component>/<variant> takes them.
+
 Examples:
 ` + "```" + `
   # One component
@@ -45,11 +50,7 @@ Examples:
   cub component tree
 ` + "```" + `
 `
-	agentContext := `The tree is the promotion graph: a change made on a variant flows to the variants under it
-with 'cub variant promote'. The arrow names the Target a deployment's releases go to, as
-<space>/<target>; a variant without one is not deployed. Variants are named as --variant
-<component>/<variant> takes them.`
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

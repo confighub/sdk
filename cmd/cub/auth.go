@@ -16,7 +16,7 @@ import (
 var authCmd = &cobra.Command{
 	Use:   "auth",
 	Short: "Authentication commands",
-	Long:  getCommandHelp(`The auth subcommands are used to manage authentication`, ""),
+	Long:  `The auth subcommands are used to manage authentication`,
 }
 
 func init() {

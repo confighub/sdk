@@ -15,7 +15,7 @@ var componentUnarchiveCmd = &cobra.Command{
 	Use:   "unarchive [<slug or id>]",
 	Short: "Unarchive a component or multiple components",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Unarchive components archived with cub component delete --archive.
+	Long: `Unarchive components archived with cub component delete --archive.
 
 An archived component is named by a slug made from its ID, id followed by the UUID, or by its UUID.
 Its slug is restored unless another component has taken it since, in which case it keeps the one
@@ -26,14 +26,14 @@ component delete --recursive --archive left as it was. A variant is not unarchiv
 component is archived.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Unarchive a component and its variants
   cub component unarchive --recursive id5f0c1d2e-0a4b-4c3d-9e8f-7a6b5c4d3e2f
 
   # Unarchive the components archived whose slug was my-app
   cub component unarchive --where "Labels.ArchivedSlug = 'my-app'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE:        componentUnarchiveCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
 }

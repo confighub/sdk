@@ -18,7 +18,7 @@ import (
 var unitConflictsCmd = &cobra.Command{
 	Use:   "conflicts <unit-slug> [--apply [--clearance CLEARANCE]... | --dismiss [--permanent] | --undismiss] [--reason REASON] [--path PATH] [--resource NAME] [--resource-type TYPE] [--guard KEY[=VALUE]]...",
 	Short: "Show, apply, or dismiss a unit's outstanding merge conflicts",
-	Long: getCommandHelp(`Work with the parts of the last merge's patch that were not applied.
+	Long: `Work with the parts of the last merge's patch that were not applied.
 
 A merge reports a conflict for every change it could not make: a path the
 downstream owns (Subtracted), a path a link's --where-mutation holds
@@ -105,7 +105,7 @@ trigger pass as any other change and may pick up a ValidationError. --wait, on b
 default, waits for that pass to finish before returning.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What did the last merge fail to apply?
   cub unit conflicts my-unit
 
@@ -145,8 +145,8 @@ Examples:
 
   # Which units in the space merged with paths the patch could not locate?
   cub unit list --where "Conflicts.*.Reason = 'UnresolvedPath'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: unitConflictsCmdRun,
 }

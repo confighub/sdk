@@ -14,9 +14,9 @@ import (
 var revisionDataCmd = &cobra.Command{
 	Use:   "data <unit> <revision-num>",
 	Short: "Show the config data of a revision",
-	Long: getCommandHelp(`Display the configuration data of a specific unit revision, as text.
+	Long: `Display the configuration data of a specific unit revision, as text.
 
-Replaces the --data-only flag of cub revision get.`, ""),
+Replaces the --data-only flag of cub revision get.`,
 	Args: cobra.ExactArgs(2),
 	RunE: runRevisionData,
 }

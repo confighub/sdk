@@ -15,7 +15,7 @@ import (
 var serviceAccountTokenCmd = &cobra.Command{
 	Use:   "token",
 	Short: "Manage the long-lived tokens a service account authenticates with",
-	Long: getCommandHelp(`Manage the long-lived tokens issued to a service account.
+	Long: `Manage the long-lived tokens issued to a service account.
 
 A long-lived token is a ConfigHub token with no expiry, for a consumer that can
 hold only a static credential: a username/password field in a third-party
@@ -31,7 +31,7 @@ Issuing or revoking a token is acting as the service account: whoever holds
 the token authenticates as it until the token is revoked. It requires
 Impersonate permission on the service account, which Manage does not include.
 A service account cannot issue a token for itself. Listing tokens requires
-View.`, ""),
+View.`,
 }
 
 func init() {
@@ -46,7 +46,7 @@ var (
 var serviceAccountTokenCreateCmd = &cobra.Command{
 	Use:   "create <service account>",
 	Short: "Issue a long-lived token for a service account",
-	Long: getCommandHelp(`Issue a long-lived token that authenticates as a service account.
+	Long: `Issue a long-lived token that authenticates as a service account.
 
 The token is printed once and cannot be shown again; store it where the
 consumer will read it. By default it never expires. --expires-in sets an
@@ -58,17 +58,17 @@ client uses it as a password with the username "token":
     docker login <oci host> --username token --password-stdin
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Issue a token for the service account Argo CD pulls as
   cub serviceaccount token create argo-prod --description "Argo CD, prod cluster"
 
   # A token that expires in a year
-  cub serviceaccount token create argo-prod --expires-in 8760h
+  cub serviceaccount token create argo-prod --expires-in 8760h --description "Argo CD in prod reads its configuration"
 
   # Just the token, for a script
-  cub serviceaccount token create argo-prod -o jq=.Token
-`+"```"+`
-`, ""),
+  cub serviceaccount token create argo-prod -o jq=.Token --description "Argo CD in prod reads its configuration"
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(_ *cobra.Command, args []string) error {
 		if serviceAccountTokenExpiresIn < 0 {
@@ -94,7 +94,7 @@ Examples:
 var serviceAccountTokenListCmd = &cobra.Command{
 	Use:   "list <service account>",
 	Short: "List the long-lived tokens issued to a service account",
-	Long: getCommandHelp(`List the long-lived tokens issued to a service account, revoked ones
+	Long: `List the long-lived tokens issued to a service account, revoked ones
 included.
 
 The tokens themselves are not shown; ConfigHub does not have them. Each entry
@@ -105,13 +105,13 @@ Last-Used is what makes a token safe to revoke: a token nothing has used is a
 token nothing depends on.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount token list argo-prod
 
   # Just the ids, for scripting
   cub serviceaccount token list argo-prod -o jq='.[].UserToken.Jti'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")
@@ -131,7 +131,7 @@ Examples:
 var serviceAccountTokenRevokeCmd = &cobra.Command{
 	Use:   "revoke <service account> <jti>",
 	Short: "Revoke a service account's long-lived token",
-	Long: getCommandHelp(`Revoke one long-lived token, by its id.
+	Long: `Revoke one long-lived token, by its id.
 
 The token stops working within a minute on every server. Its record stays,
 marked revoked, so the list still shows it was issued. The service account's
@@ -142,10 +142,10 @@ over, confirm the new token's Last-Used is moving, and only then revoke the
 old one.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount token revoke argo-prod 6f1c2a9e-3b7d-4e0a-9c11-2d5f8b7a4c3e
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")
@@ -173,15 +173,15 @@ Examples:
 var serviceAccountTokenGetCmd = &cobra.Command{
 	Use:   "get <service account> <jti>",
 	Short: "Show one of a service account's long-lived tokens",
-	Long: getCommandHelp(`Show the record of one long-lived token, by its id.
+	Long: `Show the record of one long-lived token, by its id.
 
 The token itself is not shown; ConfigHub does not have it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount token get argo-prod 6f1c2a9e-3b7d-4e0a-9c11-2d5f8b7a4c3e
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")
@@ -207,17 +207,17 @@ Examples:
 var serviceAccountTokenDeleteCmd = &cobra.Command{
 	Use:   "delete <service account> <jti>",
 	Short: "Delete a service account's long-lived token",
-	Long: getCommandHelp(`Delete the record of one long-lived token, by its id, to tidy the list.
+	Long: `Delete the record of one long-lived token, by its id, to tidy the list.
 
 A token that is still live stops working within a minute on every server, as a
 revoked one does, and is refused afterwards as unknown. Revoke it instead to
 keep the record that it was issued.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount token delete argo-prod 6f1c2a9e-3b7d-4e0a-9c11-2d5f8b7a4c3e
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")

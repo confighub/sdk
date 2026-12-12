@@ -15,19 +15,19 @@ var serviceAccountDeleteCmd = &cobra.Command{
 	Use:   "delete [<name or id>]",
 	Short: "Delete a service account or multiple service accounts",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Delete a ServiceAccount entity, or the ServiceAccounts --where selects.
+	Long: `Delete a ServiceAccount entity, or the ServiceAccounts --where selects.
 
 Deleting a service account deletes the keys registered to its user, revokes its long-lived tokens,
 and disables the user. The user is kept, so that what it did stays on record.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount delete deploy-bot
 
   # Delete the service accounts of a team
   cub serviceaccount delete --where "Labels.team = 'payments'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: serviceAccountDeleteCmdRun,
 }
 

@@ -16,7 +16,7 @@ import (
 var authSwitchCmd = &cobra.Command{
 	Use:   "switch [organization]",
 	Short: "Switch to a different organization",
-	Long: getCommandHelp(`Switch to a different organization without going through the browser UI.
+	Long: `Switch to a different organization without going through the browser UI.
 
 The organization argument can be a partial match of:
 
@@ -26,14 +26,14 @@ The organization argument can be a partial match of:
 - External ID (the identity provider's UUID, e.g., "3f6c2a1e-9b4d-4e7a-8c52-1d0f7e9a6b43")
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Switch to organization by display name
   cub auth switch "ConfigHub"
 
   # Switch to organization by slug
   cub auth switch "id3f6c2a1e-9b4d-4e7a-8c52-1d0f7e9a6b43"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: authSwitchCmdRun,
 }

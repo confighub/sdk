@@ -90,36 +90,7 @@ Examples:
  ` + "```" + `
  `
 
-	agentContext := `Tree view is essential for understanding unit relationships and dependencies in ConfigHub.
-
-Key use cases for agents:
-- Discover unit hierarchies and clone relationships
-- Understand configuration inheritance patterns
-- Identify root units and their downstream dependencies
-- Analyze dependency relationships via links
-- Cross-space analysis by omitting --space
-
-Tree structure insights:
-- Root units have no upstream dependencies
-- Clone relationships show configuration inheritance
-- Link relationships show dependency/producer-consumer patterns
-- Tree depth indicates dependency chain length
-- Use --columns to add status and metadata context
-
-Edge type differences:
-- Clone trees: Show configuration inheritance (UpstreamUnit relationships)
-- Link trees: Show dependency relationships (Link relationships)
-- Both support cross-space operations when --space is omitted
-
-Cross-space operations:
-- Omit --space to analyze units across all accessible spaces
-- Combine with --where filters for targeted analysis
-- Add Space.Slug column to identify space context
-- Link trees can show cross-space dependencies
-- Use --node space to group by space names for cross-space analysis
-- Use --node unit (default) to show unit relationships with space context`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 // formatNodeName formats the node name based on the node type

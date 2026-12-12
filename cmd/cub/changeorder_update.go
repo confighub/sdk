@@ -17,21 +17,21 @@ import (
 var changeorderUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>] [options...]",
 	Short: "Update a changeorder or multiple changeorders",
-	Long: getCommandHelp(`Update a changeorder or multiple changeorders using bulk operations.
+	Long: `Update a changeorder or multiple changeorders using bulk operations.
 
 Single changeorder update:
-`+"```"+`
+` + "```" + `
   cub changeorder update my-changeorder --description "Updated description"
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple changeorders at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Update description for all changeorders matching a pattern
-  echo '{"Description": "Archived changeorder"}' | cub changeorder update --patch --where "CreatedAt < '2024-01-01'" --from-stdin
+  echo '{"Description": "Rollout of the 2024 baseline"}' | cub changeorder update --patch --where "CreatedAt < '2024-01-01'" --from-stdin
 
   # Update description for specific changeorders
   cub changeorder update --patch --changeorder cs1,cs2 --description "Updated description"
@@ -67,8 +67,8 @@ Examples:
   # Withdraw a review request
   cub changeorder update my-changeorder --withdraw-review-request staging:alice
 
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        changeorderUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

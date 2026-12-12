@@ -69,7 +69,9 @@ var pluginInstallArgs struct {
 var pluginInstallCmd = &cobra.Command{
 	Use:   "install <source>",
 	Short: "Install a plugin from a local path, URL, or GitHub repository",
-	Long: getCommandHelp("Install a plugin from a local path, URL, or GitHub repository", `Supported source formats:
+	Long: `Install a plugin from a local path, URL, or GitHub repository.
+
+Supported source formats:
   https://example.com/plugin.tar.gz   Download and extract tar.gz archive
   https://example.com/plugin           Download as single binary
   https://github.com/org/repo          Install from latest GitHub release
@@ -106,7 +108,7 @@ asked.
 If the plugin is already installed, install replaces it with what the source
 gives now -- the latest release, unless the source pins one -- and keeps the
 files you created in the plugin directory, as 'cub plugin upgrade' does. Run
-'cub plugin uninstall' first to reinstall fresh.`),
+'cub plugin uninstall' first to reinstall fresh.`,
 	Args: cobra.ExactArgs(1),
 	RunE: pluginInstallCmdRun,
 }

@@ -497,7 +497,7 @@ func clusterPollWithK8sbot(out io.Writer, spec clusterK8sbotSpec, appsSlug strin
 	registerRollback(clusterUndo{
 		what: fmt.Sprintf("the root Unit %s/%s at the %s poll interval", appsSlug, clusterRootUnitSlug, interval),
 		fix: []string{
-			fmt.Sprintf("cub unit update --space %s %s --restore %d", appsSlug, clusterRootUnitSlug, rootRevision),
+			fmt.Sprintf("cub unit restore --space %s %s %d", appsSlug, clusterRootUnitSlug, rootRevision),
 			fmt.Sprintf("cub release publish %s", appsSlug),
 		},
 		run: func() error {

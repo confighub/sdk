@@ -25,22 +25,22 @@ var targetUpdateArgs struct {
 var targetUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>]",
 	Short: "Update a target or multiple targets",
-	Long: getCommandHelp(`Update a target or multiple targets using bulk operations.
+	Long: `Update a target or multiple targets using bulk operations.
 
 Single target update:
-`+"```"+`
+` + "```" + `
   cub target update --space my-space my-target --from-stdin
 
   # Set the well-known Target labels, as shown by "cub target list"
   cub target update --space my-space --patch my-target --owner Platform --environment Prod --region us-east1
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple targets at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Label all targets with a specific label using JSON patch
   echo '{"Labels": {"tier": "prod"}}' | cub target update --patch --where "Labels.Environment = 'Prod'" --from-stdin
 
@@ -49,8 +49,8 @@ Examples:
 
   # Update specific targets by slug
   cub target update --patch --target my-target,another-target --from-stdin < patch.json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 args for bulk mode
 	RunE:        targetUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

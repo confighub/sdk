@@ -12,14 +12,14 @@ import (
 var contextCreateCmd = &cobra.Command{
 	Use:   "create [name]",
 	Short: "Create a new context",
-	Long: getCommandHelp(`Create a new context. If no name is provided, the context will be given a random name.
+	Long: `Create a new context. If no name is provided, the context will be given a random name.
 
 The current context does not change: the new context is added, and everything else keeps
 talking to the server it was already talking to. Authenticate the new one by naming it,
 and adopt it as the current context when you want to, or ask for that up front with --use.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Create with parameters
   cub context create my-context --server=https://hub.confighub.com
 
@@ -29,8 +29,8 @@ Examples:
 
   # Create it and switch to it
   cub context create staging --server=https://hub.confighub.com --use
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(0, 1),
 	RunE: contextCreateCmdRun,
 }

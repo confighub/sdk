@@ -16,22 +16,22 @@ import (
 var unitMoveCmd = &cobra.Command{
 	Use:   "move [<unit-slug>] <to-space>",
 	Short: "Move units to another space",
-	Long: getCommandHelp(`Move units, and the links from them, to another space.
+	Long: `Move units, and the links from them, to another space.
 
-A unit keeps its identity: its revisions, mutations, events, links, clones and attestations
-come with it. Moving requires Manage permission on each unit and CreateChildren permission
+A unit keeps its identity: its revisions, mutations, links, clones and attestations come
+with it. Moving requires Manage permission on each unit and CreateChildren permission
 on the destination space.
 
 Every check runs over the whole selection before anything moves, so a move that would
-collide with a name in the destination, or that names a unit with an operation in flight,
-moves nothing. Rename first if a name is taken; --dry-run reports what a move would do.
+collide with a name in the destination, or that would move a unit into or out of a space
+with a change order in progress, moves nothing. Rename first if a name is taken; --dry-run reports what a move would do.
 
 A unit on its space's release target takes the destination's, as it does when a space's
 release target changes. The destination's triggers and attributes are applied afterwards,
 and until that finishes the unit carries a temporary validation gate.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Move one unit
   cub unit move --space my-space my-unit other-space
 
@@ -43,8 +43,8 @@ Examples:
 
   # Move specific units by slug
   cub unit move --space my-space --unit my-unit,another-unit other-space
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.RangeArgs(1, 2),
 	RunE:        unitMoveCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

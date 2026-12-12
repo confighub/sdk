@@ -14,7 +14,7 @@ import (
 var attributeDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete an attribute or multiple attributes",
-	Long: getCommandHelp(`Delete an attribute or multiple attributes using bulk operations.
+	Long: `Delete an attribute or multiple attributes using bulk operations.
 
 --archive keeps the attribute rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -22,16 +22,16 @@ with cub attribute unarchive. No space uses it while it is archived. Delete an a
 delete it for good.
 
 Single attribute delete:
-`+"```"+`
+` + "```" + `
   cub attribute delete my-attr
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple attributes at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all attributes for a specific toolchain
   cub attribute delete --space my-space --where "ToolchainType = 'Kubernetes/YAML'"
 
@@ -40,8 +40,8 @@ Examples:
 
   # Delete attributes across the organization: without --space, --where spans every space
   cub attribute delete --where "Labels.cleanup = 'true'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1),
 	RunE:        attributeDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

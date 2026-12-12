@@ -54,8 +54,12 @@ var changeClearance []string
 // (cubapi.ClearanceToRetry).
 var sentClearance goclientnew.Clearance
 
-// clearanceFlagUsage describes --clearance on a command that writes configuration data.
-const clearanceFlagUsage = "class of guarded reason this change is cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). A guarded path this does not cover is not written, and the withheld change is reported as a conflict"
+// clearanceFlagUsage describes --clearance on a command that writes configuration data. A
+// command follows it with what it is cleared for without the flag, then clearanceHelpPointer.
+const clearanceFlagUsage = "guards this change is cleared to overwrite, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...] or !KEY (repeatable)"
+
+// clearanceHelpPointer ends each description of --clearance.
+const clearanceHelpPointer = " (cub help guards)"
 
 // clearanceDefaultUsage describes the clearance a change that is not a merge has without the flag.
 const clearanceDefaultUsage = ". Without it the change is cleared for Override guards, whatever their value, as a merge is not; a clearance given replaces that, and --clearance '' clears nothing"
@@ -63,13 +67,13 @@ const clearanceDefaultUsage = ". Without it the change is cleared for Override g
 // addClearanceFlag registers --clearance on a command that writes configuration data and does
 // not merge, which is cleared for cubapi.DefaultClearance when the flag is not given.
 func addClearanceFlag(cmd *cobra.Command) {
-	cmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+clearanceDefaultUsage)
+	cmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+clearanceDefaultUsage+clearanceHelpPointer)
 }
 
 // addMergeClearanceFlag registers --clearance on a command that merges, such as a promotion or
 // an upload, which is cleared for nothing when the flag is not given.
 func addMergeClearanceFlag(cmd *cobra.Command) {
-	cmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage)
+	cmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+". Without it a merge is cleared for no guard"+clearanceHelpPointer)
 }
 
 // clearanceJSON renders the clearance of the change for the wire, or "" for none: the

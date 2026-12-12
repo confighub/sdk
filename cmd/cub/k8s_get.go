@@ -55,6 +55,11 @@ Three views, selected with --show:
   detail  a described summary of each resource, like "kubectl describe"
   data    the resource's YAML as stored
 
+--show data and --show detail read resource bodies, so narrow the query before asking for them.
+-o name prints <space>/<unit>/<resource-type>/<namespace>/<name>, without the namespace for a
+cluster-scoped resource, which names a resource uniquely. This command only reads: change a
+resource with "cub function set --resource" or "cub unit update".
+
 Examples:
 ` + "```" + `
   # Deployments in a space
@@ -103,22 +108,7 @@ Filtering combines four independent scopes, all ANDed:
 Both --where and --where-resource are evaluated by the server against the stored
 resources, so a fleet-wide sweep does not read every unit's configuration.`
 
-	agentContext := `Reads Kubernetes configuration across the fleet without cloning repos or listing units first.
-
-Cost model: the resource type is applied inside a single function pass over the selected
-Units, so narrowing with --space, --target, or --where is what makes a query fast; narrowing
-the type alone does not reduce the number of Units read. A query without --space over a large
-organization takes tens of seconds.
-
-Use --show data when you need to feed the YAML to another tool, --show detail to read
-configuration quickly, and -o json when post-processing with jq. -o name prints
-"<space>/<unit>/<resource-type>/<namespace>/<name>" (no namespace segment for cluster-scoped
-resources), which identifies a resource uniquely.
-
-To change a resource, hand off to "cub function set" or "cub unit update" — this command
-is read-only.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

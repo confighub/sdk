@@ -18,7 +18,7 @@ import (
 var authStatusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Check whether the current session is authenticated",
-	Long: getCommandHelp(`Check whether the current session is authenticated.
+	Long: `Check whether the current session is authenticated.
 
 Unlike 'cub context get', this command contacts the server to verify that the access
 token is still valid. It loads the token for the active context, checks its expiration
@@ -41,11 +41,11 @@ number is not backward compatible, so a cub older than the server exits non-zero
 you to run 'cub upgrade', and a cub newer than the server prints a warning.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Check authentication status against the server in the active context
   cub auth status
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(0),
 	RunE: authStatusCmdRun,
 }

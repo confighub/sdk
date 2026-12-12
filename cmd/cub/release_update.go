@@ -22,12 +22,12 @@ var releaseUpdateCmd = &cobra.Command{
 	Short:       "Update a release",
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Update a release, identified by its globally-unique release ID.
+	Long: `Update a release, identified by its globally-unique release ID.
 
 Only a release's labels, annotations, and delete gates can be updated. The bundled
 configuration a release was published with is fixed, and so is the name it is stored
 under -- the release's OCI manifest records that -- and whether it is published: use
-`+"`cub release withdraw`"+` to take a release out of service, and publish a new
+` + "`cub release withdraw`" + ` to take a release out of service, and publish a new
 release to change what is bundled or what the bundle is called.
 
 The release is located by its ID regardless of which Space it lives in, so --space
@@ -39,7 +39,7 @@ Pass --patch to send just the changes instead, which is also what removes a labe
 annotation, or delete gate: --label key=- --annotation key=- --delete-gate name=-.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Label a release
   cub release update 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c --label environment=production
 
@@ -51,8 +51,8 @@ Examples:
 
   # Update from a file
   cub release update 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c --filename release.yaml
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: releaseUpdateCmdRun,
 }
 

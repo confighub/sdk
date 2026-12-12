@@ -38,7 +38,7 @@ Examples:
   # Create a tag with labels
   cub tag create --space my-space production-deploy --label version=1.0 --label environment=prod
 
-  # Create a tag with a display name
+  # Create a tag from JSON
   cub tag create --space my-space -o json my-tag --from-stdin < tag.json
 ` + "```" + `
 
@@ -63,7 +63,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var tagCreateArgs struct {
@@ -90,6 +90,7 @@ func init() {
 	tagCreateCmd.Flags().StringVar(&tagCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Tag and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	tagCreateCmd.Flags().StringSliceVar(&tagCreateArgs.tagSlugs, "tag", []string{}, "target specific tags by slug or UUID for bulk create (can be repeated or comma-separated)")
 	tagCreateCmd.Flags().StringVar(&tagCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(tagCreateCmd, "tag")
 
 	tagCmd.AddCommand(tagCreateCmd)
 }

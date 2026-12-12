@@ -34,8 +34,8 @@ func addLinkElementFlags(cmd *cobra.Command) {
 			"The evaluator is template, the default, or cel; the data type is string, the default, int or bool. "+
 			"The upstream values the expression refers to are recorded as its parameters. The key identifies the entry when two versions of the link are merged")
 	cmd.Flags().StringArrayVar(&linkElementArgs.manualBindings, "manual-binding", nil,
-		"binding stated for the link, as [<key>[:<attribute-name>]=]<needed "+resourcePathForm+">[=[<data-type>:]<provided "+resourcePathForm+">] (repeatable): "+
-			"the place in the downstream unit that needs a value, then the place in the upstream unit that provides it. "+
+		"binding stated for the link, as [<key>[:<attribute-name>]=]<needed>[=[<data-type>:]<provided>] (repeatable). "+
+			"Each names a place as "+resourcePathForm+": <needed> the place in the downstream unit that needs a value, and <provided> the place in the upstream unit that provides it. "+
 			"The data type is string by default. An Insert link's one binding gives only the needed place, optionally followed by =<data-type>")
 	cmd.Flags().StringArrayVar(&linkElementArgs.upstreamGetters, "upstream-getter", nil,
 		"function a TransformPaths link runs on the upstream unit for a value, as <name>=<function> [<argument>...] (repeatable), "+

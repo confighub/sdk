@@ -17,7 +17,7 @@ var unitSetProtectionCmd = &cobra.Command{
 	Short: "Keep paths or resources of a unit from being overwritten by a merge (deprecated: use set-guard)",
 	Deprecated: "use 'cub unit set-guard --guard RESOURCE_TYPE:RESOURCE_NAME:PATH=Override=Upstream' " +
 		"(Override=External for a unit with no upstream unit), and --remove-guard ...=Override to re-open a path",
-	Long: getCommandHelp(`Deprecated: use cub unit set-guard with the Override guard.
+	Long: `Deprecated: use cub unit set-guard with the Override guard.
 
 A local override a merge must not overwrite is an Override guard: Override=Upstream
 on a unit with an upstream unit, which its upgrades leave alone, and
@@ -38,7 +38,7 @@ record why on it. Check the result with 'cub unit blame', which marks a guarded
 field G.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Keep the downstream replica count from being overwritten by upgrades
   cub unit set-protection my-unit \
     --protect "apps/v1/Deployment:default/myapp:spec.replicas" \
@@ -50,9 +50,9 @@ Examples:
 
   # Re-open a path so a future merge may overwrite it again
   cub unit set-protection my-unit \
-    --unprotect "apps/v1/Deployment:default/myapp:spec.replicas"
-`+"```"+`
-`, ""),
+    --unprotect "apps/v1/Deployment:default/myapp:spec.replicas" --change-desc "Replicas may come from upstream again"
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: unitSetProtectionCmdRun,
 }

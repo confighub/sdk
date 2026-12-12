@@ -20,30 +20,21 @@ var functionExplainCmd = &cobra.Command{
 }
 
 func getFunctionExplainHelp() string {
-	baseHelp := `Explain details about a function you have access to in this space`
-	agentContext := `Critical for understanding function parameters before execution.
+	baseHelp := `Explain a function you have access to in this space: its parameters, required and optional,
+with their types, constraints and examples; whether it is Mutating, Validating, Hermetic,
+Idempotent and Replayable; the resource types it operates on; and a line showing how to
+invoke it.
 
-Agent workflow:
-1. First run 'function list' to discover available functions
-2. Use 'function explain FUNCTION_NAME' to understand parameters and behavior
-3. Review the generated usage string for proper invocation syntax
+Examples:
+` + "```" + `
+  # The parameters of set-container-image
+  cub function explain set-container-image
 
-Key information provided:
-- Function signature with required and optional parameters
-- Behavior flags (Mutating, Validating, Hermetic, Idempotent, Replayable)
-- Parameter types, constraints, and examples
-- Affected resource types (which Kubernetes resources this function operates on)
+  # A function of another toolchain
+  cub function explain --toolchain AppConfig/Properties set-yq
+` + "```"
 
-Usage pattern:
-  cub function explain set-container-image --toolchain Kubernetes/YAML
-
-The output includes a ready-to-use command template showing required and optional parameters.
-
-Important flags:
-- --toolchain: Specify function toolchain (defaults to "Kubernetes/YAML")
-- Use the same --channel flag as 'function list' if needed`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var functionExplainCmdArgs struct {

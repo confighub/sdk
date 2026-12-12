@@ -17,7 +17,7 @@ var releaseDeleteCmd = &cobra.Command{
 	Short:       "Delete a release",
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Delete a release, identified by its globally-unique release ID.
+	Long: `Delete a release, identified by its globally-unique release ID.
 
 --archive keeps the release rather than deleting it: it, its bundle and its tag stay, hidden with
 the reason Archived, until it is unarchived with cub release unarchive. Like deleting it, archiving
@@ -25,7 +25,7 @@ changes what is served to the cluster behind the release Target, and needs the s
 revisions it bundled keep their marks.
 
 Deletion removes the release and its stored bundle. To take a release out of
-service while retaining it, use `+"`cub release withdraw`"+` instead.
+service while retaining it, use ` + "`cub release withdraw`" + ` instead.
 
 Deleting changes what is served to the cluster behind the release Target, so, as
 publishing does, it requires TargetEditChildren on the release's Space, as well as
@@ -36,16 +36,16 @@ is not required (a Release lives in its bundled Units' Space, which need not be 
 caller's default).
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub release delete 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
-`+"```"+`
+` + "```" + `
 
 A release is not deleted while it, or the tag it made, marks revisions. The error names them. Pass
 --detach to remove those marks as part of the delete; the tag it made is deleted with it:
-`+"```"+`
+` + "```" + `
   cub release delete --detach 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: releaseDeleteCmdRun,
 }
 

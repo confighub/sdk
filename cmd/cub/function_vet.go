@@ -6,9 +6,14 @@ package main
 import "github.com/spf13/cobra"
 
 var functionVetCmd = &cobra.Command{
-	Use:         "vet <function> [<arg1> ...]",
-	Short:       "Run validating functions on units",
-	Long:        getCommandHelp(functionVetLong, ""),
+	Use:   "vet <function> [<arg1> ...]",
+	Short: "Run validating functions on units",
+	Long:  functionVetLong,
+	Example: `  # Which units of a space still hold placeholders
+  cub function vet --space my-space placeholders
+
+  # Check a rule over every Deployment of a component's prod variant
+  cub function vet --variant my-app/prod vet-cel 'r.kind != "Deployment" || r.spec.replicas > 1'`,
 	Args:        cobra.MinimumNArgs(0),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -35,5 +40,6 @@ of the same check. See 'cub trigger create'.`
 
 func init() {
 	registerFunctionVerbFlags(functionVetCmd)
+	groupFlags(functionVetCmd, "writes", "change-desc", "changeset", "clearance", "guard", "inherited-guard")
 	functionCmd.AddCommand(functionVetCmd)
 }

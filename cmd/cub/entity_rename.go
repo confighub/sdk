@@ -50,7 +50,7 @@ func addEntityRenameCommand(spec entityRename) {
 	cmd := &cobra.Command{
 		Use:   fmt.Sprintf("rename <%s> <new-slug>", command),
 		Short: fmt.Sprintf("Rename %s %s", indefiniteArticle(spec.entity), spec.entity),
-		Long: getCommandHelp(fmt.Sprintf(`Rename %[5]s %[1]s: change its slug. A display name that is the same as the slug changes with
+		Long: fmt.Sprintf(`Rename %[5]s %[1]s: change its slug. A display name that is the same as the slug changes with
 it; --display-name sets the display name instead.
 
 %[6]s %[1]s keeps its identity: everything that refers to it by ID keeps doing so. A where
@@ -67,7 +67,7 @@ Examples:
   cub %[3]s rename my-%[3]s my-new-%[3]s --display-name "My new %[1]s"%[4]s
 `+"```"+`
 `, spec.entity, spec.aboutParagraph(), command, spec.forceExample(),
-			indefiniteArticle(spec.entity), capitalizeFirst(indefiniteArticle(spec.entity))), ""),
+			indefiniteArticle(spec.entity), capitalizeFirst(indefiniteArticle(spec.entity))),
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runEntityRename(spec, args[0], args[1], cmd.Flags().Changed("display-name"))

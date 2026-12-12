@@ -15,10 +15,10 @@ import (
 var changeworkflowListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List change workflows",
-	Long: getCommandHelp(`List change workflows you have access to in a space or across all spaces.
+	Long: `List change workflows you have access to in a space or across all spaces.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all change workflows in a space with headers
   cub changeworkflow list --space workflows
 
@@ -36,8 +36,8 @@ Examples:
 
   # List change workflows in JSON format
   cub changeworkflow list --space workflows -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        changeworkflowListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

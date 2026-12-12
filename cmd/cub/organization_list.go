@@ -12,23 +12,23 @@ import (
 var organizationListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List organizations",
-	Long: getCommandHelp(`List the organizations you have access to. The output includes display names, slugs, and organization IDs.
+	Long: `List the organizations you have access to. The output includes display names, slugs, and organization IDs.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all organizations with headers
   cub organization list
+
+  # List organizations with custom JQ filter
+  cub organization list -o jq='.[].Organization.Slug'
 
   # List organizations without headers for scripting
   cub organization list --no-headers
 
   # List organizations in JSON format
   cub organization list -o json
-
-  # List organizations with custom JQ filter
-  cub organization list -o jq='.[].Organization.Slug'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: organizationListCmdRun,
 }
 

@@ -13,10 +13,10 @@ var serviceAccountListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List service accounts",
 	Args:  cobra.NoArgs,
-	Long: getCommandHelp(`List the ServiceAccount entities in this organization.
+	Long: `List the ServiceAccount entities in this organization.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all service accounts
   cub serviceaccount list
 
@@ -25,8 +25,8 @@ Examples:
 
   # List the service accounts that have an organization role
   cub serviceaccount list --where "OrgRole != 'none'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: serviceAccountListCmdRun,
 }
 

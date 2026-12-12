@@ -47,7 +47,7 @@ func addEntityMoveCommand(spec entityMove) {
 	cmd := &cobra.Command{
 		Use:   fmt.Sprintf("move [<%s-slug>] <to-space>", spec.entity),
 		Short: fmt.Sprintf("Move %s to another space", spec.plural),
-		Long: getCommandHelp(fmt.Sprintf(`Move %[2]s to another space.
+		Long: fmt.Sprintf(`Move %[2]s to another space.
 
 A %[1]s keeps its identity: everything that uses it refers to it by ID and keeps using it.
 Moving requires Manage permission on each %[1]s and CreateChildren permission on the
@@ -71,7 +71,7 @@ Examples:
   # Move specific %[2]s by slug
   cub %[1]s move --space my-space --%[3]s my-%[1]s,another-%[1]s other-space
 `+"```"+`
-`, spec.entity, spec.plural, spec.identifierFlag, spec.aboutParagraph()), ""),
+`, spec.entity, spec.plural, spec.identifierFlag, spec.aboutParagraph()),
 		Args:        cobra.RangeArgs(1, 2),
 		Annotations: map[string]string{"OrgLevel": ""},
 		RunE: func(cmd *cobra.Command, args []string) error {

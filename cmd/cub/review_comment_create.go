@@ -18,7 +18,7 @@ var reviewCommentCreateCmd = &cobra.Command{
 	Use:   "create <unit>",
 	Short: "Create a review comment",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Create a review comment on a revision of a unit.
+	Long: `Create a review comment on a revision of a unit.
 
 The comment can be about one resource, named as <resource-type>:<resource-name>, and one path in
 it. With --reply-to it answers another review comment on the same unit.
@@ -30,7 +30,7 @@ comment it answers. A comment on a change set needs no --change-order, since the
 revisions are marked with it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Comment on revision 4 of a unit
   cub review-comment create my-space/my-deployment --revision-num 4 --text "Why 5 replicas?"
 
@@ -45,8 +45,8 @@ Examples:
   # Reply to a comment
   cub review-comment create my-space/my-deployment --revision-num 4 \
     --reply-to 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c --text "Load test results; see the change description."
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: reviewCommentCreateCmdRun,
 }
 

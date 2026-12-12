@@ -101,7 +101,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var invocationCreateArgs struct {
@@ -137,6 +137,7 @@ func init() {
 	invocationCreateCmd.Flags().StringVar(&invocationCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntity to access the original Invocation and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	invocationCreateCmd.Flags().StringSliceVar(&invocationCreateArgs.invocationSlugs, "invocation", []string{}, "target specific invocations by slug or UUID for bulk create (can be repeated or comma-separated)")
 	invocationCreateCmd.Flags().StringVar(&invocationCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(invocationCreateCmd, "invocation")
 
 	addBackingUnitFlags(invocationCreateCmd, "Invocation", false, true)
 	addFromBackingUnitsFlags(invocationCreateCmd, "Invocation", true)

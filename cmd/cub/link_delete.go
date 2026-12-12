@@ -16,7 +16,7 @@ import (
 var linkDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a link or multiple links",
-	Long: getCommandHelp(`Delete a link or multiple links using bulk operations.
+	Long: `Delete a link or multiple links using bulk operations.
 
 --archive keeps the link rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -27,16 +27,16 @@ Deleting a link takes back the guards it set on the paths it last wrote, since n
 them any more. A NeedsProvides link also sets what it filled back to a placeholder.
 
 Single link delete:
-`+"```"+`
+` + "```" + `
   cub link delete my-link
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple links at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all links to a specific unit
   cub link delete --space my-space --where "ToUnitID = 'unit-uuid'"
 
@@ -48,8 +48,8 @@ Examples:
 
   # Delete specific links by slug
   cub link delete --space my-space --link my-link,another-link
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        linkDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

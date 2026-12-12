@@ -66,8 +66,7 @@ Examples:
   cub function do \
     --space my-space \
     --where "Slug = 'my-deployment'" \
-    set-container-image nginx nginx:mainline-otel \
-    --wait
+    set-container-image nginx nginx:mainline-otel
 
   # Name the resource rather than the unit, in the base variant of the web component.
   # --resource finds the one unit holding that Deployment and runs on that resource alone.
@@ -86,8 +85,7 @@ Examples:
   cub function do \
     --space my-space \
     --where "Slug = 'headlamp'" \
-    set-int-path apps/v1/Deployment spec.replicas 2 \
-    --wait
+    set-int-path apps/v1/Deployment spec.replicas 2
 
   # Get replica counts
   cub function do \
@@ -111,55 +109,7 @@ Examples:
 ` + "```" + `
 `
 
-	agentContext := `Agent-specific guidance:
-
-Prerequisites:
-- Authentication: Run 'cub auth login' first
-- Space: pass --space SPACE_SLUG, or name each unit as SPACE_SLUG/UNIT_SLUG
-- Discovery: Use 'cub function list' to see available functions for each toolchain
-
-Common agent workflows. Each uses the verb for the function's kind rather than
-do, which is what an agent should emit unless one command must mix kinds:
-
-1. Inspect configuration before making changes:
-   cub function get --space SPACE --unit UNIT get-placeholders
-   cub function get --space SPACE --unit UNIT get-yq '.spec.replicas'
-
-2. Modify configuration:
-   cub function set --space SPACE --unit UNIT -o mutations \
-     --change-desc "Bump nginx to 1.25-alpine" \
-     set-container-image nginx nginx:1.25-alpine --wait
-
-3. Validate after changes:
-   cub function vet --space SPACE --unit UNIT vet-placeholders
-   cub function vet --space SPACE --unit UNIT vet-cel 'r.spec.replicas > 0'
-
-Key flags for agents:
-- --unit: Target units by slug or UUID (repeatable or comma-separated); shorter
-  than --where "Slug = '...'" when the space is pinned
-- --resource: Target one resource as <kind>/<name> (Deployment/backend) or
-  <kind>/<namespace>/<name>, without knowing which unit holds it; an error when
-  it matches none or more than one
-- --where: Filter units (use quotes around expressions)
-- --space: Target space (omit for all spaces where supported)
-- --variant: Target the space that is a Component's variant, as <component>/<variant>;
-  the same scope as --space
-- --show output: Show just function output, not execution details
-- --quiet: Suppress status messages
-- --wait: Wait for async triggers to complete
-- --change-desc: Record why a mutating invocation was made; it becomes the revision description
-- -o mutations: Show the per-path diff, with or without --dry-run
-- --guard Override=Upstream: Record the paths written as local overrides that a
-  later merge from upstream must not overwrite (Override=External for a unit with
-  no upstream unit). Leave it off when applying a value decided elsewhere, such as
-  propagating a release.
-
-Error handling:
-- Functions return Success: true/false in response
-- Use --quiet --show output -o jq=to extract specific values
-- Check function signatures with 'cub function explain FUNCTION_NAME'`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var outputOnly bool
@@ -239,6 +189,7 @@ func init() {
 	functionDoCmd.Flags().StringVar(&functionToolchainType, "toolchain", "Kubernetes/YAML", "Toolchain type for the function invocations")
 	addFunctionOtherDataFlags(functionDoCmd.Flags())
 	functionCmd.AddCommand(functionDoCmd)
+	groupFlags(functionDoCmd, "stored", "trigger", "invocation", "update-validation-results")
 }
 
 // Resolved Trigger / Invocation entities from the most recent call to

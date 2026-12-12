@@ -14,7 +14,7 @@ import (
 var changeorderDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a changeorder or multiple changeorders",
-	Long: getCommandHelp(`Delete a changeorder or multiple changeorders using bulk operations.
+	Long: `Delete a changeorder or multiple changeorders using bulk operations.
 
 --archive keeps the change order rather than deleting it: it stays, hidden with the reason Archived
 and named by a slug made from its ID, until it is unarchived with cub changeorder unarchive. One
@@ -23,16 +23,16 @@ unarchived. The tags it made are archived with it and follow its new name. Delet
 order to delete it for good.
 
 Single changeorder delete:
-`+"```"+`
+` + "```" + `
   cub changeorder delete my-changeorder
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple changeorders at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all changeorders created before a specific date
   cub changeorder delete --space my-space --where "CreatedAt < '2024-01-01'"
 
@@ -44,15 +44,15 @@ Examples:
 
   # Delete specific changeorders by slug
   cub changeorder delete --changeorder old-changeorder,deprecated-changeorder
-`+"```"+`
+` + "```" + `
 
 A change order is not deleted while it, or the tags it made, mark revisions: those of the units
 its changes were made in and promoted to. The error names them. Pass --detach to remove those
 marks as part of the delete:
-`+"```"+`
+` + "```" + `
   cub changeorder delete --detach my-changeorder
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        changeorderDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

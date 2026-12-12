@@ -910,12 +910,64 @@ func DeletePaths(
 	resourceProvider ResourceProvider,
 	options *api.FunctionOptions,
 ) error {
+	return DeletePathsAndEmptyParents(parsedData, resourceTypeToPaths, keys, resourceProvider, options, 0)
+}
+
+// DeletePathsAndEmptyParents deletes the paths as DeletePaths does, and then each parent, up to
+// emptyParents levels above a deleted path, that deleting it left empty: a map with no keys or a
+// sequence with no elements. It stops at the first parent that still holds something.
+func DeletePathsAndEmptyParents(
+	parsedData gaby.Container,
+	resourceTypeToPaths api.ResourceTypeToPathToVisitorInfoType,
+	keys []any,
+	resourceProvider ResourceProvider,
+	options *api.FunctionOptions,
+	emptyParents int,
+) error {
 	docVisitor := func(doc *gaby.YamlDoc, output any, context VisitorContext, currentDoc *gaby.YamlDoc) (any, error) {
 		// Delete associated $comment$ sibling keys before deleting the data path
 		doc.DeleteCommentKeysForPath(string(context.Path))
-		err := doc.DeleteP(string(context.Path))
-		return nil, err
+		if err := doc.DeleteP(string(context.Path)); err != nil {
+			return nil, err
+		}
+		return nil, deleteEmptyParents(doc, string(context.Path), emptyParents)
 	}
 	_, err := VisitPathsDoc(parsedData, resourceTypeToPaths, keys, nil, resourceProvider, docVisitor, false, options)
 	return err
+}
+
+// deleteEmptyParents deletes the parents of a deleted resolved path, nearest first, up to levels
+// of them, while each is empty. A resolved path's segments are separated by dots, a dot within a
+// segment being escaped.
+func deleteEmptyParents(doc *gaby.YamlDoc, path string, levels int) error {
+	for ; levels > 0; levels-- {
+		i := strings.LastIndex(path, ".")
+		if i < 0 {
+			return nil
+		}
+		path = path[:i]
+		node := doc.Path(path)
+		if node == nil {
+			return nil
+		}
+		switch value := node.Data().(type) {
+		case map[string]any:
+			if len(value) > 0 {
+				return nil
+			}
+		case []any:
+			if len(value) > 0 {
+				return nil
+			}
+		default:
+			return nil
+		}
+		if err := doc.DeleteCommentKeysForPath(path); err != nil {
+			return err
+		}
+		if err := doc.DeleteP(path); err != nil {
+			return err
+		}
+	}
+	return nil
 }

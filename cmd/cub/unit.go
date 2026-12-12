@@ -23,25 +23,10 @@ var destroyGate []string
 func getUnitCommandGroupHelp() string {
 	baseHelp := `The unit subcommands are used to manage units.
 
-Units are explained at https://docs.confighub.com/background/entities/unit/.`
-	agentContext := `Units are the core configuration entities in ConfigHub, containing structured data like Kubernetes YAML, properties files, or HCL configurations.
+Units are explained at https://docs.confighub.com/background/entities/unit/.
+'cub help model' says how Units relate to the other entities.`
 
-Unit lifecycle workflow:
-1. Create units from configuration files ('unit create')
-2. Inspect and modify units using functions ('function get', 'function set')
-3. Validate configuration ('function vet')
-4. Approve the space's changes ('variant approve') where its change workflow requires it
-5. Publish a Release for the space ('release publish'), which Argo CD / Flux pull
-
-Key commands for agents:
-- 'unit list' - discover existing units with filtering
-- 'unit get' - retrieve unit details and configuration data
-- 'unit create' - create new units from local files
-- 'unit update' - modify existing units
-
-Units are scoped to spaces and can be linked to other units to model dependencies.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

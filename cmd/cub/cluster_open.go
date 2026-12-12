@@ -25,7 +25,7 @@ var clusterOpenCmd = &cobra.Command{
 	Use:   "open [<cluster-name>]",
 	Short: "Open a cluster's Argo CD UI or Sveltos dashboard in the browser",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Open the Argo CD admin UI of a cub-managed cluster, log-in credentials in hand:
+	Long: `Open the Argo CD admin UI of a cub-managed cluster, log-in credentials in hand:
 the admin password is copied to your clipboard so you can paste it into Argo's
 login form instead of digging it out of the cluster.
 
@@ -45,21 +45,22 @@ A cluster from "cub cluster up --controller flux" has no UI to open, so this
 prints the commands that show Flux's state instead.
 
 The cluster name is given as an argument, and can be omitted
-when this host has exactly one cub-managed cluster. `+"`cub cluster list`"+` shows the
+when this host has exactly one cub-managed cluster. ` + "`cub cluster list`" + ` shows the
 names and Argo endpoints of all of them.
 
 The endpoint and password come from the cluster's env file
-(<config-dir>/clusters/<name>.env, written by `+"`cub cluster up`"+`); if that file is
+(<config-dir>/clusters/<name>.env, written by ` + "`cub cluster up`" + `); if that file is
 gone, the endpoint is read from the cluster's ConfigHub Space annotations, in
 the context the cluster's record says it is wired to, and the password from the
 argocd-initial-admin-secret in the live cluster. An attached cluster has no
-host port for Argo CD; this prints the port-forward to use instead. What cannot
+host port for Argo CD unless it is a kind cluster "cub cluster create" made;
+for the others this prints the port-forward to use instead. What cannot
 be found is reported, and the rest is still done: with no password or token —
 an admin who changes the password deletes that Secret — the UI is still opened,
 and with no endpoint, or no browser, the credentials are still handed over.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Open the Argo CD UI of the only cluster on this host
   cub cluster open
 
@@ -74,8 +75,8 @@ Examples:
 
   # Log in to a Sveltos dashboard with a token from the ServiceAccount ops/viewer
   cub cluster open my-cluster --cluster-identity ops/viewer
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: clusterOpenCmdRun,
 }
 

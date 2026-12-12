@@ -14,7 +14,7 @@ import (
 var pluginUninstallCmd = &cobra.Command{
 	Use:   "uninstall <name>",
 	Short: "Uninstall a plugin",
-	Long:  getCommandHelp("Uninstall a plugin", "Removes the plugin file or directory from the plugins directory."),
+	Long:  "Uninstall a plugin: remove its file or directory from the plugins directory.",
 	Args:  cobra.ExactArgs(1),
 	RunE:  pluginUninstallCmdRun,
 }

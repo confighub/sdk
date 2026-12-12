@@ -15,27 +15,27 @@ import (
 var reviewCommentDeleteCmd = &cobra.Command{
 	Use:   "delete [<unit> <review-comment-id>]",
 	Short: "Delete a review comment or multiple review comments",
-	Long: getCommandHelp(`Delete a review comment, or multiple review comments using bulk operations.
+	Long: `Delete a review comment, or multiple review comments using bulk operations.
 
 Only the user who made a review comment, or a user who manages its space, can delete it. Replies to
 a deleted comment are kept.
 
 Single review comment delete:
-`+"```"+`
+` + "```" + `
   cub review-comment delete my-space/my-deployment 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete the review comments on one revision of a unit
   cub review-comment delete --where "UnitID = '<unit-id>' AND RevisionNum = 4"
 
   # Delete the review comments made before a date, in one space
   cub review-comment delete --space my-space --where "CreatedAt < '2026-01-01'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(2), // Allow 0 args for bulk mode
 	RunE:        reviewCommentDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

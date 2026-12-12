@@ -40,13 +40,13 @@ Examples:
   cub changeset create --space my-space hotfix-changeset --description "Hotfix changes"
 
   # Create a changeset and ask alice to review it
-  cub changeset create --space my-space hotfix-changeset --request-review alice
+  cub changeset create --space my-space hotfix-changeset --request-review alice --description "Hotfix for the checkout outage"
 
   # Create a changeset whose closing is gated by a ChangeWorkflow with no stages
-  cub changeset create --space my-space hotfix-changeset --change-workflow platform/changeset-review
+  cub changeset create --space my-space hotfix-changeset --change-workflow platform/changeset-review --description "Hotfix for the checkout outage"
 
   # Create a changeset from JSON
-  cub changeset create --space my-space -o json my-changeset --from-stdin < changeset.json
+  cub changeset create --space my-space -o json my-changeset --from-stdin --description "Hotfix for the checkout outage" < changeset.json
 ` + "```" + `
 
 BULK CHANGESET CREATION:
@@ -70,7 +70,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var changesetCreateArgs struct {
@@ -93,7 +93,7 @@ func init() {
 
 	// Single create specific flags
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.description, "description", "", "human-readable description of the change")
-	requireForAgents(changesetCreateCmd, "description")
+	requireForAgentsOfOne(changesetCreateCmd, "description", noPositionalArgs)
 	enableChangeSetRequestReviewFlag(changesetCreateCmd)
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.changeWorkflow, "change-workflow", "", "identifier (slug, space/slug, or UUID) of the ChangeWorkflow whose Final gates closing the changeset; it must have no stages, and cannot be changed later")
 
@@ -105,6 +105,7 @@ func init() {
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original ChangeSet and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	changesetCreateCmd.Flags().StringSliceVar(&changesetCreateArgs.changesetSlugs, "changeset", []string{}, "target specific changesets by slug or UUID for bulk create (can be repeated or comma-separated)")
 	changesetCreateCmd.Flags().StringVar(&changesetCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(changesetCreateCmd, "changeset")
 
 	changesetCmd.AddCommand(changesetCreateCmd)
 }

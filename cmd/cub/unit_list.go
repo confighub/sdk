@@ -23,18 +23,12 @@ var unitListCmd = &cobra.Command{
 }
 
 func getUnitListHelp() string {
-	baseHelp := `List units you have access to in a space, or across the organization without --space. The output includes slugs, data size, head revision, validation errors, and last change timestamp.
+	baseHelp := `List units you have access to in a space, or across the organization without --space. The output includes each unit's slug, space, change set, release target, whether an upgrade is needed, whether it has unreleased changes, its validation errors, and its last change description.
 
 Examples:
 ` + "```" + `
   # List all units in a space
   cub unit list --space my-space
-
-  # List units without headers for scripting
-  cub unit list --space my-space --no-headers
-
-  # List only unit names
-  cub unit list --space my-space --no-headers -o name
 
   # List units with specific labels
   cub unit list --space my-space --where "Labels.tier = 'Backend'"
@@ -71,6 +65,12 @@ Examples:
 
   # List units showing label and annotation values
   cub unit list --space my-space --columns Unit.Slug,Unit.Labels.Environment,Unit.Labels.Tier,Unit.Annotations.Owner
+
+  # List units without headers for scripting
+  cub unit list --space my-space --no-headers
+
+  # List only unit names
+  cub unit list --space my-space --no-headers -o name
 ` + "```" + `
 
 Available columns (prefixed with Unit.):
@@ -86,38 +86,7 @@ Example extended available columns (not exhaustive):
 
   - Basic: Space.Slug, Target.Slug`
 
-	agentContext := `Essential for discovering and filtering units in ConfigHub.
-
-Agent discovery workflow:
-1. Start with 'unit list --space SPACE' to see all units
-2. Use --where filters to find specific units of interest
-3. Use -o name for scripting and automation
-
-Key filtering patterns for agents:
-
-Configuration state:
-- Find the units a Release publishes: --where 'Unreleasable = false'. With --variant, that is the default; pass --include-unreleasable for the rest
-- Find units with unreleased changes: --where 'HeadRevisionNum > LastReleasedRevisionNum AND TargetID IS NOT NULL'
-- Find never-released units: --where 'LastReleasedRevisionNum = 0'
-- Find units with placeholders: Use 'function get get-placeholders' instead
-
-Validation:
-- Find units with validation errors: --where 'LEN(ValidationErrors) > 0'
-
-Content filtering:
-- By resource type: --resource-type apps/v1/Deployment --where-data "spec.replicas > 1" (--resource-type is optional; omitting it searches all resource types)
-- By labels: --where "Labels.app = 'myapp'"
-- By creation time: --where "CreatedAt > '2025-01-01T00:00:00'"
-
-Output formats:
-- -o jq=<expr>: Extract specific fields for further processing
-- -o json: Full JSON payload
-- -o name: Get unit identifiers (printed as <space-slug>/<slug>) for use with other commands
-- --no-headers: Suppress table headers for clean output
-
-The --where flag supports SQL-like expressions with AND conjunctions. All attribute names are PascalCase as in JSON output.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var resourceType string
@@ -129,7 +98,6 @@ var triggersPassed bool
 var includeUnreleasable bool
 
 // Default columns to display when --columns is not specified
-// var defaultUnitColumns = []string{"Name", "Space", "Target", "Status", "LastAction", "DataBytes", "HeadRevisionNum", "HeadMutationNum", "ValidationErrors", "LastChangeDescription"}
 var defaultUnitColumns = []string{"Unit.Slug", "Space.Slug", "ChangeSet.Slug", "Target.Slug", "UpgradeNeeded", "UnreleasedChanges", "Unit.ValidationErrors", "Unit.LastChangeDescription"}
 
 // unitListInclude is the Include parameter for unit list queries (the related

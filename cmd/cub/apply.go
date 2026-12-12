@@ -29,7 +29,7 @@ var applyArgs struct {
 var applyCmd = &cobra.Command{
 	Use:   "apply -f <file or directory>...",
 	Short: "Create or update ConfigHub entities from their documents",
-	Long: getCommandHelp(`Create or update ConfigHub entities from documents describing them, the way kubectl apply
+	Long: `Create or update ConfigHub entities from documents describing them, the way kubectl apply
 creates or updates Kubernetes objects.
 
 A document is YAML naming the entity's type and slug, with the fields it sets, the shape
@@ -60,7 +60,10 @@ then deleted, keeping the empty Unit, which revives if the document comes back. 
 the source's whose file is not among them is emptied too.
 
 Documents are owned by their source (--source, cub-apply by default), and a document for
-an entity another source owns is refused unless --adopt is given.`, `
+an entity another source owns is refused unless --adopt is given.
+
+Examples:
+` + "```" + `
   # Apply a directory of entity documents to a Space
   cub apply --space platform -f platform/
 
@@ -68,7 +71,8 @@ an entity another source owns is refused unless --adopt is given.`, `
   cub apply --space platform -f trigger.yaml --dry-run -o mutations
 
   # Apply a directory as everything the source owns, deleting what it no longer holds
-  cub apply --space platform -f platform/ --prune`),
+  cub apply --space platform -f platform/ --prune
+` + "```",
 	Args:              cobra.NoArgs,
 	PersistentPreRunE: spacePreRunE,
 	RunE:              applyCmdRun,

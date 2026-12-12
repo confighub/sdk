@@ -10,7 +10,7 @@ import (
 var k8sCmd = &cobra.Command{
 	Use:   "k8s",
 	Short: "Kubernetes commands",
-	Long: getCommandHelp(`The k8s subcommands work with Kubernetes resources.
+	Long: `The k8s subcommands work with Kubernetes resources.
 
 "get" and "types" read the resources held in ConfigHub Units, naming resource types the way
 kubectl does; they show configuration, not live cluster state. "source", "refresh" and
@@ -19,7 +19,7 @@ resource's cluster-side changes back into that Unit, and to record cluster facts
 Target. "crd-spec" reads neither, taking a CustomResourceDefinition file and writing the
 resource-type spec that teaches ConfigHub how to address a custom resource's fields.
 "appconfig extract" moves the files ConfigMaps hold into AppConfig units that links write
-back into them.`, ""),
+back into them.`,
 }
 
 func init() {

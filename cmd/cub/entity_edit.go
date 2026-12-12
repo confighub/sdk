@@ -52,7 +52,7 @@ func addEntityEditCommand(edit entityEdit) {
 	cmd := &cobra.Command{
 		Use:   "edit <" + command + ">",
 		Short: fmt.Sprintf("Edit %s %s in your system's editor", indefiniteArticle(edit.entity), edit.entity),
-		Long: getCommandHelp(fmt.Sprintf(`Open %[2]s %[1]s in the editor named by the EDITOR environment variable, or vi if it is not
+		Long: fmt.Sprintf(`Open %[2]s %[1]s in the editor named by the EDITOR environment variable, or vi if it is not
 set, as a document: the fields an update can set, with the entities the %[1]s refers to named
 rather than identified by ID. When the editor exits, the %[1]s is updated with what changed:
 fields left alone keep what the %[1]s holds, and fields removed are cleared. If nothing changed,
@@ -63,14 +63,17 @@ Unit, the Unit's triggers run, and the %[1]s is then updated from the Unit, unle
 validation errors. The edit is refused when the Unit has changes the %[1]s has not taken, unless
 --force is given, which applies them along with the edit.
 
-An edit that cannot be saved is left in a file, whose name is reported.`, edit.entity,
-			indefiniteArticle(edit.entity), capitalizeFirst(indefiniteArticle(edit.entity))),
-			fmt.Sprintf(`
-  # Edit %[3]s %[2]s
-  cub %[1]s edit my-%[1]s
+An edit that cannot be saved is left in a file, whose name is reported.
+
+Examples:
+`+"```"+`
+  # Edit %[2]s %[1]s
+  cub %[4]s edit my-%[4]s
 
   # Edit it with another editor
-  EDITOR="code --wait" cub %[1]s edit my-%[1]s`, command, edit.entity, indefiniteArticle(edit.entity))),
+  EDITOR="code --wait" cub %[4]s edit my-%[4]s
+`+"```", edit.entity,
+			indefiniteArticle(edit.entity), capitalizeFirst(indefiniteArticle(edit.entity)), command),
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runEntityEdit(edit, args[0])

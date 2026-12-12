@@ -13,15 +13,18 @@ import (
 var changesetListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List changesets",
-	Long: getCommandHelp(`List changesets you have access to in a space or across all spaces. -o wide adds the start and end tags.
+	Long: `List changesets you have access to in a space or across all spaces. -o wide adds the start and end tags.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all changesets in a space with headers
   cub changeset list --space my-space
 
   # List changesets across all spaces
   cub changeset list --where "Description LIKE '%release%'"
+
+  # List changesets with matching Descriptions
+  cub changeset list --space my-space --where "Description LIKE 'Release%'"
 
   # List changesets without headers for scripting
   cub changeset list --space my-space --no-headers
@@ -31,11 +34,8 @@ Examples:
 
   # List only changeset names
   cub changeset list --space my-space --no-headers -o name
-
-  # List changesets with matching Descriptions
-  cub changeset list --space my-space --where "Description LIKE 'Release%'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        changesetListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

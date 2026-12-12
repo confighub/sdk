@@ -16,14 +16,14 @@ import (
 var attestationGetCmd = &cobra.Command{
 	Use:   "get <attestation-id>",
 	Short: "Get details about an attestation",
-	Long: getCommandHelp(`Get details about an attestation, from whichever space holds it.
+	Long: `Get details about an attestation, from whichever space holds it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub attestation get 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
   cub attestation get 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: attestationGetCmdRun,
 }

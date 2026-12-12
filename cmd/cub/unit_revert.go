@@ -41,9 +41,9 @@ order, is refused rather than re-applied.
 
 A revert writes one new revision that takes back what the reverted revisions changed, and keeps
 everything done since, as git revert does. It is a merge of the unit with its own history with
-the range reversed ("cub unit update --merge-source Self --squash"), so a path changed again
+the range reversed ("cub unit merge <unit> Self --squash"), so a path changed again
 since keeps the later value only where the two do not touch. To go back to an earlier revision
-outright, dropping everything after it, restore it instead ("cub unit update --restore").
+outright, dropping everything after it, restore it instead ("cub unit restore").
 
 A revert is cleared for Override guards, since it takes back the unit's own change. A path held
 by any other guard is left as it is and reported as a conflict, with the --clearance that would
@@ -56,28 +56,28 @@ var unitRevertCmd = &cobra.Command{
 	Use:         "revert <unit> <revisions>",
 	Short:       "Take back a change to a unit, keeping what came after it",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Take back a change to a unit with a new revision, keeping the changes made since.
+	Long: `Take back a change to a unit with a new revision, keeping the changes made since.
 
-`+revertRevisionsHelp+`
+` + revertRevisionsHelp + `
 
 Without --change-desc, the new revision is described by what it reverted, as "Reverted revisions
 6-7", or for a changeset by the changeset and its description.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Revert the latest change
-  cub unit revert --space web-dev backend HeadRevisionNum
+  cub unit revert --space web-dev backend HeadRevisionNum --change-desc "Undo the last change to backend"
 
   # Revert revision 7, showing what it would change first
   cub unit revert --space web-dev backend 7 --dry-run -o mutations
 
   # Revert revisions 6 and 7
-  cub unit revert --space web-dev backend 5..7
+  cub unit revert --space web-dev backend 5..7 --change-desc "Undo revisions 5 through 7 of backend"
 
   # Revert a changeset's changes to this unit
-  cub unit revert --space web-dev backend ChangeSet:web-dev/tls-rollout
-`+"```"+`
-`, ""),
+  cub unit revert --space web-dev backend ChangeSet:web-dev/tls-rollout --change-desc "Undo the TLS rollout on backend"
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: unitRevertCmdRun,
 }
@@ -95,7 +95,7 @@ func addRevertFlags(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&revertArgs.changeDescription, "change-desc", "", "change description recorded on the new revisions; by default, what they reverted")
 	cmd.Flags().StringVar(&revertArgs.changeset, "changeset", "", "open changeset to record the new revisions in")
 	cmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+
-		". A revert is cleared for Override guards without it, since it takes back the unit's own change")
+		". A revert is cleared for Override guards without it, since it takes back the unit's own change"+clearanceHelpPointer)
 	enableDryRunFlag(cmd)
 }
 

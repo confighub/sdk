@@ -16,13 +16,13 @@ var componentOpenCmd = &cobra.Command{
 	Use:   "open [<name>]",
 	Short: "Open components in the web UI",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Open the web UI's component view on a component, or on the component overview when no component is named.
+	Long: `Open the web UI's component view on a component, or on the component overview when no component is named.
 
 The component view shows the component's variants as a deployment graph, and is where changes made
 to one variant are promoted downstream to the others.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Open the component overview
   cub component open
 
@@ -34,8 +34,8 @@ Examples:
 
   # Print the URL instead of opening a browser
   cub component open cubbychat --print-url
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: componentOpenCmdRun,
 }
 

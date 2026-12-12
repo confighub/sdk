@@ -43,20 +43,14 @@ naming it with ComponentID.
 
 'open' shows the web UI's component view of a Component's variants, as created by 'cub variant
 upload' and 'cub variant create'. It shows those variants as a deployment graph and is where config
-changes are promoted downstream.`
+changes are promoted downstream. 'component open --print-url' prints its URL without opening a
+browser.
 
-	agentContext := `The Component is named by slug or UUID. 'cub variant upload' sets a space's ComponentID, and
-'cub variant create' inherits it from the upstream space. 'cub component tree' prints the
-variants and how they are linked; 'cub space list --component my-app' lists them.
+'cub variant upload' sets a space's ComponentID, and 'cub variant create' copies it from the
+upstream space. 'cub component tree' shows the variants and how they are linked; 'cub space list
+--component my-app' lists them.`
 
-The equivalent raw query is:
-  COMPONENT_ID=$(cub component get my-app -o jq=.Component.ComponentID)
-  cub space list --where "ComponentID = '$COMPONENT_ID'"
-
-'component open' is interactive — it launches a browser — so prefer 'component list' and the space
-and unit commands for automation. Use 'component open --print-url' when you only need the URL.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

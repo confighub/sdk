@@ -68,12 +68,10 @@ var (
 func addFieldEditFlags(cmd *cobra.Command, entityType string) {
 	fieldEditCommands[cmd] = entityType
 	cmd.Flags().StringArrayVar(&setFlags, "set", nil,
-		"set a field of the "+entityType+" by its path, as <path>=<value> (repeatable). A path is field names separated by dots; "+
-			"a list element is addressed as ?<key>=<value> or by position, as in Stages.?Name=prod.WhereSpace, and is added if it is not there. "+
-			"A list of plain values separates them with ';'; an object or a list of objects is given as YAML or JSON. "+
-			"A reference is given as it is elsewhere, by slug, <space>/<slug> or ID. With --patch, only a path with no list element in it")
+		"set a field of the "+entityType+" by its path, as <path>=<value>, such as Stages.?Name=prod.WhereSpace (repeatable; cub help flags set)")
 	cmd.Flags().StringArrayVar(&unsetFlags, "unset", nil,
 		"clear a field of the "+entityType+" by its path, or remove the list element the path ends at (repeatable)")
+	groupFlags(cmd, "fields", "set", "unset")
 }
 
 // runningEntityType is the entity type the running command writes with --set, if it has the flag.

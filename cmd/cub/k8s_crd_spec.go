@@ -61,6 +61,13 @@ One stanza is written per version the CRD declares, because a version is part of
 type. A version the CRD deprecates (kubebuilder's deprecatedversion marker) is declared
 deprecated, with the CRD's warning, which vet-correctness reports on resources of that version.
 
+This reads local files and talks to no server. It registers nothing: the output is source to
+commit, and the type is registered when that lands in a release.
+
+The pod-template embed is a structural guess -- an object with a containers array whose items
+have a name and an image -- and is marked as one in the output. Confirm it against the CRD
+before keeping it: a wrong embed means wrong merge keys, which is worse than none.
+
 Examples:
 ` + "```" + `
   # Write the spec for a CRD
@@ -83,14 +90,7 @@ Examples:
 ` + "```" + `
 `
 
-	agentContext := `This reads a local file and talks to no server. It does not register anything: the output is
-source to commit, and the type is registered when that lands in a release.
-
-The pod-template embed is a structural guess -- an object with a containers array whose items
-have a name and an image -- and is marked as one in the output. Confirm it against the CRD
-before keeping it, because a wrong embed means wrong merge keys, which is worse than none.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

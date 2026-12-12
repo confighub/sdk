@@ -20,7 +20,7 @@ var releaseChangesCmd = &cobra.Command{
 	Short:       "List what a release ships",
 	Args:        cobra.RangeArgs(1, 2),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`List what a Release ships: each unit whose bundled revision differs from the
+	Long: `List what a Release ships: each unit whose bundled revision differs from the
 previous Release of the same Target, with the revisions in between and the descriptions recorded
 when each change was made, the change sets they belong to, and the change order the Release was
 published for. A Release has no description of its own; this is it.
@@ -38,10 +38,10 @@ resolves are folded into a count, consecutive revisions with the same descriptio
 and a revision without a description says so. Units and upstream revisions you cannot view are
 counted, not listed.
 
-`+"`cub release publish --dry-run --include-changes`"+` prints the same for the Release a publish would make.
+` + "`cub release publish --dry-run --include-changes`" + ` prints the same for the Release a publish would make.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What the newest release of a variant ships
   cub release changes web/prod
 
@@ -50,8 +50,8 @@ Examples:
 
   # The report as JSON
   cub release changes web/prod -o json
-`+"```"+`
-`, `Show this, or the output of `+"`cub release publish <variant> --dry-run --include-changes`"+`, to the user before asking to publish: it is what the Release would ship and why, in the words recorded with each change. A revision listed with no description is a change nobody described.`),
+` + "```" + `
+`,
 	RunE: releaseChangesCmdRun,
 }
 

@@ -15,10 +15,10 @@ var organizationGetCmd = &cobra.Command{
 	Use:   "get <slug or id>",
 	Short: "Get details about an organization",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about an organization including its ID, slug, display name, and additional details.
+	Long: `Get detailed information about an organization including its ID, slug, display name, and additional details.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get organization details in table format
   cub organization get my-organization
 
@@ -27,8 +27,8 @@ Examples:
 
   # Get the organization's ID
   cub organization get my-organization -o jq=.Organization.OrganizationID
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: organizationGetCmdRun,
 }
 

@@ -14,7 +14,7 @@ import (
 var spaceUnarchiveCmd = &cobra.Command{
 	Use:   "unarchive [<slug or id>]",
 	Short: "Unarchive a space or multiple spaces",
-	Long: getCommandHelp(`Unarchive spaces archived with cub space delete --archive.
+	Long: `Unarchive spaces archived with cub space delete --archive.
 
 An archived space is named by a slug made from its ID, id followed by the UUID, or by its UUID. Its
 slug is restored unless another space has taken it since, in which case it keeps the one made from
@@ -27,14 +27,14 @@ as a trigger running an invocation in another archived space. Unarchive that one
 same request.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Unarchive one space and what was archived with it
   cub space unarchive --recursive id5f0c1d2e-0a4b-4c3d-9e8f-7a6b5c4d3e2f
 
   # Unarchive the archived space whose slug was my-space
   cub space unarchive --recursive --where "Labels.ArchivedSlug = 'my-space'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: spaceUnarchiveCmdRun,
 }

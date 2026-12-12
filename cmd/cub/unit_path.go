@@ -18,7 +18,7 @@ var unitPathArgs struct {
 var unitPathCmd = &cobra.Command{
 	Use:   "path <unit> <ref|path>",
 	Short: "Show everything recorded about one field of a unit",
-	Long: getCommandHelp(`Show everything ConfigHub records about one field of a unit's configuration: its value,
+	Long: `Show everything ConfigHub records about one field of a unit's configuration: its value,
 the guards and other annotations on it, the conflicts and link
 findings about it, whether a link needs or provides it, the comments written beside it in the
 configuration, the latest thread of review comments about it, and every change from this unit
@@ -49,7 +49,7 @@ only the last. It reads the record of every revision of the unit.
 API returns them.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # A field by the REF 'cub unit blame' printed for it
   cub unit path --space prod-app ui 070f84b
 
@@ -61,8 +61,8 @@ Examples:
 
   # Every change recorded to the field
   cub unit path --space prod-app ui 070f84b --history
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: runUnitPath,
 }

@@ -14,7 +14,7 @@ import (
 var tagDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a tag or multiple tags",
-	Long: getCommandHelp(`Delete a tag or multiple tags using bulk operations.
+	Long: `Delete a tag or multiple tags using bulk operations.
 
 --archive keeps the tag rather than deleting it: it stays, hidden with the reason Archived and named
 by a slug made from its ID, until it is unarchived with cub tag unarchive. The marks it left on
@@ -23,16 +23,16 @@ change set, change order or release made is archived with its owner. Delete an a
 delete it for good.
 
 Single tag delete:
-`+"```"+`
+` + "```" + `
   cub tag delete my-tag
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple tags at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all tags created before a specific date
   cub tag delete --space my-space --where "CreatedAt < '2024-01-01'"
 
@@ -44,15 +44,15 @@ Examples:
 
   # Delete specific tags by slug
   cub tag delete --space my-space --tag old-tag,deprecated-tag
-`+"```"+`
+` + "```" + `
 
 A tag is not deleted while it marks revisions in other spaces, or while a change set, change order
 or release names it: a tag one of those made is deleted with it. The error names them. Pass
 --detach to remove the tag from those revisions as part of the delete:
-`+"```"+`
+` + "```" + `
   cub tag delete --detach my-tag
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        tagDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

@@ -15,24 +15,15 @@ import (
 var filterListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List filters",
-	Long: getCommandHelp(`List filters you have access to in a space or across all spaces.
+	Long: `List filters you have access to in a space or across all spaces.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all filters in a space with headers
   cub filter list --space my-space
 
   # List filters across all spaces
   cub filter list --where "From = 'Unit'"
-
-  # List filters without headers for scripting
-  cub filter list --space my-space --no-headers
-
-  # List filters in JSON format
-  cub filter list --space my-space -o json
-
-  # List only filter names
-  cub filter list --space my-space --no-headers -o name
 
   # List filters with a specific From type
   cub filter list --space my-space --where "From = 'Unit'"
@@ -45,8 +36,17 @@ Examples:
 
   # List filters that match a space (works across all spaces)
   cub filter list --entity-type Space --entity-id my-space
-`+"```"+`
-`, ""),
+
+  # List filters without headers for scripting
+  cub filter list --space my-space --no-headers
+
+  # List filters in JSON format
+  cub filter list --space my-space -o json
+
+  # List only filter names
+  cub filter list --space my-space --no-headers -o name
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        filterListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

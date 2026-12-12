@@ -18,8 +18,8 @@ import (
 )
 
 // legacyConfigMapHashAnnotation is the single hash annotation a pod template carried before it
-// could carry one per ConfigMap. Needs/Provides still fills it, so a pod template that has it
-// is hashed its author's way and is left alone.
+// could carry one per ConfigMap. It names one hash, so it can't roll a pod template on more than
+// one ConfigMap, and the per-ConfigMap annotations replace it.
 const legacyConfigMapHashAnnotation = "confighub.com/Hash"
 
 func registerConfigMapHashAnnotations(fh handler.FunctionRegistry, rp *k8skit.K8sResourceProviderType) {
@@ -40,7 +40,7 @@ func registerConfigMapHashAnnotations(fh handler.FunctionRegistry, rp *k8skit.K8
 			Validating:            false,
 			Hermetic:              true,
 			Idempotent:            true,
-			Description:           "Adds to each pod template a " + k8skit.ConfigMapHashAnnotationPrefix + "<configmap> annotation for each ConfigMap it references, set to the named placeholder for the ConfigMap's name, which Needs/Provides fills with that ConfigMap's confighub.com/Hash (computed by set-hash), so a change to a ConfigMap rolls the pods using it. Existing annotations are kept, and a pod template with " + legacyConfigMapHashAnnotation + " is left alone.",
+			Description:           "Adds to each pod template a " + k8skit.ConfigMapHashAnnotationPrefix + "<configmap> annotation for each ConfigMap it references, set to the empty string, for a TransformPaths Link running get-hash on the ConfigMap to fill with its hash, so that a change to the ConfigMap rolls the pods using it. An annotation already holding a value is kept, except a placeholder, which is replaced with the empty string, and a pod template's " + legacyConfigMapHashAnnotation + " annotation, which names one hash for all of its ConfigMaps, is removed.",
 			FunctionType:          api.FunctionTypeCustom,
 			AffectedResourceTypes: k8skit.PodTemplateResourceTypes(),
 		},
@@ -73,19 +73,28 @@ func k8sFnSetConfigMapHashAnnotations(rp *k8skit.K8sResourceProviderType, option
 		}
 		for template, names := range namesByTemplate {
 			annotationsPath := template + ".metadata.annotations"
-			if doc.Path(annotationsPath+"."+yamlkit.EscapeDotsInPathSegment(legacyConfigMapHashAnnotation)) != nil {
-				continue
-			}
+			annotated := false
 			for _, name := range names {
 				if yamlkit.IsStringPlaceHolderValue(name) || (only != nil && !only[name]) {
 					continue
 				}
+				annotated = true
 				key := annotationsPath + "." + yamlkit.EscapeDotsInPathSegment(k8skit.ConfigMapHashAnnotation(name))
-				if doc.Path(key) != nil {
-					continue
+				if node := doc.Path(key); node != nil {
+					// A placeholder is what this function wrote before hashes were filled by a
+					// Link rather than by Needs/Provides; anything else is kept.
+					if value, ok := node.Data().(string); !ok || !yamlkit.IsStringPlaceHolderValue(value) {
+						continue
+					}
 				}
-				if _, err := doc.SetP(yamlkit.NamedPlaceholderFor(name), key); err != nil {
+				if _, err := doc.SetP(k8skit.InitialConfigMapHash, key); err != nil {
 					return output, []error{fmt.Errorf("set %s: %w", key, err)}
+				}
+			}
+			legacy := annotationsPath + "." + yamlkit.EscapeDotsInPathSegment(legacyConfigMapHashAnnotation)
+			if annotated && doc.Path(legacy) != nil {
+				if err := doc.DeleteP(legacy); err != nil {
+					return output, []error{fmt.Errorf("remove %s from %s: %w", legacyConfigMapHashAnnotation, template, err)}
 				}
 			}
 		}

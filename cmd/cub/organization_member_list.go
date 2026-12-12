@@ -13,23 +13,23 @@ import (
 var organizationMemberListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List organization members",
-	Long: getCommandHelp(`List organization members you have access to in this organization. The output includes Created At, User IDs, and organization IDs.
+	Long: `List organization members you have access to in this organization. The output includes Created At, User IDs, and organization IDs.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all organization-member with headers
   cub organization-member list
+
+  # List organization-member with custom JQ filter
+  cub organization-member list -o jq='.[].OrganizationMember.UserID'
 
   # List organization-member without headers for scripting
   cub organization-member list --no-headers
 
   # List organization-member in JSON format
   cub organization-member list -o json
-
-  # List organization-member with custom JQ filter
-  cub organization-member list -o jq='.[].OrganizationMember.UserID'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: organizationMemberListCmdRun,
 }
 

@@ -52,35 +52,35 @@ Examples:
   # Take changes from several spaces at once: here each variant merges from a shared platform
   # space and a team space, and both are origins, wherever the change order resides
   cub changeorder create --space rollouts platform-and-team --update-type MergeUnits \
-    --in-scope-space app-dev,app-prod
+    --in-scope-space app-dev,app-prod --description "Roll out the shared platform and team changes"
 
   # The list is a list, so work it out however you like and pass the answer
   COMPONENT_ID=$(cub component get my-app -o jq=.Component.ComponentID)
   SPACES=$(cub space list --quiet --no-headers -o name --where "ComponentID = '$COMPONENT_ID'" | paste -sd, -)
-  cub changeorder create --space my-space bump-base-image --in-scope-space "$SPACES"
+  cub changeorder create --space my-space bump-base-image --in-scope-space "$SPACES" --description "Bump the base image to 1.42"
 
   # Or let the server work the list out from a where expression, a Filter over Spaces, or both
   # (ANDed). The server records the spaces they select, and works them out again when either
   # changes or on "cub changeorder update --refresh-spaces"
   cub changeorder create --space my-space bump-base-image \
-    --where-space-field "ComponentID = '$COMPONENT_ID' AND Labels.Region = 'use2'"
+    --where-space-field "ComponentID = '$COMPONENT_ID' AND Labels.Region = 'use2'" --description "Bump the base image to 1.42 in use2"
   cub changeorder create --space my-space bump-base-image \
-    --space-filter platform/prod-spaces --where-space-field "Labels.Region = 'use2'"
+    --space-filter platform/prod-spaces --where-space-field "Labels.Region = 'use2'" --description "Bump the base image to 1.42 in use2"
 
   # Leave out spaces the change is not meant to reach by their labels. Drafts, previews and new
   # variants are clones that may have the change already, and where a change order starts depends
   # on the spaces it is headed for: each unit starts at the latest revision any of them has taken
   cub changeorder create --space my-space bump-base-image --component my-app \
-    --where-space-field "Labels.Stage IN ('test', 'prod')"
+    --where-space-field "Labels.Stage IN ('test', 'prod')" --description "Bump the base image to 1.42"
 
   # Or say it by component: --component adds "ComponentID = '<id>'" to --where-space-field
-  cub changeorder create --space my-space bump-base-image --component my-app
+  cub changeorder create --space my-space bump-base-image --component my-app --description "Bump the base image to 1.42"
   cub changeorder create --space my-space bump-base-image --component my-app \
-    --where-space-field "Labels.Region = 'use2'"
+    --where-space-field "Labels.Region = 'use2'" --description "Bump the base image to 1.42 in use2"
 
   # --component also names the Component of --variant, so this one resides in my-app's base
   # and is headed for my-app's spaces; --variant my-app/base says the same
-  cub changeorder create --variant base --component my-app bump-base-image
+  cub changeorder create --variant base --component my-app bump-base-image --description "Bump the base image to 1.42"
 
   # Create one governed by a change workflow. The workflow says in what order the spaces the
   # change is headed for are promoted: each stage is the spaces its selector matches among them.
@@ -88,15 +88,15 @@ Examples:
   # is headed for has to be in one of the stages: creating it is refused otherwise. Its origins
   # are exempt when the change is already there.
   cub changeorder create --space my-space bump-base-image --component my-app \
-    --change-workflow workflows/main-line
+    --change-workflow workflows/main-line --description "Bump the base image to 1.42"
 
   # End it at an existing boundary rather than at each unit's head. The tag is read to find
   # each unit's end revision; the change order marks with tags of its own.
-  cub changeorder create --space my-space bump-base-image --end-tag my-space/release-42-end
+  cub changeorder create --space my-space bump-base-image --end-tag my-space/release-42-end --description "Bump the base image to 1.42"
 
   # Reissue a change order that stopped partway, together with the fix made since: the spaces
   # it reached take only the fix, and the rest take both. Then abort the first one.
-  cub changeorder create --space my-space bump-base-image-2 --start Before:ChangeOrder:bump-base-image
+  cub changeorder create --space my-space bump-base-image-2 --start Before:ChangeOrder:bump-base-image --description "Bump the base image to 1.43"
   cub changeorder update --space my-space bump-base-image \
     --aborted-reason "reissued with its fix as bump-base-image-2"
 
@@ -105,7 +105,7 @@ Examples:
   # the invocation in each space in scope, and the change order's tags record where it has.
   cub changeorder create --space my-space bump-api-image \
     --update-type Invoke --invocation platform/set-api-image \
-    --in-scope-space staging,prod-use2,prod-usw2
+    --in-scope-space staging,prod-use2,prod-usw2 --description "Bump the api image to 1.27.3"
 
   # The same, over a parameterized invocation and only the units it should reach. The
   # invocation is reusable -- it declares the tag as a parameter -- and the change order
@@ -113,10 +113,10 @@ Examples:
   cub changeorder create --space my-space bump-api-image \
     --update-type Invoke --invocation platform/set-api-image --param tag=:1.27.3 \
     --where-unit "Labels.tier = 'frontend'" \
-    --in-scope-space staging,prod-use2,prod-usw2
+    --in-scope-space staging,prod-use2,prod-usw2 --description "Bump the frontend api image to 1.27.3"
 
   # Create a changeorder from JSON
-  cub changeorder create --space my-space -o json my-changeorder --from-stdin < changeorder.json
+  cub changeorder create --space my-space -o json my-changeorder --from-stdin --description "Bump the base image to 1.42" < changeorder.json
 ` + "```" + `
 
 BULK CHANGEORDER CREATION:
@@ -126,8 +126,8 @@ changeorders based on filters and creates multiple new changeorders with optiona
 
 Bulk Create Examples:
 ` + "```" + `
-  # Clone all changeorders matching a pattern with name prefixes
-  cub changeorder create --where "Description LIKE '%release%'" --name-prefix archive- --dest-space archive-space
+  # Clone all changeorders matching a pattern into another space, with a name prefix
+  cub changeorder create --where "Description LIKE '%release%'" --name-prefix copy- --dest-space other-space
 
   # Clone specific changeorders to multiple spaces
   cub changeorder create --changeorder my-changeorder --dest-space dev-space,staging-space
@@ -136,11 +136,11 @@ Bulk Create Examples:
   cub changeorder create --where "Description LIKE 'Release%'" --where-space "Labels.Environment IN ('dev', 'staging')"
 
   # Clone changeorders with modifications via JSON patch
-  echo '{"Description": "Archived changeorder"}' | cub changeorder create --where "CreatedAt < '2024-01-01'" --name-prefix old- --from-stdin
+  echo '{"Description": "Rollout of the 2024 baseline"}' | cub changeorder create --where "CreatedAt < '2024-01-01'" --name-prefix copy- --from-stdin
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var changeorderCreateArgs struct {
@@ -176,13 +176,13 @@ func init() {
 	// Single create specific flags
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.changeWorkflow, "change-workflow", "", "identifier (slug, space/slug, or UUID) of the ChangeWorkflow to promote the ChangeOrder under")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.description, "description", "", "human-readable description of the change")
-	requireForAgents(changeorderCreateCmd, "description")
+	requireForAgentsOfOne(changeorderCreateCmd, "description", noPositionalArgs)
 	enableRequestReviewFlag(changeorderCreateCmd)
 	changeorderCreateCmd.Flags().StringSliceVar(&changeorderCreateArgs.inScopeSpaces, "in-scope-space", []string{}, "spaces (slug or UUID) this change order propagates into, stored on it as InScopeSpaceIDs (can be repeated or comma-separated). The change order's origins, the spaces it takes the change from, are the spaces their links point into, and may be named here too; without any, the origin is --space and wherever its links reach is where it is headed")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.whereSpaceField, "where-space-field", "", "where expression over Spaces selecting where this change order is headed, stored on it as WhereSpace and ANDed with --space-filter; the server records the spaces they select as its in-scope spaces")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.spaceFilter, "space-filter", "", "filter over Spaces (slug, space/slug, or UUID) selecting where this change order is headed, ANDed with --where-space-field")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.updateType, "update-type", "", "how the change order propagates: UpgradeUnit (the clone lineage, the default) or MergeUnits, which follow links and take the change from revisions the units of its origins already have; Insert, Upsert, or TransformPaths, which resolve the links of that type from the spaces in scope to units of its origins at the revision each is at when the change order is created (the links must not be AutoUpdate, and the spaces in scope must be named); or Invoke, where the change is one invocation run in each space in scope and is made after the change order is created")
-	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.priorRevisions, "prior-revisions", "", "how the change order marks the units its change does not change, and the default --prior-revisions for its promotions: Include (the default), Skip, Error or Defer mark such a unit where its followers have it, or where it is released when that is later, so promoting the change does not move it, and differ in what a promotion does with a changed unit's revisions from before the change; All marks every such unit at its head, so promoting the change brings every unit up to the space it takes from. Fixed once the change order is created")
+	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.priorRevisions, "prior-revisions", "", "how the change order marks the units its change does not change, and the default --prior-revisions of its promotions: Include (the default), Skip, Error, Defer or All. Fixed once the change order is created (cub help flags prior-revisions)")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.releasePrior, "release-prior-revisions", "", "what a release of the change order does with a unit's revisions from before the change -- after its last released revision, up to where the change starts: Include (the default) releases them; Error refuses, naming them and the change orders they belong to. cub release publish --prior-revisions overrides it")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.invocation, "invocation", "", "invocation (slug, space/slug, or UUID) to run in each space in scope; required with --update-type Invoke and refused otherwise. Naming it on the change order is what holds every space to the same update -- the invoke API takes what it runs from here. Immutable once set")
 	changeorderCreateCmd.Flags().StringArrayVar(&changeorderCreateArgs.params, "param", []string{}, "value for one of the invocation's declared parameters, as name=value (can be repeated). One set for the whole change order, since a value that differed by space would make each variant a different change")
@@ -199,8 +199,11 @@ func init() {
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original ChangeOrder and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	changeorderCreateCmd.Flags().StringSliceVar(&changeorderCreateArgs.changeorderSlugs, "changeorder", []string{}, "target specific changeorders by slug or UUID for bulk create (can be repeated or comma-separated)")
 	changeorderCreateCmd.Flags().StringVar(&changeorderCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(changeorderCreateCmd, "changeorder")
 
 	changeorderCmd.AddCommand(changeorderCreateCmd)
+	groupFlags(changeorderCreateCmd, "invocation", "invocation", "param")
+	groupFlags(changeorderCreateCmd, "selection", "space-filter", "where-space-field", "unit-filter", "where-unit")
 }
 
 func checkChangeOrderCreateConflictingArgs(args []string) (bool, error) {

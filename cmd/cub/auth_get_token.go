@@ -12,10 +12,10 @@ import (
 var authGetTokenCmd = &cobra.Command{
 	Use:   "get-token",
 	Short: "Get the current JWT access token",
-	Long: getCommandHelp(`Get the current JWT access token from the session. Useful for scripting and integration with other tools.
+	Long: `Get the current JWT access token from the session. Useful for scripting and integration with other tools.
 
 An expired token is renewed first when the context can renew it without a person: from the
-private key it authenticates with, or from the refresh token a browser sign-in stored.`, ""),
+private key it authenticates with, or from the refresh token a browser sign-in stored.`,
 	Args: cobra.ExactArgs(0),
 	RunE: authGetTokenCmdRun,
 }

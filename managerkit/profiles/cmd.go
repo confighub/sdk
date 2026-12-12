@@ -52,7 +52,11 @@ func (l Library) installCmd() *cobra.Command {
 Re-running it is safe, and brings each profile up to this version's
 definition: one that is already there is updated in place, so a new
 description, argument or parameter reaches the library without deleting
-anything.`, l.noun()),
+anything.
+
+Applying a profile needs Use on its Invocation, which an organization viewer,
+such as an agent's service account, does not have: install prints how to grant
+it on the whole library.`, l.noun()),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -77,6 +81,7 @@ anything.`, l.noun()),
 			}
 			cliutil.Fprintln(out, "\nProfiles installed. Apply one with: "+
 				l.InvocationName()+" profile apply <slug> <space>/<unit>")
+			cliutil.Fprintln(out, "\n"+useHint(profilesSpace))
 			return nil
 		},
 	}
@@ -168,6 +173,9 @@ func (l Library) applyCmd() *cobra.Command {
 		Short: fmt.Sprintf("Apply %s to %s (--dry-run previews)", article(l.noun()), l.Target),
 		Long: fmt.Sprintf(`apply invokes a stored %s over %s.
 %s
+
+It needs Edit on the Unit and Use on the profile's Invocation: UseChildren on
+the library's Space (--profiles-space) grants Use on every profile in it.
 
 Writes with --change-desc, or previews with --dry-run; never bypasses
 ValidationErrors.`,
@@ -289,6 +297,14 @@ Writes with --change-desc, or previews with --dry-run.%s`,
 	cmd.Flags().StringArrayVar(&params, "param", nil, "profile parameter as name=value (repeatable)")
 	cliutil.ProfilesSpaceFlag(cmd, &profilesSpace, managerkit.CommonSpace)
 	return cmd
+}
+
+// useHint says who may apply the library's profiles, and how to let others.
+func useHint(profilesSpace string) string {
+	return "Applying a profile needs Use on its Invocation, which an organization viewer, such as an\n" +
+		"agent's service account, does not have. Grant it on every profile in the library with:\n" +
+		"  cub space update " + profilesSpace + " --permission UseChildren:serviceaccount:<name>\n" +
+		"(or UseChildren:group:<group>, or UseChildren:<user>)."
 }
 
 // resolveProfile finds one stored profile, reporting a missing library as

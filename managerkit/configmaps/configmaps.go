@@ -1,22 +1,21 @@
 // Copyright (C) ConfigHub, Inc.
 // SPDX-License-Identifier: MIT
 
-// Package configmaps defines the configmaps pack: the Mutation Triggers that keep the hashes
-// that roll a workload when a ConfigMap it uses changes, and that bound how many immutable
-// ConfigMaps render-configmap leaves behind.
+// Package configmaps holds what `cub variant upload` and `cub k8s appconfig` share about
+// ConfigMaps: the Links that keep a mutable ConfigMap up to date and roll the workloads using it,
+// and the Trigger that bounds how many immutable ConfigMaps render-configmap leaves behind.
 //
-// A pod template carries one annotation per ConfigMap it uses, hash.confighub.com/<configmap>,
-// whose value is the named placeholder for the ConfigMap (set-configmap-hash-annotations adds
-// them). Needs/Provides fills each with the confighub.com/Hash of the ConfigMap it names, which
-// the SetHash Trigger keeps for ConfigMaps authored as Kubernetes/YAML. A ConfigMap rendered
-// immutable by render-configmap changes its name with its content instead, and the Prune
-// Trigger removes old renderings.
+// A pod template carries one annotation per mutable ConfigMap it uses,
+// hash.confighub.com/<configmap> (set-configmap-hash-annotations adds them), and a hash Link from
+// the workload's Unit to the ConfigMap's Unit fills it with a hash of the ConfigMap's data and
+// binaryData. A mutable ConfigMap holding an AppConfig file has an Insert Link from its Unit to the
+// AppConfig Unit, which writes the file into its data key. A ConfigMap rendered immutable by
+// render-configmap changes its name with its content instead, and the Prune Trigger removes old
+// renderings.
 //
 // `cub variant upload` creates the Prune Trigger in a Space that runs its own Triggers and needs
-// it. It does not create SetHash: it fills the annotation for a ConfigMap authored as it is
-// uploaded with a TransformPaths Link that hashes the ConfigMap with get-hash. A Space that
-// selects its Triggers from a policy Space needs them installed there, where they can be
-// selected by their Pack label.
+// it. A Space that selects its Triggers from a policy Space needs it installed there, where it can
+// be selected by its Pack label.
 package configmaps
 
 import (
@@ -50,30 +49,6 @@ func Labels() map[string]string {
 	return map[string]string{constants.PackLabel: Group}
 }
 
-// SetHash keeps a hash of each ConfigMap's data and binaryData in its confighub.com/Hash
-// annotation, which Needs/Provides carries to the hash annotations of the pod templates that use
-// it. It leaves out the ConfigMaps render-configmap produces, which carry a hash of the rendered
-// file already, and which, latest or superseded, carry a RenderRevision.
-//
-// It guards the annotation with Trigger=set-hash, so that another writer has to be cleared for
-// it before overwriting the hash, and is cleared for that guard itself, so that it can write the
-// hash again when the data changes. A change that is not cleared for it is withheld at the hash
-// and reported as a Guarded conflict, although the Trigger then writes the hash of the new data in
-// the same write: an upgrade bringing the upstream's hash, or an update from a file without the
-// annotation, which proposes removing it. The conflict says that the hash is the Trigger's, and
-// is dismissed or applied as any other is.
-var SetHash = Trigger{
-	Slug:          "set-configmap-hash",
-	Description:   "Keeps a hash of each ConfigMap's data and binaryData in its confighub.com/Hash annotation, so that the workloads using it roll when it changes.",
-	Event:         "Mutation",
-	ToolchainType: workerapi.ToolchainKubernetesYAML,
-	Function:      "set-hash",
-	Arguments:     []api.FunctionArgument{{ParameterName: "path", Value: "data"}, {ParameterName: "path", Value: "binaryData"}},
-	WhereResource: "ConfigHub.ResourceType = 'v1/ConfigMap' AND metadata.annotations.confighub~1com/RenderRevision IS NULL",
-	Guards:        api.GuardStamp{api.GuardKeyTrigger: "set-hash"},
-	Clearance:     api.Clearance{{Key: api.GuardKeyTrigger, Operator: api.ClearanceOperatorIn, Values: []string{"set-hash"}}},
-}
-
 // Prune bounds how many immutable ConfigMaps rendered from one AppConfig Unit accumulate, since
 // each change to the AppConfig Unit adds a rendering.
 //
@@ -93,5 +68,5 @@ var Prune = Trigger{
 
 // Triggers are the pack's Triggers.
 func Triggers() []Trigger {
-	return []Trigger{SetHash, Prune}
+	return []Trigger{Prune}
 }

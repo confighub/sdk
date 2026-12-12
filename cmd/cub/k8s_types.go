@@ -29,6 +29,9 @@ This answers "what is actually in here?" — useful before a fleet-wide query, a
 discovering which custom resource types a cluster's configuration uses. It accepts the same
 filters as "cub k8s get" and, optionally, the same type argument to narrow the survey.
 
+It reads only the names and types of the stored resources, not their bodies, so it is the
+cheapest way to survey a large scope; then query the types of interest with "cub k8s get".
+
 Examples:
 ` + "```" + `
   # Every resource type in a space
@@ -48,14 +51,7 @@ Examples:
 ` + "```" + `
 `
 
-	agentContext := `Run this first when you don't know what resource types an organization or target holds;
-then query the interesting ones with "cub k8s get".
-
-It reads only names and types (not resource bodies), so it is the cheapest way to survey a
-large scope — though it still visits every selected Unit, so --space, --target, and --where
-are what bound the cost.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

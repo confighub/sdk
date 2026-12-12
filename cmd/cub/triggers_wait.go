@@ -44,11 +44,11 @@ const pollIntervalMax = 500 * time.Millisecond
 // Units it writes.
 func enableTriggersTimeoutFlags(cmd *cobra.Command) {
 	cmd.Flags().DurationVar(&triggersTimeout, "timeout", DefaultTriggersTimeoutDuration,
-		"how long to wait for the Triggers of the units the command writes, as a duration such as 30s or 2m. "+
-			"The changes are saved whether or not the Triggers finish in time; when they do not, the command names the units and exits 0, unless --fail-on-timeout")
+		"how long to wait for the Triggers of the units written, such as 30s; the changes are saved either way (cub help flags timeout)")
 	cmd.Flags().BoolVar(&failOnTimeout, "fail-on-timeout", false,
-		fmt.Sprintf("exit with status %d rather than 0 when the wait for Triggers runs out before they finish, or cannot read a unit to tell. "+
-			"The changes are saved either way, so do not make them again", exitTriggersPending))
+		fmt.Sprintf("exit %d, not 0, when the wait for Triggers runs out; the changes are saved, so do not make them again", exitTriggersPending))
+	shareFlag(cmd, "timeout")
+	shareFlag(cmd, "fail-on-timeout")
 }
 
 // printAwaitingTriggers says that the command is waiting for the triggers of the units it wrote.

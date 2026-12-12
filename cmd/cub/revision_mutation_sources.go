@@ -23,7 +23,7 @@ import (
 var revisionMutationSourcesCmd = &cobra.Command{
 	Use:   "mutation-sources [<unit> [<revision-num>]]",
 	Short: "Show what set each value in a revision's config data",
-	Long: getCommandHelp(`Display a revision's MutationSources: for each resource and each path
+	Long: `Display a revision's MutationSources: for each resource and each path
 within it, what set the value that is there as of that revision.
 
 MutationSources is not part of the Revision entity, so 'cub revision get -o json' does not
@@ -44,7 +44,7 @@ The clause can select on MutationSources itself. Its PathMutationMap is keyed by
 there iterates the paths. A dot in a path is written ~1 when naming one.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What set each value in revision 3 of a unit
   cub revision mutation-sources --space my-space my-deployment 3
 
@@ -61,8 +61,8 @@ Examples:
   # Every revision in the organization recording a deleted path, not only the newest per unit
   cub revision mutation-sources --distinct-on Off \
     --where "MutationSources.*.PathMutationMap.*.MutationType = 'Delete'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.RangeArgs(0, 2),
 	RunE:        runRevisionMutationSources,
 	Annotations: map[string]string{"OrgLevel": ""},

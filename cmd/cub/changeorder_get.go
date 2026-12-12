@@ -19,17 +19,17 @@ var changeorderGetCmd = &cobra.Command{
 	Use:   "get <slug or id>",
 	Short: "Get details about a changeorder",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a changeorder in a space including its ID, slug, display name, tags, and description.
+	Long: `Get detailed information about a changeorder in a space including its ID, slug, display name, tags, and description.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a release changeorder
   cub changeorder get --space my-space release-changeorder
 
   # Get details about a changeorder in JSON format
   cub changeorder get --space my-space -o json hotfix-changeorder
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: changeorderGetCmdRun,
 }
 

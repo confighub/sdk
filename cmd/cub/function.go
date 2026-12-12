@@ -61,35 +61,21 @@ and operate on the units selected by --space or --variant, --unit, --where, and
 operated on, and --resource names exactly one of them the way kubectl does, as
 <kind>/<name>, finding the unit that holds it:
 
-  cub function set --variant web/base --resource Deployment/backend set-replicas 3`
-	agentContext := `Functions operate on configuration data stored in ConfigHub without requiring local file retrieval.
+  cub function set --variant web/base --resource Deployment/backend set-replicas 3
 
-Key workflow for agents:
-1. Use 'function list' to discover available functions
-2. Use 'function explain FUNCTION_NAME' to understand function parameters
-3. Invoke with the verb for the function's kind: 'function get', 'function set',
-   or 'function vet'. Reach for 'function do' only when one command must mix kinds.
+The verbs check a function's kind in the signatures 'cub function list' caches, so an unknown
+function name is reported as one rather than failing at the server.
 
-Verb selection is validated against the signature cache that 'function list'
-refreshes, so an unknown function name reports that rather than failing at the
-server.
+A change made on purpose, which a later merge from upstream must not overwrite, is made with
+--guard Override=Upstream (Override=External for a unit with no upstream unit), which records
+the paths it writes as local overrides. Leave the guard off when applying a value decided
+elsewhere, such as one being promoted.
 
-Flags for mutating invocations:
-- --change-desc: record why the change was made; it becomes the revision's description
-- -o mutations: show the per-path diff the invocation produced
-- --dry-run: compute the result without writing it (combine with -o mutations to preview)
-- --guard Override=Upstream (Override=External for a unit with no upstream unit):
-  record the paths this change writes as local overrides, so a later merge does not
-  overwrite them. Leave it off when applying a value decided elsewhere, such as
-  propagating a release.
+Some function names are deprecated aliases, which 'cub function list' marks in their
+descriptions: yq (use get-yq), yq-i (set-yq), set-image and get-image (set-container-image and
+get-container-image), cel-validate (vet-celexpr) and no-placeholders (vet-placeholders).`
 
-Some function names are retained as deprecated aliases and should not be used in
-new work: yq (use get-yq), yq-i (use set-yq), set-image/get-image (use
-set-container-image/get-container-image), cel-validate (use vet-celexpr),
-no-placeholders (use vet-placeholders).
-'cub function list' marks each one in its description.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var executorSpace string

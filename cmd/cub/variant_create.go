@@ -48,7 +48,7 @@ var variantCreateCmd = &cobra.Command{
 	Use:   "create <variant-name> <upstream-variant>",
 	Short: "Create a variant by cloning a space and its units",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Create a variant of an upstream space by cloning the space and all of its units into a new
+	Long: `Create a variant of an upstream space by cloning the space and all of its units into a new
 downstream space.
 
 This is a convenience command that combines two bulk operations:
@@ -130,8 +130,7 @@ additionally creates a MergeUnits link the other way, from each upstream unit ba
 which makes the variant usable as a draft: clone the space, change the clones, review them, then
 merge the changes back into the upstream units with
 
-  cub unit update --patch --space <upstream-space> --where "..." \
-      --resolve "Link:ToSpaceID = '<variant-space-id>'"
+  cub unit resolve --space <upstream-space> --where "..." "ToSpaceID = '<variant-space-id>'"
 
 The syncback links live in the upstream space and are named for the clone they take changes from
 ("syncback-<variant-space>-<unit>"), so an upstream space can have several drafts open at once.
@@ -170,45 +169,44 @@ when it is deleted only with --prune, or on a cluster from "cub cluster up --con
 whose unit is emptied, with or without --prune.
 
 Examples:
-`+"```"+`
-  # Clone a space into a "test" variant. With Component=website inherited and Variant overridden to
-  # "test", the default slug is "website-test".
-  cub variant create test website-prod
+` + "```" + `
+  # Clone a space into a "test" variant. website-prod's Component is website and the Variant label
+  # becomes "test", so the default slug is "website-test".
+  cub variant create test website-prod --change-desc "Create the test variant"
 
   # Clone into a regional staging variant, overriding the Environment and Region labels.
-  cub variant create staging website-prod --environment Staging --region us-east2
+  cub variant create staging website-prod --environment Staging --region us-east2 --change-desc "Create the staging variant in us-east2"
 
   # Clone into a canary variant of production, overriding the Stage label.
-  cub variant create canary website-prod --stage Canary --environment Prod
+  cub variant create canary website-prod --stage Canary --environment Prod --change-desc "Create the canary variant"
 
-  # Point the cloned units at a target and stamp the new space's TargetID annotation.
-  # For an OCI target, this also sets the new space's release target, so the variant
-  # can be published with "cub release publish" without further setup.
-  cub variant create test website-prod --target infra/test-cluster
+  # Set the new space's release Target, and record it in its TargetID annotation, so the
+  # variant can be published with "cub release publish" without further setup.
+  cub variant create test website-prod --target infra/test-cluster --change-desc "Create the test variant on its cluster"
 
   # Deploy to a "cub cluster up" cluster: clones the base, retargets it, and creates
   # the Argo CD Application so the cluster picks up the deployment (skip with --no-argo-app).
-  cub variant create dev cubbychat-base --target dev/target --namespace cubbychat
+  cub variant create dev cubbychat-base --target dev/target --namespace cubbychat --change-desc "Create the dev variant in the cubbychat namespace"
 
   # Leave a platform's Crossplane composite resources, which are cluster-scoped, without one.
-  cub variant create dev platform-base --namespace platform --cluster-scoped-types 'platform.acme.io/*/X*'
+  cub variant create dev platform-base --namespace platform --cluster-scoped-types 'platform.acme.io/*/X*' --change-desc "Create the dev variant in the platform namespace"
 
   # Show the configuration each clone was created with, and what set-namespace changed in it.
-  cub variant create staging website-prod --namespace website-staging -o mutations
+  cub variant create staging website-prod --namespace website-staging -o mutations --change-desc "Create the staging variant in its namespace"
 
   # Clone a space as a draft to change and review, with links to merge the changes back.
-  cub variant create draft website-prod --syncback
+  cub variant create draft website-prod --syncback --change-desc "Draft changes to website-prod"
 
   # Carry the units' links to producers in other spaces into the variant, so its units read
   # from the same ones.
-  cub variant create prod website-base --include-outgoing-links-where "UpdateType = 'TransformPaths'"
+  cub variant create prod website-base --include-outgoing-links-where "UpdateType = 'TransformPaths'" --change-desc "Create the prod variant with its Links"
 
   # Set a space annotation a PostClone trigger reads, and protect the prod clones with a delete gate.
   cub variant create prod website-base \
     --space-annotation host=website.prod.example.com \
-    --unit-delete-gate critical --unit-destroy-gate critical
-`+"```"+`
-`, ""),
+    --unit-delete-gate critical --unit-destroy-gate critical --change-desc "Create the prod variant, protected from deletion"
+` + "```" + `
+`,
 	RunE: variantCreateCmdRun,
 }
 
@@ -219,14 +217,14 @@ func init() {
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.target, "target", "", "the new space's release Target (required by 'cub release publish'), in <target-slug> or <space-slug>/<target-slug> form; also records it in the new space's TargetID annotation, and adds the cluster app for a cub-cluster target")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.releaseTarget, "release-target", "", "Target to use as the new space's release Target, addressed as <target-space>/<target-slug> (a bare <target-slug> resolves in --space; a Target ID is also accepted). A release of the space publishes every cloned unit that is not Unreleasable for it. --target sets the same Target and also records it in the space's TargetID annotation, so the two flags cannot be combined")
 	variantCreateCmd.MarkFlagsMutuallyExclusive("target", "release-target")
-	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.permissions, "permission", []string{}, "permission on the new space in format Action:UserIDOrUsername, Action:group:GroupSlugOrID or Action:serviceaccount:ServiceAccountSlugOrID to add to those copied from the upstream space, or the same prefixed with - to remove one of them (e.g., Manage:user@example.com, View:group:platform, View:serviceaccount:deploy-bot, -View:user@example.com, can be repeated)")
+	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.permissions, "permission", []string{}, "permission on the new space to grant beyond those copied from the upstream space, as Action:<user>, Action:group:<group> or Action:serviceaccount:<account>, or to drop, prefixed with - (repeatable; cub help permissions)")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.stage, "stage", "", "set the \"Stage\" label on the new space (example: \"Canary\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.environment, "environment", "", "set the \"Environment\" label on the new space (example: \"Prod\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.region, "region", "", "set the \"Region\" label on the new space (example: \"us-east2\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.layer, "layer", "", "set the \"Layer\" label on the new space (example: \"App\")")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.owner, "owner", "", "set the \"Owner\" label on the Component the new space is in, not on the space; refused when the Component already has a different owner (example: \"Engineering\")")
-	variantCreateCmd.Flags().StringVar(&variantCreateArgs.namespace, "namespace", "", "run set-namespace with this value on the cloned Kubernetes/YAML units, replacing the placeholder namespace from the upstream (e.g. a base uploaded with --namespace confighubplaceholder), and record it as the new space's Namespace label, which cub variant promote applies to units it adds later")
-	variantCreateCmd.Flags().StringVar(&variantCreateArgs.clusterScoped, "cluster-scoped-types", "", "with --namespace, more types for set-namespace to leave without a namespace, beyond those ConfigHub knows to be cluster-scoped: a comma-separated list of apiVersion/Kind, each in every version, or patterns over group/version/Kind such as 'platform.acme.io/*/X*' for a platform's Crossplane composite resources")
+	variantCreateCmd.Flags().StringVar(&variantCreateArgs.namespace, "namespace", "", "run set-namespace with this value on the cloned Kubernetes/YAML units, replacing the placeholder namespace from the upstream (e.g. a base uploaded with --namespace confighubplaceholder). It is recorded as the new space's Namespace label, which cub variant promote applies to units it adds later")
+	variantCreateCmd.Flags().StringVar(&variantCreateArgs.clusterScoped, "cluster-scoped-types", "", "with --namespace, more types for set-namespace to leave without a namespace, beyond those ConfigHub knows to be cluster-scoped. It is a comma-separated list of apiVersion/Kind, each in every version, or patterns over group/version/Kind such as 'platform.acme.io/*/X*' for a platform's Crossplane composite resources")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.variantLabels, "variant-labels", []string{}, "additional variant labels for the new space in the format key1=value1,key2=value2 (the Variant label is always set from <variant-name>)")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.spaceLabels, "space-label", []string{}, "label key=value to set on the new space (repeatable); merged onto the labels copied from the upstream space. It may not name a label another flag sets, such as Region")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.spaceAnnotations, "space-annotation", []string{}, "annotation key=value to set on the new space (repeatable); merged onto the annotations copied from the upstream space. PostClone trigger args can read these via {{.SpaceAnnotations.<key>}}. \"TargetID\" is reserved (use --target)")
@@ -239,7 +237,7 @@ func init() {
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.unitDeleteGates, "unit-delete-gate", []string{}, "delete gate key[=true] to set on every cloned unit (repeatable); e.g. --unit-delete-gate critical to protect a prod variant")
 	variantCreateCmd.Flags().StringSliceVar(&variantCreateArgs.unitDestroyGates, "unit-destroy-gate", []string{}, "destroy gate key[=true] to set on every cloned unit (repeatable); destroy gates are unit-only (spaces have no destroy gates)")
 	variantCreateCmd.Flags().BoolVar(&variantCreateArgs.noArgoApp, "no-argo-app", false, "skip auto-creating the Argo CD Application, Sveltos ClusterProfile, or Flux OCIRepository and Kustomization, when --target is a cub-cluster target")
-	variantCreateCmd.Flags().BoolVar(&variantCreateArgs.prune, "prune", false, "let the Argo CD Application, Flux Kustomization or Sveltos ClusterProfile created for a cub-cluster --target delete what it deployed: resources that leave the deployment's release (always, on Sveltos), and the whole deployment when the Application, Kustomization or ClusterProfile is deleted")
+	variantCreateCmd.Flags().BoolVar(&variantCreateArgs.prune, "prune", false, "let the Argo CD Application, Flux Kustomization or Sveltos ClusterProfile created for a cub-cluster --target delete what it deployed. It deletes resources that leave the deployment's release (always, on Sveltos), and the whole deployment when the Application, Kustomization or ClusterProfile is deleted")
 	variantCreateCmd.MarkFlagsMutuallyExclusive("prune", "no-argo-app")
 	variantCreateCmd.Flags().BoolVar(&variantCreateArgs.syncback, "syncback", false, "also link each cloned unit back to its upstream unit, with a MergeUnits link in the upstream space, so changes made in the variant can be merged back into the upstream units (see the draft workflow in the long help)")
 	variantCreateCmd.Flags().StringVar(&variantCreateArgs.includeOutgoingLinksWhere, "include-outgoing-links-where", "", "where expression selecting which of the upstream units' links to units in other spaces to copy onto the clones; each copy keeps the original unit as its to-unit, so the variant reads from the same producers. Links within the cloned space are always copied and retargeted at the clones")
@@ -247,6 +245,10 @@ func init() {
 	variantCreateCmd.Flags().Lookup("include-hidden").NoOptDefVal = "*"
 	enableWaitFlag(variantCreateCmd)
 	variantCmd.AddCommand(variantCreateCmd)
+	groupFlags(variantCreateCmd, "space", "owner", "environment", "region", "stage", "layer", "space-label", "space-annotation",
+		"space-delete-gate", "space-pattern", "permission")
+	groupFlags(variantCreateCmd, "cub-cluster", "no-argo-app", "prune")
+	groupFlags(variantCreateCmd, "units", "unit-annotation", "unit-label", "unit-delete-gate", "unit-destroy-gate")
 }
 
 func variantCreateCmdRun(cmd *cobra.Command, args []string) (retErr error) {

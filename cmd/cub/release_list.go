@@ -20,7 +20,7 @@ import (
 var releaseListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List releases",
-	Long: getCommandHelp(`List the releases of a space, newest first, or without --space the newest release of each space
+	Long: `List the releases of a space, newest first, or without --space the newest release of each space
 in the organization. Without --space, --distinct-on Off lists every release that matches instead,
 and needs --where or --filter to say which.
 
@@ -30,7 +30,7 @@ the sync and health status the tool deploying it reported, and when it was publi
 adds the operation applying the release, the release id and the whole manifest digest.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all releases in a space
   cub release list --space my-space
 
@@ -39,9 +39,6 @@ Examples:
 
   # The five newest releases
   cub release list --space my-space --limit 5
-
-  # List releases in JSON format
-  cub release list --space my-space -o json
 
   # The OCI repository and manifest digest of each release, to pull or pin one
   cub release list --space my-space -o jq='.[].Release | .OCIRepositoryURL + "@" + .ManifestDigest'
@@ -54,8 +51,11 @@ Examples:
 
   # Every release published in any space since October 1, not only the newest of each
   cub release list --distinct-on Off --where "CreatedAt >= '2026-10-01T00:00:00Z'"
-`+"```"+`
-`, ""),
+
+  # List releases in JSON format
+  cub release list --space my-space -o json
+` + "```" + `
+`,
 	Args:        cobra.NoArgs,
 	RunE:        releaseListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

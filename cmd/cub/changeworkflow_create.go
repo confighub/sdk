@@ -188,7 +188,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 // changeworkflowCreateLists are the flags for the lists of the workflow being created.
@@ -233,11 +233,18 @@ func init() {
 	changeworkflowCreateCmd.Flags().StringSliceVar(&changeworkflowCreateArgs.variantLabels, "variant-labels", []string{}, "labels for bulk create in the format of key1=value1|value2,key2=value1|value2|value3")
 	changeworkflowCreateCmd.Flags().StringVar(&changeworkflowCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original ChangeWorkflow and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	changeworkflowCreateCmd.Flags().StringVar(&changeworkflowCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(changeworkflowCreateCmd, "changeworkflow")
 
 	addBackingUnitFlags(changeworkflowCreateCmd, "ChangeWorkflow", false, true)
 	addFromBackingUnitsFlags(changeworkflowCreateCmd, "ChangeWorkflow", true)
 	changeworkflowCreateLists = addChangeWorkflowListFlags(changeworkflowCreateCmd, &changeworkflowCreateArgs.stages)
 	changeworkflowCmd.AddCommand(changeworkflowCreateCmd)
+	groupFlags(changeworkflowCreateCmd, "attestation", "attestation-prerequisite", "attestation-prerequisite-allow-authors", "attestation-prerequisite-count",
+		"attestation-prerequisite-description", "attestation-prerequisite-distinct-groups", "attestation-prerequisite-from-groups",
+		"attestation-prerequisite-from-users", "attestation-prerequisite-ignore-fail", "attestation-prerequisite-max-age",
+		"attestation-prerequisite-type")
+	groupFlags(changeworkflowCreateCmd, "custom", "custom-prerequisite", "custom-prerequisite-description")
+	groupFlags(changeworkflowCreateCmd, "stages", "stage-prerequisites", "stage-release-prerequisites", "stage-where-space")
 }
 
 func checkChangeWorkflowCreateConflictingArgs(args []string) (bool, error) {

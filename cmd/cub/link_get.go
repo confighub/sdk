@@ -18,18 +18,18 @@ var linkGetCmd = &cobra.Command{
 	Use:   "get <slug or id>",
 	Short: "Get details about a link",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a link in a space including its ID, slug, display name, and the connected units.
+	Long: `Get detailed information about a link in a space including its ID, slug, display name, and the connected units.
 
 What the link reads and writes is shown a row apiece: its stated and resolved bindings, and a
 TransformPaths link's upstream paths and getters, downstream paths, and downstream setters, each
 setter as its function call. An entry with a Key is labeled by it. The merge pointers read "none" for a link that has not merged. Use -o json for the raw form.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a deployment-to-namespace link
   cub link get --space my-space deployment-to-namespace
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: linkGetCmdRun,
 }
 

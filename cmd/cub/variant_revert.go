@@ -20,10 +20,10 @@ var variantRevertCmd = &cobra.Command{
 	Use:         "revert [<variant>] <revisions>",
 	Short:       "Take back a change across the units it made, keeping what came after it",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Take back a change in every unit it made, with a new revision of each, keeping the changes
+	Long: `Take back a change in every unit it made, with a new revision of each, keeping the changes
 made since.
 
-`+revertRevisionsHelp+`
+` + revertRevisionsHelp + `
 
 The units are those the change marks: the units a changeset, tag or release marks -- the end
 of a range, or its start when the end is HeadRevisionNum or LastReleasedRevisionNum -- in the
@@ -40,21 +40,21 @@ Without --change-desc, each new revision is described by what it reverted in tha
 Publishing is separate: "cub release publish" takes the new revisions to a cluster.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Revert a changeset everywhere it made changes, showing what that would do first
   cub variant revert ChangeSet:web-base/tls-rollout --dry-run -o mutations
-  cub variant revert ChangeSet:web-base/tls-rollout
+  cub variant revert ChangeSet:web-base/tls-rollout --change-desc "Undo the TLS rollout"
 
   # Revert what was done between two tags in one variant
-  cub variant revert web/prod Tag:web-prod/pre-tls..Tag:web-prod/post-tls
+  cub variant revert web/prod Tag:web-prod/pre-tls..Tag:web-prod/post-tls --change-desc "Undo the TLS rollout in prod"
 
   # Revert everything since a tag, in the workloads only
-  cub variant revert web/prod Tag:web-prod/pre-tls..HeadRevisionNum --where "Slug LIKE 'deployment-%'"
+  cub variant revert web/prod Tag:web-prod/pre-tls..HeadRevisionNum --where "Slug LIKE 'deployment-%'" --change-desc "Undo the TLS rollout on prod's Deployments"
 
   # Revert every unreleased change in a variant
-  cub variant revert web/dev LastReleasedRevisionNum..HeadRevisionNum
-`+"```"+`
-`, ""),
+  cub variant revert web/dev LastReleasedRevisionNum..HeadRevisionNum --change-desc "Undo the unreleased changes in dev"
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(1, 2),
 	RunE: variantRevertCmdRun,
 }

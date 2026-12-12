@@ -4,15 +4,19 @@
 package main
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/confighub/sdk/configkit/k8skit"
 	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/cubapi"
 	"github.com/confighub/sdk/core/function/api"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
+	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/confighub/sdk/core/workerapi"
 	"github.com/confighub/sdk/managerkit/configmaps"
 	"github.com/google/uuid"
@@ -21,6 +25,7 @@ import (
 
 var k8sAppConfigConfigMapArgs struct {
 	slug          string
+	immutable     bool
 	mutable       bool
 	asKeyValue    bool
 	namespaceUnit string
@@ -29,74 +34,88 @@ var k8sAppConfigConfigMapArgs struct {
 
 var k8sAppConfigConfigMapCmd = &cobra.Command{
 	Use:   "configmap <appconfig-unit>",
-	Short: "Create a Kubernetes/YAML unit holding a ConfigMap rendered from an AppConfig unit",
-	Long: getCommandHelp(`Create a Kubernetes/YAML unit holding a ConfigMap rendered from an AppConfig unit, and keep
-it rendered whenever the AppConfig unit changes, as an upload does for a ConfigMap annotated
-with confighub.com/toolchain.
+	Short: "Create a Kubernetes/YAML unit holding a ConfigMap kept up to date from an AppConfig unit",
+	Long: `Create a Kubernetes/YAML unit holding a ConfigMap that carries an AppConfig unit's file, and
+keep the ConfigMap up to date whenever the AppConfig unit changes, as an upload does for a
+ConfigMap annotated with confighub.com/toolchain.
 
-configmap creates, in the AppConfig unit's space:
+By default the ConfigMap is mutable: it is updated in place, and the workloads using it roll
+when it changes. configmap creates, in the AppConfig unit's space:
 
-  1. A render-configmap invocation, <unit>-render, that renders the AppConfig unit's file as
-     a ConfigMap holding it under one data key, named by the file's configHub.configName or
-     else by the unit's slug with the toolchain's extension. An invocation in the space that
-     does the same, by its hash, is used instead, whatever its slug.
-  2. An empty Kubernetes/YAML unit, <unit>-rendered unless --slug names it, that the
-     ConfigMap is rendered into. This is the unit that is released; the AppConfig unit is
+  1. A Kubernetes/YAML unit, <unit>-rendered unless --slug names it, holding a ConfigMap named
+     after the AppConfig unit's slug, which workloads refer to by that name, with the file
+     under one data key, named by the file's configHub.configName or else by the unit's slug
+     with the toolchain's extension. This is the unit that is released; the AppConfig unit is
      never released itself.
-  3. An Upsert link from that unit to the AppConfig unit, which runs the invocation on the
-     AppConfig unit's content and writes the ConfigMap it renders. It guards what it writes
-     with Link=Upsert and is cleared for that guard, so another change to the ConfigMap, such
-     as an upgrade from the unit's upstream, has to be cleared for Link=Upsert.
+  2. An Insert link from that unit to the AppConfig unit, which writes the file, as the
+     AppConfig unit holds it, into the data key whenever it changes. The key is guarded with
+     Link=Insert, which the link is cleared for, so another change to it, such as an upgrade
+     from the unit's upstream, has to be cleared for Link=Insert.
+  3. For each workload using the ConfigMap, a hash.confighub.com/<configmap> annotation on its
+     pod templates, set with set-configmap-hash-annotations, and a hash link, a TransformPaths
+     link from the workload's unit to the ConfigMap's unit that fills it with the ConfigMap's
+     hash, so that a change to the file rolls the workload's pods. A workload is found by a
+     NeedsProvides link from its unit to the ConfigMap's unit that fills the ConfigMap's name.
+     A new ConfigMap unit has none: create one (cub link create), then run configmap on the
+     AppConfig unit again, which adds the hash links of the workloads it finds and changes
+     nothing else.
 
-The ConfigMap is immutable by default: its name is the AppConfig unit's slug followed by a
-hash of the file, so each change to the file renders a ConfigMap under a new name, and the
-workloads that use it roll onto it. A workload refers to it by the named placeholder
-confighubplaceholder<slug>, its dashes and dots replaced by underscores, which a
-NeedsProvides link from the workload's unit to the rendered unit fills with the current name
-(cub link create). An immutable ConfigMap needs the prune-configmaps trigger, which removes
-old renderings: configmap creates it, labeled Pack: configmaps, in a space that runs its own
-triggers and runs none with that function already, and warns when the space selects its
-triggers from elsewhere and none of them runs it.
+With --immutable, the ConfigMap's name is the AppConfig unit's slug followed by a hash of the
+file, so each change to the file renders a ConfigMap under a new name, and the workloads that
+use it roll onto it. configmap then creates a render-configmap invocation, <unit>-render (or an
+invocation in the space that does the same, whatever its slug), an empty unit the ConfigMap is
+rendered into, and an Upsert link from it to the AppConfig unit that runs the invocation and
+guards what it writes with Link=Upsert. A workload refers to an immutable ConfigMap by the
+named placeholder confighubplaceholder<slug>, its dashes and dots replaced by underscores,
+which a NeedsProvides link from the workload's unit to the rendered unit fills with the current
+name (cub link create). An immutable ConfigMap needs the prune-configmaps trigger, which
+removes old renderings: configmap creates it, labeled Pack: configmaps, in a space that runs
+its own triggers and runs none with that function already, and warns when the space selects
+its triggers from elsewhere and none of them runs it.
 
-With --mutable the ConfigMap keeps the AppConfig unit's slug as its name and is updated in
-place; workloads refer to it by that name, and its confighub.com/Hash annotation changes
-with the file. --as-key-value renders an AppConfig/Env unit as one data key per variable,
-for envFrom, rather than as one file.
+--as-key-value renders an AppConfig/Env unit as one data key per variable, for envFrom, rather
+than as one file, with the invocation and the Upsert link --immutable uses. It is mutable
+unless --immutable is given as well, and then gets hash links as the default does.
 
 The ConfigMap's namespace is the placeholder confighubplaceholder. --namespace-unit links the
-rendered unit to the unit holding the Namespace with a NeedsProvides link, cleared for
-Link=Upsert, which fills it in; without it, create such a link yourself, or set it with a
-link from another unit that provides it.
+ConfigMap's unit to the unit holding the Namespace with a NeedsProvides link, which fills it
+in; without it, create such a link yourself, or set it with a link from another unit that
+provides it.
 
---changeset creates the rendered unit in a ChangeSet, which has to be open, so that the
-ConfigMap the link renders into it, and the namespace a link fills in, are recorded there. A
-component that requires change tracking needs it. The invocation, the links and the trigger
-are not revisions of a unit, and are not in the ChangeSet.
+--changeset creates the ConfigMap's unit in a ChangeSet, which has to be open, so that its
+content, and the namespace a link fills in, are recorded there. A component that requires
+change tracking needs it. The invocation, the links and the trigger are not revisions of a
+unit, and are not in the ChangeSet.
 
---dry-run checks everything the command would create without creating any of it: the
-invocation, the rendered unit and the trigger are created by the server and rolled back, with
-every check their creation makes, and the links, which need the rendered unit to exist, are
-reported.
+--dry-run checks the units, the invocation and the trigger the command would create without
+creating any of them: the server creates them and rolls them back, with every check their
+creation makes. The links, which need the units to exist, are reported.
 
-An AppConfig unit that an Upsert link renders already is refused.
+An AppConfig unit that an Insert link, or an Upsert link rendering a mutable ConfigMap,
+writes already gets the hash links of the workloads found using that ConfigMap, and nothing
+else. One rendered as an immutable ConfigMap is refused.
+
+To undo it, delete the links and the ConfigMap's unit, and the invocation unless another link
+runs it.
 
 Examples:
-`+"```"+`
-  # Render app-config as an immutable ConfigMap into app-config-rendered, in namespace ns's unit
+` + "```" + `
+  # Keep app-config in a ConfigMap in app-config-rendered, in namespace ns's unit
   cub k8s appconfig configmap --space app app-config --namespace-unit ns
 
-  # Render it as a mutable ConfigMap, into a unit named app-config-cm
-  cub k8s appconfig configmap app/app-config --mutable --slug app-config-cm
+  # Add the hash links of the workloads linked to app-config's ConfigMap since
+  cub k8s appconfig configmap --space app app-config
+
+  # Render it as an immutable ConfigMap, into a unit named app-config-cm
+  cub k8s appconfig configmap app/app-config --immutable --slug app-config-cm
 
   # Render an .env file as one data key per variable, for envFrom
   cub k8s appconfig configmap --space app app-env --as-key-value --namespace-unit ns
 
-  # See what rendering app-config in ChangeSet app-config-cm would create
+  # See what keeping app-config in a ConfigMap in ChangeSet app-config-cm would create
   cub k8s appconfig configmap --space app app-config --changeset app-config-cm --dry-run
-`+"```"+`
-`, `Use this to deploy an AppConfig unit created on its own, or extracted from a ConfigMap
-that is no longer wanted, as a ConfigMap. To undo, delete the link and the rendered unit, and
-the invocation unless another link runs it.`),
+` + "```" + `
+`,
 	Args:    cobra.ExactArgs(1),
 	PreRunE: spacePreRunE,
 	RunE:    k8sAppConfigConfigMapCmdRun,
@@ -108,11 +127,13 @@ func init() {
 	enableQuietFlag(k8sAppConfigConfigMapCmd)
 	enableDryRunFlag(k8sAppConfigConfigMapCmd)
 	flags := k8sAppConfigConfigMapCmd.Flags()
-	flags.StringVar(&k8sAppConfigConfigMapArgs.slug, "slug", "", "slug of the Kubernetes/YAML unit the ConfigMap is rendered into; <unit>-rendered by default")
-	flags.BoolVar(&k8sAppConfigConfigMapArgs.mutable, "mutable", false, "render a ConfigMap named after the AppConfig unit and updated in place, rather than an immutable one whose name has a hash of its content")
+	flags.StringVar(&k8sAppConfigConfigMapArgs.slug, "slug", "", "slug of the Kubernetes/YAML unit holding the ConfigMap; <unit>-rendered by default")
+	flags.BoolVar(&k8sAppConfigConfigMapArgs.immutable, "immutable", false, "render an immutable ConfigMap whose name has a hash of its content, with an invocation and an Upsert link, rather than a mutable one named after the AppConfig unit and updated in place")
+	flags.BoolVar(&k8sAppConfigConfigMapArgs.mutable, "mutable", false, "the ConfigMap is mutable unless --immutable is given")
+	_ = flags.MarkHidden("mutable")
 	flags.BoolVar(&k8sAppConfigConfigMapArgs.asKeyValue, "as-key-value", false, "render an AppConfig/Env unit as one data key per variable, for envFrom, rather than as one file")
-	flags.StringVar(&k8sAppConfigConfigMapArgs.namespaceUnit, "namespace-unit", "", "unit holding the Namespace the ConfigMap belongs in, as <slug> or <space>/<slug>, which a NeedsProvides link from the rendered unit fills its namespace from")
-	flags.StringVar(&k8sAppConfigConfigMapArgs.changeSet, "changeset", "", "changeset to create the rendered unit in, as <slug> or <space>/<slug>, which records the ConfigMap rendered into it; it has to be open")
+	flags.StringVar(&k8sAppConfigConfigMapArgs.namespaceUnit, "namespace-unit", "", "unit holding the Namespace the ConfigMap belongs in, as <slug> or <space>/<slug>, which a NeedsProvides link from the ConfigMap's unit fills its namespace from")
+	flags.StringVar(&k8sAppConfigConfigMapArgs.changeSet, "changeset", "", "changeset to create the ConfigMap's unit in, as <slug> or <space>/<slug>, which records its content; it has to be open")
 	k8sAppConfigCmd.AddCommand(k8sAppConfigConfigMapCmd)
 }
 
@@ -125,6 +146,9 @@ const renderUpdateType = "Upsert"
 
 func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 	opts := k8sAppConfigConfigMapArgs
+	if opts.mutable && opts.immutable {
+		return fmt.Errorf("--mutable and --immutable contradict each other; the ConfigMap is mutable unless --immutable is given")
+	}
 	appConfigUnit, err := resolveUnit(args[0], selectedSpaceID, "*")
 	if err != nil {
 		return err
@@ -132,17 +156,24 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 	unit := appConfigUnit.Unit
 	toolchain := workerapi.ToolchainType(unit.ToolchainType)
 	if !workerapi.IsAppConfigToolchain(toolchain) {
-		return fmt.Errorf("unit %s is %s; configmap renders AppConfig units", unit.Slug, unit.ToolchainType)
+		return fmt.Errorf("unit %s is %s; configmap keeps AppConfig units in ConfigMaps", unit.Slug, unit.ToolchainType)
 	}
 	if opts.asKeyValue && toolchain != workerapi.ToolchainAppConfigEnv {
 		return fmt.Errorf("--as-key-value renders the variables of an %s unit, and unit %s is %s",
 			workerapi.ToolchainAppConfigEnv, unit.Slug, unit.ToolchainType)
 	}
+
+	// A unit kept in a mutable ConfigMap already gets the hash links of the workloads found since,
+	// which is what running the command again is for.
+	done, err := ensureExistingConfigMapHashLinks(unit)
+	if done || err != nil {
+		return err
+	}
+
 	renderedSlug := opts.slug
 	if renderedSlug == "" {
 		renderedSlug = unit.Slug + "-rendered"
 	}
-	invocationSlug := unit.Slug + "-render"
 
 	var namespaceUnit *goclientnew.Unit
 	if opts.namespaceUnit != "" {
@@ -161,15 +192,21 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-
-	// Refused before anything is written, so that a second run, or a unit an upload renders,
-	// does not get a second ConfigMap.
-	if err := checkNotRendered(unit); err != nil {
-		return err
-	}
 	if err := checkRenderedSlugFree(unit.SpaceID, renderedSlug); err != nil {
 		return err
 	}
+	if !opts.immutable && !opts.asKeyValue {
+		return insertIntoConfigMap(unit, renderedSlug, changeSetID, namespaceUnit)
+	}
+	return renderIntoConfigMap(unit, renderedSlug, changeSetID, namespaceUnit, opts.immutable, opts.asKeyValue)
+}
+
+// renderIntoConfigMap creates the render-configmap invocation, the unit it renders into and the
+// Upsert link that runs it, and for an immutable ConfigMap the prune-configmaps trigger, or for a
+// mutable one the hash links of the workloads found using it.
+func renderIntoConfigMap(unit *goclientnew.Unit, renderedSlug string, changeSetID *uuid.UUID, namespaceUnit *goclientnew.Unit,
+	immutable, asKeyValue bool) error {
+	invocationSlug := unit.Slug + "-render"
 	// The rendered unit's creation is checked by the server before the invocation is created, so
 	// that a unit it would refuse -- in a closed ChangeSet, or without one where the component
 	// requires change tracking -- leaves nothing behind.
@@ -178,7 +215,7 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 			return fmt.Errorf("unit %s could not be created, so nothing was created: %w", renderedSlug, err)
 		}
 	}
-	renderArgs := renderConfigMapArguments(!opts.mutable, opts.asKeyValue)
+	renderArgs := renderConfigMapArguments(immutable, asKeyValue)
 	invocation, created, err := ensureRenderInvocation(unit, invocationSlug, renderArgs)
 	if err != nil {
 		return err
@@ -195,23 +232,19 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("invocation %s is in place, but unit %s was not created: %w", invocation.Slug, renderedSlug, err)
 	}
 	if !quiet {
-		inChangeSet := ""
-		if changeSetID != nil {
-			inChangeSet = " in changeset " + opts.changeSet
-		}
-		tprint("%s unit %s%s, which the ConfigMap is rendered into", createdVerb(), rendered.Slug, inChangeSet)
+		tprint("%s unit %s%s, which the ConfigMap is rendered into", createdVerb(), rendered.Slug, inChangeSet())
 	}
 	if dryRun {
 		// The links need the rendered unit, which a dry run does not leave behind.
 		if !quiet {
 			tprint("Would create an %s link from unit %s to unit %s, which renders the ConfigMap with invocation %s",
 				renderUpdateType, rendered.Slug, unit.Slug, invocation.Slug)
-			if namespaceUnit != nil {
-				tprint("Would create a NeedsProvides link from unit %s to unit %s, which fills the ConfigMap's namespace",
-					rendered.Slug, namespaceUnit.Slug)
+			reportNamespaceLink(rendered, namespaceUnit)
+			if !immutable {
+				reportHashLinks(rendered)
 			}
 		}
-		if !opts.mutable {
+		if immutable {
 			if err := ensurePruneTrigger(unit.SpaceID); err != nil {
 				return fmt.Errorf("the prune-configmaps trigger could not be created: %w", err)
 			}
@@ -226,36 +259,312 @@ func k8sAppConfigConfigMapCmdRun(_ *cobra.Command, args []string) error {
 	if !quiet {
 		tprint("Created link %s, which renders unit %s into unit %s with invocation %s", link.Slug, unit.Slug, rendered.Slug, invocation.Slug)
 	}
-	if namespaceUnit != nil {
-		nsLink, err := createRenderedNamespaceLink(rendered, namespaceUnit)
-		if err != nil {
-			return fmt.Errorf("unit %s renders %s, but the link filling its namespace from unit %s was not created: %w",
-				rendered.Slug, unit.Slug, namespaceUnit.Slug, err)
-		}
-		if !quiet {
-			tprint("Created link %s, which fills the ConfigMap's namespace from unit %s", nsLink.Slug, namespaceUnit.Slug)
-		}
-	} else if !quiet {
-		fmt.Fprintf(os.Stderr, "Note: the ConfigMap's namespace is the placeholder %s; fill it with a NeedsProvides link "+
-			"from unit %s to the unit holding the Namespace (cub link create --clearance Link=%s), or pass --namespace-unit.\n",
-			yamlkit.PlaceHolderBlockApplyString, rendered.Slug, renderUpdateType)
+	clearance, err := renderClearance()
+	if err != nil {
+		return err
 	}
-	if !opts.mutable {
+	if err := ensureNamespaceLink(rendered, unit, namespaceUnit, clearance, renderUpdateType); err != nil {
+		return err
+	}
+	name := k8skit.K8sNormalizeName(unit.Slug)
+	if immutable {
 		if err := ensurePruneTrigger(unit.SpaceID); err != nil {
 			return fmt.Errorf("unit %s renders %s, but the prune-configmaps trigger that removes old renderings was not created: %w",
 				rendered.Slug, unit.Slug, err)
 		}
-	}
-	if !quiet {
-		name := k8skit.K8sNormalizeName(unit.Slug)
-		if opts.mutable {
-			tprint("Workloads refer to the ConfigMap as %s", name)
-		} else {
+		if !quiet {
 			tprint("Workloads refer to the ConfigMap as %s, which a NeedsProvides link from their unit to unit %s fills with the current rendering",
 				yamlkit.NamedPlaceholderFor(name), rendered.Slug)
 		}
+		return nil
+	}
+	if !quiet {
+		tprint("Workloads refer to the ConfigMap as %s", name)
+	}
+	return ensureHashLinks(rendered, name, "", changeSetIDString(changeSetID))
+}
+
+// insertIntoConfigMap creates the unit holding the mutable ConfigMap, with the AppConfig unit's
+// file in its data key, the Insert link that keeps the key up to date and its guard on the key,
+// and the hash links of the workloads found using the ConfigMap.
+func insertIntoConfigMap(unit *goclientnew.Unit, slug string, changeSetID *uuid.UUID, namespaceUnit *goclientnew.Unit) error {
+	content, configMap, key, err := initialConfigMap(unit)
+	if err != nil {
+		return err
+	}
+	name := string(configMap.ResourceNameWithoutScope)
+	created, err := createRenderedUnit(unit, slug, changeSetID, dryRun)
+	if err != nil {
+		if dryRun {
+			return fmt.Errorf("unit %s could not be created: %w", slug, err)
+		}
+		return fmt.Errorf("unit %s could not be created, so nothing was created: %w", slug, err)
+	}
+	if !quiet {
+		tprint("%s unit %s%s, holding ConfigMap %s with unit %s's file in data key %s", createdVerb(), created.Slug, inChangeSet(), name, unit.Slug, key)
+	}
+	if dryRun {
+		if !quiet {
+			tprint("Would create an %s link from unit %s to unit %s, which writes its file into data key %s, guarded with %s=%s",
+				configmaps.InsertUpdateType, created.Slug, unit.Slug, key, api.GuardKeyLink, configmaps.InsertUpdateType)
+			reportNamespaceLink(created, namespaceUnit)
+			reportHashLinks(created)
+		}
+		return nil
+	}
+	params, err := unitDataParams(fmt.Sprintf("Keep unit %s's file in ConfigMap %s", unit.Slug, name), changeSetIDString(changeSetID))
+	if err != nil {
+		return err
+	}
+	if _, err := putUnitData(created.SpaceID, created.UnitID, content, params); err != nil {
+		return fmt.Errorf("unit %s was created, but its ConfigMap could not be written: %w", created.Slug, err)
+	}
+	f := extractedFile{key: key, slug: unit.Slug, toolchain: workerapi.ToolchainType(unit.ToolchainType)}
+	link, err := createExtractLink(created, unit, configMap, f, nil)
+	if err != nil {
+		return fmt.Errorf("unit %s holds ConfigMap %s, but the link writing unit %s's file into it was not created: %w",
+			created.Slug, name, unit.Slug, err)
+	}
+	if !quiet {
+		tprint("Created link %s, which writes unit %s's file into data key %s", link.Slug, unit.Slug, key)
+	}
+	// The link's first write changes nothing, since the key holds the file already, so it states
+	// its guard on nothing; the key is guarded here instead.
+	if err := guardExtractedKey(created, configMap, f, nil, changeSetID, ""); err != nil {
+		return fmt.Errorf("link %s writes unit %s's file into data key %s, but the key could not be guarded with %s=%s: %w",
+			link.Slug, unit.Slug, key, api.GuardKeyLink, configmaps.InsertUpdateType, err)
+	}
+	if err := ensureNamespaceLink(created, unit, namespaceUnit, nil, ""); err != nil {
+		return err
+	}
+	if !quiet {
+		tprint("Workloads refer to the ConfigMap as %s", name)
+	}
+	return ensureHashLinks(created, name, "", changeSetIDString(changeSetID))
+}
+
+// initialConfigMap is the first content of the unit holding a mutable ConfigMap for the AppConfig
+// unit: the ConfigMap render-configmap --immutable=false renders from it, named as it names it,
+// without what records a rendering, and with the file as the AppConfig unit holds it, which is
+// what the Insert link writes, in its data key. It returns that content, the ConfigMap and the key.
+func initialConfigMap(unit *goclientnew.Unit) (string, *api.ResourceInfo, string, error) {
+	result, err := cubapi.InvokeFunction(ctx, cubClient, api.FunctionInvocation{
+		FunctionName: renderFunction,
+		Arguments:    renderConfigMapArguments(false, false),
+	}, cubapi.Selector{
+		Where:         fmt.Sprintf("UnitID = '%s'", unit.UnitID),
+		ToolchainType: unit.ToolchainType,
+	}, cubapi.Change{})
+	if err != nil {
+		return "", nil, "", fmt.Errorf("rendering unit %s: %w", unit.Slug, err)
+	}
+	if len(result.Outcomes) != 1 {
+		return "", nil, "", fmt.Errorf("rendering unit %s returned %d results", unit.Slug, len(result.Outcomes))
+	}
+	if failed := result.Failed(); len(failed) > 0 {
+		return "", nil, "", fmt.Errorf("rendering unit %s: %s", unit.Slug, failed[0].Error)
+	}
+	var payload api.YAMLPayload
+	if output, ok := result.Outcomes[0].Outputs[string(api.OutputTypeYAML)]; ok {
+		decoded, err := base64.StdEncoding.DecodeString(output)
+		if err != nil {
+			return "", nil, "", fmt.Errorf("rendering unit %s: %w", unit.Slug, err)
+		}
+		if err := json.Unmarshal(decoded, &payload); err != nil {
+			return "", nil, "", fmt.Errorf("rendering unit %s: %w", unit.Slug, err)
+		}
+	}
+	if payload.Payload == "" {
+		return "", nil, "", fmt.Errorf("unit %s holds no file, so nothing was created", unit.Slug)
+	}
+	file, err := fetchUnitData(unit.SpaceID, unit.UnitID)
+	if err != nil {
+		return "", nil, "", err
+	}
+	return mutableConfigMap(payload.Payload, file)
+}
+
+// renderingAnnotations are the annotations render-configmap records a rendering with, which an
+// authored ConfigMap does not carry.
+var renderingAnnotations = []string{
+	k8skit.ContextKeyPrefix + "UnitSlug",
+	k8skit.ContextKeyPrefix + "SpaceID",
+	k8skit.ContextKeyPrefix + "RevisionNum",
+	k8skit.ContextKeyPrefix + "ResourceNameStableCore",
+	k8skit.ContextKeyPrefix + "Hash",
+	k8skit.ContextKeyPrefix + "RenderRevision",
+}
+
+// mutableConfigMap turns a ConfigMap render-configmap rendered as one file into the ConfigMap a
+// unit holds for an Insert link to keep up to date: without the rendering's record, and with file
+// in its one data key. It returns it, the ConfigMap and the key.
+func mutableConfigMap(rendered, file string) (string, *api.ResourceInfo, string, error) {
+	docs, err := gaby.ParseAll([]byte(rendered))
+	if err != nil {
+		return "", nil, "", fmt.Errorf("parsing the rendered ConfigMap: %w", err)
+	}
+	if len(docs) != 1 || docs[0] == nil {
+		return "", nil, "", fmt.Errorf("the rendered ConfigMap is %d documents", len(docs))
+	}
+	doc := docs[0]
+	info, err := yamlkit.GetResourceInfo(doc, k8skit.NewK8sResourceProvider())
+	if err != nil {
+		return "", nil, "", fmt.Errorf("the rendered ConfigMap: %w", err)
+	}
+	var keys []string
+	if data, ok := doc.Path("data").Data().(map[string]any); ok {
+		for key := range data {
+			keys = append(keys, key)
+		}
+	}
+	if len(keys) != 1 {
+		return "", nil, "", fmt.Errorf("the rendered ConfigMap has %d data keys, rather than the one holding the file", len(keys))
+	}
+	paths := []string{"metadata.labels." + yamlkit.EscapeDotsInPathSegment(k8skit.ContextKeyPrefix+"UnitID")}
+	for _, annotation := range renderingAnnotations {
+		paths = append(paths, "metadata.annotations."+yamlkit.EscapeDotsInPathSegment(annotation))
+	}
+	for _, path := range paths {
+		if doc.Path(path) != nil {
+			if err := doc.DeleteP(path); err != nil {
+				return "", nil, "", fmt.Errorf("removing %s from the rendered ConfigMap: %w", path, err)
+			}
+		}
+	}
+	for _, path := range []string{"metadata.labels", "metadata.annotations"} {
+		if values, ok := doc.Path(path).Data().(map[string]any); ok && len(values) == 0 {
+			if err := doc.DeleteP(path); err != nil {
+				return "", nil, "", fmt.Errorf("removing %s from the rendered ConfigMap: %w", path, err)
+			}
+		}
+	}
+	if _, err := doc.SetP(file, configmaps.DataKeyPath(keys[0])); err != nil {
+		return "", nil, "", fmt.Errorf("writing the file into data key %s: %w", keys[0], err)
+	}
+	return doc.String(), info, keys[0], nil
+}
+
+// inChangeSet says which ChangeSet a unit is created in, when one is named.
+func inChangeSet() string {
+	if k8sAppConfigConfigMapArgs.changeSet == "" {
+		return ""
+	}
+	return " in changeset " + k8sAppConfigConfigMapArgs.changeSet
+}
+
+// reportNamespaceLink says, on a dry run, which link would fill the ConfigMap's namespace.
+func reportNamespaceLink(configMapUnit, namespaceUnit *goclientnew.Unit) {
+	if namespaceUnit != nil {
+		tprint("Would create a NeedsProvides link from unit %s to unit %s, which fills the ConfigMap's namespace",
+			configMapUnit.Slug, namespaceUnit.Slug)
+	}
+}
+
+// reportHashLinks says, on a dry run, which hash links the command would create: none yet, since
+// a workload is found by its link to the ConfigMap's unit, which does not exist before it.
+func reportHashLinks(configMapUnit *goclientnew.Unit) {
+	tprint("Would create no hash link yet: a workload using the ConfigMap is found by a NeedsProvides link from its unit to unit %s, "+
+		"which is not created yet; link the workloads to it, then run the command again to add their hash links", configMapUnit.Slug)
+}
+
+// ensureNamespaceLink creates the NeedsProvides link that fills the ConfigMap's namespace from the
+// namespace unit, cleared for clearance, or without one notes how to fill it.
+func ensureNamespaceLink(configMapUnit, appConfigUnit, namespaceUnit *goclientnew.Unit, clearance *goclientnew.Clearance, guard string) error {
+	if namespaceUnit == nil {
+		if !quiet {
+			clear := ""
+			if guard != "" {
+				clear = fmt.Sprintf(" --clearance %s=%s", api.GuardKeyLink, guard)
+			}
+			fmt.Fprintf(os.Stderr, "Note: the ConfigMap's namespace is the placeholder %s; fill it with a NeedsProvides link "+
+				"from unit %s to the unit holding the Namespace (cub link create%s), or pass --namespace-unit.\n",
+				yamlkit.PlaceHolderBlockApplyString, configMapUnit.Slug, clear)
+		}
+		return nil
+	}
+	nsLink, err := createRenderedNamespaceLink(configMapUnit, namespaceUnit, clearance)
+	if err != nil {
+		return fmt.Errorf("unit %s keeps unit %s's file, but the link filling its namespace from unit %s was not created: %w",
+			configMapUnit.Slug, appConfigUnit.Slug, namespaceUnit.Slug, err)
+	}
+	if !quiet {
+		tprint("Created link %s, which fills the ConfigMap's namespace from unit %s", nsLink.Slug, namespaceUnit.Slug)
 	}
 	return nil
+}
+
+// ensureExistingConfigMapHashLinks handles an AppConfig unit a link keeps in a ConfigMap already:
+// one an Insert link writes, or an Upsert link renders as a mutable ConfigMap, gets the hash
+// links of the workloads found using the ConfigMap, and one rendered as an immutable ConfigMap is
+// refused. It reports whether the unit was kept in one.
+func ensureExistingConfigMapHashLinks(unit *goclientnew.Unit) (bool, error) {
+	links, err := cubapi.ListLinks(ctx, cubClient, cubapi.Where{}.Eq("ToUnitID", unit.UnitID.String()).
+		InStrings("UpdateType", []string{renderUpdateType, configmaps.InsertUpdateType}),
+		cubapi.ListOpts{Include: "FromUnitID"})
+	if err != nil {
+		return false, err
+	}
+	if len(links) == 0 {
+		return false, nil
+	}
+	l := links[0]
+	if l.FromUnit == nil {
+		return true, fmt.Errorf("unit %s is kept in a ConfigMap already, by link %s, whose unit you cannot see", unit.Slug, l.Link.Slug)
+	}
+	name := ""
+	if l.Link.UpdateType == configmaps.InsertUpdateType {
+		if l.Link.ManualBindings != nil {
+			for _, b := range *l.Link.ManualBindings {
+				if b.NeededResource != nil && b.NeededResource.ResourceType == configMapResourceType {
+					name = b.NeededResource.ResourceName
+					if i := strings.LastIndex(name, "/"); i >= 0 {
+						name = name[i+1:]
+					}
+				}
+			}
+		}
+	} else {
+		data, err := fetchUnitData(l.FromUnit.SpaceID, l.FromUnit.UnitID)
+		if err != nil {
+			return true, err
+		}
+		if immutable, _ := configMapIsImmutable(data); immutable {
+			return true, fmt.Errorf("unit %s is rendered already, as an immutable ConfigMap into unit %s by link %s, so nothing was created",
+				unit.Slug, l.FromUnit.Slug, l.Link.Slug)
+		}
+		configMap, _, _, err := findConfigMap(data, "")
+		if err != nil {
+			return true, fmt.Errorf("unit %s is rendered already, into unit %s by link %s, so nothing was created", unit.Slug, l.FromUnit.Slug, l.Link.Slug)
+		}
+		name = string(configMap.ResourceNameWithoutScope)
+	}
+	if name == "" {
+		return true, fmt.Errorf("unit %s is written already, into unit %s by link %s, which names no ConfigMap", unit.Slug, l.FromUnit.Slug, l.Link.Slug)
+	}
+	if !quiet {
+		tprint("Unit %s is kept in ConfigMap %s in unit %s already, by link %s", unit.Slug, name, l.FromUnit.Slug, l.Link.Slug)
+	}
+	return true, ensureHashLinks(l.FromUnit, name, "", "")
+}
+
+// configMapIsImmutable reports whether the ConfigMap in data is immutable.
+func configMapIsImmutable(data string) (bool, error) {
+	docs, err := gaby.ParseAll([]byte(data))
+	if err != nil {
+		return false, err
+	}
+	for _, doc := range docs {
+		if doc == nil {
+			continue
+		}
+		if kind, _ := doc.Path("kind").Data().(string); kind != "ConfigMap" {
+			continue
+		}
+		if immutable, ok := doc.Path("immutable").Data().(bool); ok && immutable {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // createdVerb says what the command did to an entity it creates, or with --dry-run would do.
@@ -264,23 +573,6 @@ func createdVerb() string {
 		return "Would create"
 	}
 	return "Created"
-}
-
-// checkNotRendered refuses an AppConfig unit that an Upsert link already renders.
-func checkNotRendered(unit *goclientnew.Unit) error {
-	links, err := cubapi.ListLinks(ctx, cubClient, cubapi.Where{}.Eq("ToUnitID", unit.UnitID.String()).Eq("UpdateType", renderUpdateType),
-		cubapi.ListOpts{Include: "FromUnitID", Select: "LinkID,Slug,FromUnitID", IncludeHidden: "*"})
-	if err != nil {
-		return err
-	}
-	if len(links) == 0 {
-		return nil
-	}
-	from := links[0].Link.FromUnitID.String()
-	if links[0].FromUnit != nil {
-		from = links[0].FromUnit.Slug
-	}
-	return fmt.Errorf("unit %s is rendered already, into unit %s by link %s, so nothing was created", unit.Slug, from, links[0].Link.Slug)
 }
 
 // checkRenderedSlugFree refuses a slug a unit in the space already has, before anything is written.
@@ -296,8 +588,9 @@ func checkRenderedSlugFree(spaceID uuid.UUID, slug string) error {
 	return nil
 }
 
-// renderConfigMapArguments are the arguments of render-configmap: immutable always, as an upload
-// gives it, and as-key-value when it is asked for.
+// renderConfigMapArguments are the arguments of render-configmap: immutable always, so that an
+// immutable rendering's invocation is the one an upload creates, and as-key-value when it is asked
+// for.
 func renderConfigMapArguments(immutable, asKeyValue bool) []api.FunctionArgument {
 	args := []api.FunctionArgument{{ParameterName: "immutable", Value: immutable}}
 	if asKeyValue {
@@ -420,13 +713,10 @@ func createRenderLink(rendered, appConfigUnit *goclientnew.Unit, invocation *goc
 	return res.JSON200, nil
 }
 
-// createRenderedNamespaceLink creates the NeedsProvides link that fills the rendered ConfigMap's
-// namespace. It writes into what the Upsert link guards, so it is cleared for that guard.
-func createRenderedNamespaceLink(rendered, namespaceUnit *goclientnew.Unit) (*goclientnew.Link, error) {
-	clearance, err := renderClearance()
-	if err != nil {
-		return nil, err
-	}
+// createRenderedNamespaceLink creates the NeedsProvides link that fills the ConfigMap's namespace,
+// cleared for clearance: for the guard of an Upsert link, which guards the whole ConfigMap it
+// renders, the namespace included.
+func createRenderedNamespaceLink(rendered, namespaceUnit *goclientnew.Unit, clearance *goclientnew.Clearance) (*goclientnew.Link, error) {
 	link := goclientnew.Link{
 		SpaceID:    rendered.SpaceID,
 		FromUnitID: rendered.UnitID,

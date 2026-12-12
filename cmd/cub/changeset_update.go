@@ -17,10 +17,10 @@ import (
 var changesetUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>] [options...]",
 	Short: "Update a changeset or multiple changesets",
-	Long: getCommandHelp(`Update a changeset or multiple changesets using bulk operations.
+	Long: `Update a changeset or multiple changesets using bulk operations.
 
 Single changeset update:
-`+"```"+`
+` + "```" + `
   cub changeset update my-changeset --description "Updated description"
 
   # Ask alice and bob to review the change. Asking again re-requests a review
@@ -28,24 +28,21 @@ Single changeset update:
 
   # Withdraw a review request
   cub changeset update my-changeset --withdraw-review-request alice
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple changesets at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Update description for all changesets matching a pattern
   echo '{"Description": "Archived changeset"}' | cub changeset update --patch --where "CreatedAt < '2024-01-01'" --from-stdin
 
   # Update description for specific changesets
   cub changeset update --patch --changeset cs1,cs2 --description "Updated description"
-
-  # Update tags for changesets using JSON patch
-  echo '{"StartTagID": "new-tag-uuid", "EndTagID": "another-tag-uuid"}' | cub changeset update --patch --where "Description LIKE 'Release%'" --from-stdin
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        changesetUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

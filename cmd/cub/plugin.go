@@ -273,16 +273,16 @@ func resolvePluginCommand(token string) (*PluginCommand, bool) {
 var pluginCmd = &cobra.Command{
 	Use:   "plugin",
 	Short: "Plugin commands",
-	Long:  getCommandHelp("Plugin commands", ""),
+	Long:  "Plugin commands",
 }
 
 // pluginListCmd is the "cub plugin list" command.
 var pluginListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List installed plugins",
-	Long: getCommandHelp("List installed plugins", `With --all, the list also has the plugins cub knows and can install that are
-not installed. Typing a command one of them provides installs it, as does
-'cub plugin install <name>'.`),
+	Long: `List installed plugins. With --all, the list also has the plugins cub knows and can install
+that are not installed. Typing a command one of them provides installs it, as does
+'cub plugin install <name>'.`,
 	RunE: pluginListCmdRun,
 }
 

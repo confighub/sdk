@@ -14,7 +14,7 @@ import (
 var unitUnarchiveCmd = &cobra.Command{
 	Use:   "unarchive [<slug or id>]",
 	Short: "Unarchive a unit or multiple units",
-	Long: getCommandHelp(`Unarchive units archived with cub unit delete --archive.
+	Long: `Unarchive units archived with cub unit delete --archive.
 
 An archived unit is named by a slug made from its ID, id followed by the UUID, or by its UUID. Its
 slug is restored unless another unit in its space has taken it since, in which case it keeps the
@@ -22,14 +22,14 @@ one made from its ID, and can be renamed. Its links, and the links to it, are un
 except a link whose other unit is still archived, which comes back when that unit does.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Unarchive one unit
   cub unit unarchive id5f0c1d2e-0a4b-4c3d-9e8f-7a6b5c4d3e2f
 
   # Unarchive the units archived from a space whose slug was my-unit
   cub unit unarchive --space my-space --where "Labels.ArchivedSlug = 'my-unit'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1),
 	RunE:        unitUnarchiveCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

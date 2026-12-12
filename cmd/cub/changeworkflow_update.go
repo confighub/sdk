@@ -17,7 +17,7 @@ import (
 var changeworkflowUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>] [options...]",
 	Short: "Update a change workflow or multiple change workflows",
-	Long: getCommandHelp(`Update a change workflow or multiple change workflows using bulk operations.
+	Long: `Update a change workflow or multiple change workflows using bulk operations.
 
 A workflow is edited in place rather than versioned. A change order takes a copy of its workflow
 when it is created and is promoted and released against that copy, so an edit applies to the change
@@ -25,7 +25,7 @@ orders created after it and changes nothing about a rollout already under way. T
 under the edited rules, create a new change order for it.
 
 Single change workflow update:
-`+"```"+`
+` + "```" + `
   # Name the stages and gate each of them alike. A stage the workflow already has keeps its
   # other fields; one it does not have is added, and one not named is removed
   cub changeworkflow update --space workflows myapp-main-line \
@@ -48,7 +48,7 @@ Single change workflow update:
 
   # Replace the whole workflow from a file
   cub changeworkflow update --space workflows myapp-main-line --filename workflow.yaml
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
@@ -56,15 +56,15 @@ Update multiple change workflows at once based on search criteria. Requires --pa
 positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Label every workflow whose last stage gates on live status
   cub changeworkflow update --patch --where "Final.Prerequisites ? 'Healthy'" --label Gated=true
 
   # Patch specific workflows from JSON
   echo '{"Final": {"Prerequisites": ["Released"]}}' | cub changeworkflow update --patch \
     --changeworkflow myapp-main-line --from-stdin
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        changeworkflowUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
@@ -98,6 +98,12 @@ func init() {
 	addFromBackingUnitsFlags(changeworkflowUpdateCmd, "ChangeWorkflow", false)
 	changeworkflowUpdateLists = addChangeWorkflowListFlags(changeworkflowUpdateCmd, &changeworkflowUpdateArgs.stages)
 	changeworkflowCmd.AddCommand(changeworkflowUpdateCmd)
+	groupFlags(changeworkflowUpdateCmd, "attestation", "attestation-prerequisite", "attestation-prerequisite-allow-authors", "attestation-prerequisite-count",
+		"attestation-prerequisite-description", "attestation-prerequisite-distinct-groups", "attestation-prerequisite-from-groups",
+		"attestation-prerequisite-from-users", "attestation-prerequisite-ignore-fail", "attestation-prerequisite-max-age",
+		"attestation-prerequisite-type")
+	groupFlags(changeworkflowUpdateCmd, "custom", "custom-prerequisite", "custom-prerequisite-description")
+	groupFlags(changeworkflowUpdateCmd, "stages", "stage-prerequisites", "stage-release-prerequisites", "stage-where-space")
 }
 
 func checkChangeWorkflowConflictingArgs(args []string) bool {

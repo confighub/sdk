@@ -11,7 +11,7 @@ import (
 var oauthClientDeleteCmd = &cobra.Command{
 	Use:   "delete <name or client id>",
 	Short: "Delete an OAuth client",
-	Long:  getCommandHelp(`Delete an OAuth client registered in your organization. Apps using this client_id will no longer be able to log in.`, ""),
+	Long:  `Delete an OAuth client registered in your organization. Apps using this client_id will no longer be able to log in.`,
 	Args:  cobra.ExactArgs(1),
 	RunE:  oauthClientDeleteCmdRun,
 }

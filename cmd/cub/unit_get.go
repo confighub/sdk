@@ -26,57 +26,34 @@ var unitGetCmd = &cobra.Command{
 func getUnitGetHelp() string {
 	baseHelp := `Get metadata and status information about a unit in a space.
 
+It shows the unit's revisions, where HeadRevisionNum is ahead of LastReleasedRevisionNum while
+it has changes not yet released; its validation state, the ValidationErrors,
+ValidationWarnings and ValidationPassed of its Triggers, and ValidationSkipped, the validating
+Triggers with nothing to check in it; the Attestations covering its head revision; and its link
+findings, what the resolves of its links could not do, such as a path a link names that is not
+there. -o mutations shows instead what set each value in its configuration; cub unit diff shows
+what a change did.
+
 Examples:
 ` + "```" + `
-  # Get details about a namespace unit
-  cub unit get --space my-space -o json my-ns
+  # A unit's revisions, release target, upstream unit, links and validation results
+  cub unit get --space my-space my-deployment
 
-  # Get details about a deployment unit
+  # The whole unit as JSON
   cub unit get --space my-space -o json my-deployment
 
-  # Get details about a headlamp application unit
-  cub unit get --space my-space -o json headlamp
+  # What set each value of the unit's configuration, path by path
+  cub unit get --space my-space -o mutations my-deployment
 
-  # Get only the configuration data of a unit (use the dedicated subcommand)
+  # One value of the configuration: read values with a get function, not the whole configuration
+  cub function get --space my-space --unit my-deployment get-yq '.spec.replicas'
+
+  # The whole configuration
   cub unit data --space my-space my-deployment
 ` + "```" + `
 `
 
-	agentContext := `Critical for inspecting unit configuration and state before making changes.
-
-Agent inspection workflow:
-1. Use 'unit get UNIT_SLUG' to understand unit metadata and current state
-2. Check revision numbers to understand change history
-3. Use 'cub unit data UNIT_SLUG' to get raw configuration for local processing
-
-Key information provided:
-- Unit metadata: ID, slug, display name, creation/update times
-- Revision tracking: HeadRevisionNum vs LastReleasedRevisionNum shows pending changes
-- Validation state: ValidationErrors, ValidationWarnings, ValidationPassed, ValidationSkipped (the validating Triggers with nothing to check in the unit), and the Attestations covering the head Revision
-- Link findings: what the resolves of the unit's links could not do, such as a path a link names that is not there
-- Configuration data: Actual YAML/HCL content via 'cub unit data'
-
-Important flags for agents:
-- -o json: Get full metadata in structured format
-- -o jq=<expr>: Drill into a specific field
-- -o mutations: Show what set each value in the configuration, and the value it recorded (cub unit diff shows what a change did)
-
-For the raw configuration bytes, use the dedicated subcommand:
-- cub unit data <unit> [-O <path>]  — prints the configuration, or writes it to a file
-
-Common agent patterns:
-  # Download unit for local editing
-  cub unit data my-app --space prod > my-app.yaml
-
-  # Check if unit has pending changes
-  cub unit get my-app --space prod -o jq='.Unit.HeadRevisionNum > .Unit.LastReleasedRevisionNum'
-
-  # Check whether the unit is gated
-  cub unit get my-app --space prod -o jq='.Unit.ValidationErrors'
-
-Use the slug or UUID to identify the unit. Slugs are more human-readable and typically preferred.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

@@ -13,24 +13,15 @@ import (
 var invocationListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List invocations",
-	Long: getCommandHelp(`List invocations you have access to in a space or across all spaces. The output includes slugs, channel slugs, toolchain types, function names, and the number of arguments.
+	Long: `List invocations you have access to in a space or across all spaces. The output includes slugs, spaces, channel slugs, toolchain types, and the functions each calls.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all invocations in a space with headers
   cub invocation list --space my-space
 
   # List invocations across all spaces
-  cub invocation list --where "FunctionInvocations.*.FunctionName = 'vet-cel'"
-
-  # List invocations without headers for scripting
-  cub invocation list --space my-space --no-headers
-
-  # List invocations in JSON format
-  cub invocation list --space my-space -o json
-
-  # List only invocation names
-  cub invocation list --space my-space --no-headers -o name
+  cub invocation list
 
   # List invocations for a specific toolchain
   cub invocation list --space my-space --where "ToolchainType = 'Kubernetes/YAML'"
@@ -43,8 +34,17 @@ Examples:
 
   # Find invocations whose first function is set-container-image
   cub invocation list --space my-space --where "FunctionInvocations.0.FunctionName = 'set-container-image'"
-`+"```"+`
-`, ""),
+
+  # List invocations without headers for scripting
+  cub invocation list --space my-space --no-headers
+
+  # List invocations in JSON format
+  cub invocation list --space my-space -o json
+
+  # List only invocation names
+  cub invocation list --space my-space --no-headers -o name
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        invocationListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

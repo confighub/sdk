@@ -27,7 +27,8 @@ var componentListCmd = &cobra.Command{
 func getComponentListHelp() string {
 	baseHelp := `List the Component entities in this organization, with whether a ChangeWorkflow is required to promote and release, how many ChangeWorkflows they allow, their owner, and their variants: the Variant label of each space naming them with ComponentID, which is the name --variant <component>/<variant> takes.
 
-The Owner column is the Component's own Owner label when it has one. Otherwise it is the Owner
+The Owner column is the Component's own Owner label when it has one, which
+'cub variant create --owner' and 'cub variant upload --owner' set. Otherwise it is the Owner
 label all of the Component's spaces share with one value, and it is empty when they disagree,
 when one of them has no Owner label, or when the Component has no spaces.
 
@@ -51,19 +52,7 @@ Examples:
 ` + "```" + `
 `
 
-	agentContext := `Use this to discover which applications exist before drilling into their spaces and units.
-
-Follow-up workflow:
-1. 'component list' to find the component name
-2. 'component get NAME' to see its allowed ChangeWorkflows and permissions
-3. 'space list --where "ComponentID = 'COMPONENT_ID'"' to see its variants as spaces
-4. 'unit list --space SPACE_SLUG' to see the units in one variant
-
---where filters components, not their spaces, so --where "Labels.Owner = '...'" matches only a
-Component's own Owner label. 'cub variant create --owner' and 'cub variant upload --owner' set that
-label.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 // Default columns to display when no custom columns are specified

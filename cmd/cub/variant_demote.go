@@ -40,7 +40,7 @@ var variantDemoteCmd = &cobra.Command{
 	Use:         "demote [<variant>]",
 	Short:       "Undo a change order, restoring the revisions before it",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Undo a change order in the spaces it reached, restoring each unit it marked to the
+	Long: `Undo a change order in the spaces it reached, restoring each unit it marked to the
 revision that unit was at before the change.
 
 Aborting a change order says the change is not coming to the spaces still waiting for it. It
@@ -49,7 +49,7 @@ through a change nobody is going to finish. Demote is what takes it back out.
 
 The spaces are the named space, or those --where-space, --filter-space and --target-stage select
 among the spaces the change order reached. With none of them, demote takes the change order out
-of every space it reached, including the one it was made in. A selected space it never reached is
+of every space it reached, including its origins. A selected space it never reached is
 reported and left alone.
 
 The change order must have an AbortedReason. Setting it is the decision that the change is not
@@ -73,8 +73,8 @@ once every space that had released it has released the restored revisions.
 
 The change order is named the way any entity in another space is: a bare slug resolves in the space
 being demoted, or in the selected space when no space is named, and a <space>/<slug> or a UUID names
-one anywhere else -- which is what a variant's is, since it lives upstream, possibly several hops
-up.
+one anywhere else -- which is what a change order residing in another space needs, as a
+variant's usually does.
 
 Demote does not promote the restored revisions onward. Each space is restored on its own account,
 because what it goes back to has to be released where the change was released. What demote does do is advance the merge pointers of the links that
@@ -96,9 +96,9 @@ now do anything different. Nothing re-applies them: the restored revisions
 are expected to be released first, and re-applying them is a forward change to make afterwards.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Undo an aborted change order in the space it was made in
-  cub variant demote web-base --change-order release-42
+  cub variant demote web-base --change-order release-42 --change-desc "Withdraw release-42 from web-base"
 
   # Report what would be restored, and what later changes it would drop
   cub variant demote web-base --change-order release-42 --dry-run
@@ -107,12 +107,12 @@ Examples:
   cub variant demote web-prod --change-order web-base/release-42 --change-desc "back out 1.42"
 
   # Undo it everywhere it reached
-  cub variant demote --change-order web-base/release-42
+  cub variant demote --change-order web-base/release-42 --change-desc "Withdraw release-42 from web-base"
 
   # Undo it in the spaces of one stage of its change workflow
-  cub variant demote --change-order web-base/release-42 --target-stage prod
-`+"```"+`
-`, ""),
+  cub variant demote --change-order web-base/release-42 --target-stage prod --change-desc "Withdraw release-42 from prod"
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: variantDemoteCmdRun,
 }

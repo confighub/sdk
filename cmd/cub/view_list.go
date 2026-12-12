@@ -16,15 +16,21 @@ import (
 var viewListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List views",
-	Long: getCommandHelp(`List views you have access to in a space or across all spaces.
+	Long: `List views you have access to in a space or across all spaces.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all views in a space with headers
   cub view list --space my-space
 
   # List views across all spaces
   cub view list --where "FilterID IS NOT NULL"
+
+  # List views with specific filters
+  cub view list --space my-space --where "GroupBy != ''"
+
+  # List views with ordering
+  cub view list --space my-space --where "OrderBy != ''"
 
   # List views without headers for scripting
   cub view list --space my-space --no-headers
@@ -34,14 +40,8 @@ Examples:
 
   # List only view names
   cub view list --space my-space --no-headers -o name
-
-  # List views with specific filters
-  cub view list --space my-space --where "GroupBy IS NOT NULL"
-
-  # List views with ordering
-  cub view list --space my-space --where "OrderBy IS NOT NULL"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        viewListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

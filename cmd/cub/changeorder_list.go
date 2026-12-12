@@ -13,24 +13,15 @@ import (
 var changeorderListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List changeorders",
-	Long: getCommandHelp(`List changeorders you have access to in a space or across all spaces. -o wide adds the start and end tags.
+	Long: `List changeorders you have access to in a space or across all spaces. -o wide adds the start and end tags.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all changeorders in a space with headers
   cub changeorder list --space my-space
 
   # List changeorders across all spaces
   cub changeorder list --where "Description LIKE '%release%'"
-
-  # List changeorders without headers for scripting
-  cub changeorder list --space my-space --no-headers
-
-  # List changeorders in JSON format
-  cub changeorder list --space my-space -o json
-
-  # List only changeorder names
-  cub changeorder list --space my-space --no-headers -o name
 
   # List changeorders with matching Descriptions
   cub changeorder list --space my-space --where "Description LIKE 'Release%'"
@@ -42,8 +33,17 @@ Examples:
   # List the changeorders still on their way, and the ones given up on
   cub changeorder list --where "State = 'InProgress'"
   cub changeorder list --where "State = 'Aborted'"
-`+"```"+`
-`, ""),
+
+  # List changeorders without headers for scripting
+  cub changeorder list --space my-space --no-headers
+
+  # List changeorders in JSON format
+  cub changeorder list --space my-space -o json
+
+  # List only changeorder names
+  cub changeorder list --space my-space --no-headers -o name
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        changeorderListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

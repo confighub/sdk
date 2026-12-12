@@ -12,7 +12,7 @@ import (
 var changeorderCmd = &cobra.Command{
 	Use:   "changeorder",
 	Short: "ChangeOrder commands",
-	Long: getCommandHelp(`The changeorder subcommands are used to manage change orders.
+	Long: `The changeorder subcommands are used to manage change orders.
 
 A ChangeSet names a change within one Space and locks the Units it is open on. A ChangeOrder names
 the change itself: the revisions it covers and the ones each promotion makes from Space to Space
@@ -37,7 +37,7 @@ has merged past where it starts takes what of the change its link has not merged
 promotion that stopped partway and was finished by hand, say -- and is marked when it has it all.
 A unit short of it merges the revisions before the start first, unmarked, unless
 --prior-revisions says Skip, Error or Defer. To promote it into the units a selection picks
-instead of a whole Space, use "cub unit update --upgrade --change-order".
+instead of a whole Space, use "cub unit upgrade --change-order".
 
 A promotion that stopped partway is finished by running it again, whatever was fixed by hand in
 between. If the change itself has to change, fix it upstream, create a change order over the
@@ -57,7 +57,7 @@ many revisions it made, and records that it did:
 
   cub changeorder update my-base/release-42 --aborted-reason "superseded by release-43"
   cub variant demote my-dev --change-order my-base/release-42
-`, ""),
+`,
 	PersistentPreRunE: spacePreRunE,
 }
 

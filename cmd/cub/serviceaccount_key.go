@@ -15,7 +15,7 @@ import (
 var serviceAccountKeyCmd = &cobra.Command{
 	Use:   "key",
 	Short: "Manage the public keys a service account authenticates with",
-	Long: getCommandHelp(`Manage the public keys a service account authenticates with.
+	Long: `Manage the public keys a service account authenticates with.
 
 The holder of the matching private key authenticates as the service account by
 signing a short-lived assertion, so ConfigHub never receives or stores a secret.
@@ -25,7 +25,7 @@ the private key authenticates as it from then on. It requires Impersonate
 permission on the service account, which Manage does not include. Whoever
 creates a service account is given Impersonate on it, and only someone who has
 Impersonate can grant it to another user. A service account cannot register a
-key for itself. Listing keys requires View.`, ""),
+key for itself. Listing keys requires View.`,
 }
 
 func init() {
@@ -35,7 +35,7 @@ func init() {
 var serviceAccountKeyAddCmd = &cobra.Command{
 	Use:   "add <service account>",
 	Short: "Register a public key for a service account",
-	Long: getCommandHelp(`Register a public key for a service account.
+	Long: `Register a public key for a service account.
 
 Either generate a keypair here with --generate, which stores the private key
 locally and registers the public half, or register a public key you already have
@@ -47,9 +47,9 @@ up; anything containing a path separator is written there instead and has no
 alias.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Generate a keypair, storing it under ~/.confighub/keys as the alias "deploy-bot"
-  cub serviceaccount key add deploy-bot --generate deploy-bot
+  cub serviceaccount key add deploy-bot --generate deploy-bot --description "CI deploys to staging"
 
   # ...then authenticate as the service account with it
   cub auth login --private-key=deploy-bot
@@ -57,8 +57,8 @@ Examples:
   # Register a public key you already have, with a note about who holds it
   cub serviceaccount key add deploy-bot --public-key ./deploy-bot.pub.jwk \
       --description "CI runner, us-east"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug,UserID")
@@ -76,17 +76,17 @@ Examples:
 var serviceAccountKeyListCmd = &cobra.Command{
 	Use:   "list <service account>",
 	Short: "List the public keys registered for a service account",
-	Long: getCommandHelp(`List the public keys a service account can authenticate with.
+	Long: `List the public keys a service account can authenticate with.
 
 Keys are shown in full with -o json rather than redacted. They are public
 material, and a key nobody registered is only noticeable if it is visible. The
 Last-Used column is what makes a key safe to retire.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount key list deploy-bot
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")
@@ -106,7 +106,7 @@ Examples:
 var serviceAccountKeyDeleteCmd = &cobra.Command{
 	Use:   "delete <service account> <kid>",
 	Short: "Remove a public key from a service account",
-	Long: getCommandHelp(`Remove one of a service account's public keys, by its thumbprint.
+	Long: `Remove one of a service account's public keys, by its thumbprint.
 
 Whatever holds that private key stops being able to authenticate; the service
 account's other keys keep working. To rotate without an outage, add the new key
@@ -114,10 +114,10 @@ first, move whatever uses the old one over, confirm the new key's Last-Used is
 moving, and only then delete the old one.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount key delete deploy-bot NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")
@@ -143,15 +143,15 @@ Examples:
 var serviceAccountKeyGetCmd = &cobra.Command{
 	Use:   "get <service account> <kid>",
 	Short: "Show one of a service account's public keys",
-	Long: getCommandHelp(`Show one of a service account's public keys, by its thumbprint.
+	Long: `Show one of a service account's public keys, by its thumbprint.
 
 The key is shown in full with -o json rather than redacted, as in the list.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub serviceaccount key get deploy-bot NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(_ *cobra.Command, args []string) error {
 		serviceAccount, err := resolveServiceAccount(args[0], "ServiceAccountID,Slug")

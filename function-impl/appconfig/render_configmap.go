@@ -108,17 +108,16 @@ func fnRenderConfigMap(
 	toolchain := functionContext.ToolchainType
 
 	// Look up configName before stripping configHub. Use the resource provider's
-	// configHub context prefix so the lookup follows the same convention as the
+	// configHub context path so the lookup follows the same convention as the
 	// bridge.
-	prefix := contextPrefix(resourceProvider)
-	configName := getStringAtPath(parsedData, prefix+"."+configNameField)
+	configName := getStringAtPath(parsedData, resourceProvider.ContextPath(configNameField))
 	if configName == "" {
 		configName = functionContext.UnitSlug
 	}
 
 	// Strip the configHub metadata block on a clone of parsedData. We must not
 	// mutate the input — the function is declared non-mutating.
-	strippedYAML, err := stripConfigHubAndSerializeNative(converter, parsedData, prefix)
+	strippedYAML, err := stripConfigHubAndSerializeNative(converter, resourceProvider, parsedData)
 	if err != nil {
 		return parsedData, nil, fmt.Errorf("render-configmap: %w", err)
 	}
@@ -175,12 +174,6 @@ func fnRenderConfigMap(
 	return parsedData, api.YAMLPayload{Payload: string(rendered)}, nil
 }
 
-// contextPrefix returns the configHub metadata path prefix (without trailing dot)
-// for the toolchain, derived from its ResourceProvider.
-func contextPrefix(rp yamlkit.ResourceProvider) string {
-	return strings.TrimSuffix(rp.ContextPath(""), ".")
-}
-
 const configNameField = "configName"
 
 // getStringAtPath returns the string value at the given dot path in the first
@@ -202,17 +195,13 @@ func getStringAtPath(parsedData gaby.Container, path string) string {
 // stripConfigHubAndSerializeNative removes the configHub metadata block from a
 // deep clone of parsedData and returns the result serialized as native bytes
 // (the format the workload consumes). The original parsedData is untouched.
-func stripConfigHubAndSerializeNative(converter configkit.ConfigConverter, parsedData gaby.Container, prefix string) ([]byte, error) {
+func stripConfigHubAndSerializeNative(converter configkit.ConfigConverter, rp yamlkit.ResourceProvider, parsedData gaby.Container) ([]byte, error) {
 	if len(parsedData) == 0 {
 		return nil, nil
 	}
 	clone := parsedData.DeepCopy()
-	for _, doc := range clone {
-		if doc == nil {
-			continue
-		}
-		// Ignore "not present" errors — DeleteP may return one if the path is missing.
-		_ = doc.DeleteP(prefix)
+	if _, err := yamlkit.DeleteContextBlock(clone, rp); err != nil {
+		return nil, fmt.Errorf("failed to remove the configHub block: %w", err)
 	}
 	native, err := configkit.RenderNative(converter, clone)
 	if err != nil {

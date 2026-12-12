@@ -15,24 +15,15 @@ import (
 var linkListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List links",
-	Long: getCommandHelp(`List links you have access to in a space or across all spaces. The output includes slugs, source unit slugs (From-Unit), target unit slugs (To-Unit), and target space slugs (To-Space).
+	Long: `List links you have access to in a space or across all spaces. The output includes each link's slug and space, its From and To units and the To unit's space, its update type, whether it updates automatically and is stale, and its merge pointers.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all links in a space
   cub link list --space my-space
 
   # List links across all spaces
   cub link list --where "DisplayName = 'app-to-db'"
-
-  # List links without headers for scripting
-  cub link list --space my-space --no-headers
-
-  # List only link names
-  cub link list --space my-space --no-headers -o name
-
-  # List links in JSON format
-  cub link list --space my-space -o json
 
   # List links with custom JQ filter
   cub link list --space my-space --quiet -o jq=".[].Slug"
@@ -57,8 +48,17 @@ Examples:
 
   # List the links that stamp a guard on what they write
   cub link list --where "Guards.owner = 'transform-link'"
-`+"```"+`
-`, ""),
+
+  # List links without headers for scripting
+  cub link list --space my-space --no-headers
+
+  # List only link names
+  cub link list --space my-space --no-headers -o name
+
+  # List links in JSON format
+  cub link list --space my-space -o json
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        linkListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

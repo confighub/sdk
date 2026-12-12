@@ -18,10 +18,10 @@ var spaceOpenCmd = &cobra.Command{
 	Use:   "open [<name or id>]",
 	Short: "Open spaces in the web UI",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Open the web UI on a space, or on the space list when no space is named.
+	Long: `Open the web UI on a space, or on the space list when no space is named.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Open the space list
   cub space open
 
@@ -33,8 +33,8 @@ Examples:
 
   # Open the Argo CD Application or Sveltos ClusterProfile that deploys a space
   cub space open my-space --in-cluster
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: spaceOpenCmdRun,
 }
 

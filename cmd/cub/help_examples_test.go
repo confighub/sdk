@@ -17,7 +17,7 @@ import (
 
 // Help text is what people, and agents told to read it first, copy commands from, so a
 // command it shows has to be one cub still accepts. This checks every `cub ...` command in
-// each command's help and in the two overviews against the command tree: each subcommand
+// each command's help and in the help topics against the command tree: each subcommand
 // it names has to exist, and each flag has to be one the command takes and does not
 // deprecate. Arguments are not checked.
 func TestHelpExamplesNameCurrentCommandsAndFlags(t *testing.T) {
@@ -51,15 +51,17 @@ func TestHelpExamplesNameCurrentCommandsAndFlags(t *testing.T) {
 		}
 	}
 	walk(rootCmd)
-	for _, overview := range []struct {
-		name string
-		fs   interface{ ReadFile(string) ([]byte, error) }
-	}{{"cub-overview.md", overviewFS}, {"cub-agent-overview.md", agentsFS}} {
-		content, err := overview.fs.ReadFile(overview.name)
-		if err != nil {
-			t.Fatal(err)
+	check("cub help agent", agentHelp())
+	for _, topic := range helpTopics {
+		text, ok := helpTopicText(topic.name)
+		if !ok {
+			t.Fatalf("help topic %s has no file", topic.name)
 		}
-		check(overview.name, string(content))
+		check("cub help "+topic.name, text)
+	}
+	for _, name := range flagHelpNames() {
+		text, _ := flagHelpText(name)
+		check("cub help flags "+name, text)
 	}
 	if len(problems) > 0 {
 		t.Errorf("%d help examples name a command or flag cub does not take:\n    %s",
@@ -104,11 +106,12 @@ func TestHelpExampleChecks(t *testing.T) {
 }
 
 // Commands cub has that are not in its command tree under test: those of plugins it
-// installs, and the one cobra adds when cub runs.
-var helpExampleUntreedCommands = map[string]bool{"helm": true, "installer": true, "completion": true}
+// installs, and the ones cobra adds when cub runs. What `cub help` names is checked by
+// TestHelpReferencesNameTopicsOrCommands.
+var helpExampleUntreedCommands = map[string]bool{"helm": true, "installer": true, "completion": true, "help": true}
 
 // Flags every command has when cub runs, which cobra or main adds then.
-var helpExampleUntreedFlags = map[string]bool{"help": true, "help-overview": true}
+var helpExampleUntreedFlags = map[string]bool{"help": true, "help-overview": true, strings.TrimPrefix(helpFullFlag, "--"): true}
 
 var (
 	helpExampleLine      = regexp.MustCompile(`^\s*(?:\$\s+)?(cub\s.*)$`)

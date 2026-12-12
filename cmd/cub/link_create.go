@@ -28,7 +28,7 @@ var linkCreateArgs struct {
 var linkCreateCmd = &cobra.Command{
 	Use:   "create [<link slug> <from unit slug> <to unit slug> [<to space slug>]]",
 	Short: "Create a new link or bulk create (copy) links",
-	Long: getCommandHelp(`Create a new link between two units or bulk create links by copying existing links.
+	Long: `Create a new link between two units or bulk create links by copying existing links.
 
 SINGLE LINK CREATION:
 
@@ -66,15 +66,15 @@ does not share. An UpgradeUnit copy is set to its new units' current revisions i
 specific pointers, or run cub link update --make-current on them afterward.
 
 Single Link Examples:
-`+"```"+`
+` + "```" + `
   # Create a link between a deployment and its namespace in the same space
-  cub link create --space my-space -o json to-ns my-deployment my-ns --wait
+  cub link create --space my-space -o json to-ns my-deployment my-ns
 
   # Create a link for a complex application to its namespace
-  cub link create --space my-space -o json headlamp-to-ns headlamp my-ns --wait
+  cub link create --space my-space -o json headlamp-to-ns headlamp my-ns
 
   # Create a link between a cloned unit and a namespace
-  cub link create --space my-space -o json clone-to-ns my-clone my-ns --wait
+  cub link create --space my-space -o json clone-to-ns my-clone my-ns
 
   # Create a link to a namespace in another space, spelled either way. The link is created in
   # --space, where the from unit is
@@ -104,7 +104,7 @@ Single Link Examples:
   # where the upstream unit provides it
   cub link create --space my-space subnet-to-rt subnet route-table --auto-update \
     --manual-binding 'example.com/v1/Subnet:/public-2:spec.routeTableRef.name=example.com/v1/RouteTable:/public-rt:metadata.name'
-`+"```"+`
+` + "```" + `
 
 BULK LINK CREATION FROM REFERENCES:
 
@@ -123,16 +123,16 @@ is created between two units that have a NeedsProvides link between them already
 direction, so running it again creates only the links that are missing.
 
 Bulk Create From References Examples:
-`+"```"+`
+` + "```" + `
   # Link the units of a space to one another
   cub link create --space my-app --from-refs
 
   # Link the units of every space released to the target prod-east, labeled for later selection
   cub link create --from-refs --where-unit "Target.Slug = 'prod-east'" --label linked-by=refs
-`+"```"+`
+` + "```" + `
 
 Bulk Create (Copy) Examples:
-`+"```"+`
+` + "```" + `
   # Copy outgoing links from prod-v1 units to their downstream copies in prod-v2
   cub link create --where "Space.Slug = 'prod-v1' AND ToSpaceID != SpaceID AND UpdateType != 'UpgradeUnit'" \
     --from-downstream-where "UpdateType = 'UpgradeUnit' AND Space.Slug = 'prod-v2'"
@@ -147,8 +147,8 @@ Bulk Create (Copy) Examples:
 
   # Copy prod-east's links, other than its UpgradeUnit links, to the units of the same slugs in prod-west
   cub link create --where "Space.Slug = 'prod-east' AND UpdateType != 'UpgradeUnit'" --dest-space prod-west
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(4),
 	RunE:        linkCreateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
@@ -172,12 +172,16 @@ func init() {
 	linkCreateCmd.Flags().StringSliceVar(&linkCreateArgs.destSpaces, "dest-space", []string{}, "spaces to copy links to, between the units of the same slugs there (can be repeated or comma-separated)")
 	linkCreateCmd.Flags().StringVar(&linkCreateArgs.whereSpace, "where-space", "", "where expression selecting spaces to copy links to, between the units of the same slugs there")
 	linkCreateCmd.Flags().StringVar(&linkCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select spaces to copy links to (slug or UUID)")
+	groupBulkCreateFlags(linkCreateCmd, "link", "from-downstream-where", "to-downstream-where", "reverse")
 	linkCreateCmd.Flags().BoolVar(&backingUnitArgs.fromRefs, "from-refs", false,
 		"create the NeedsProvides links between the Kubernetes/YAML units --where-unit, --filter-unit and --space select that their resources' references, namespaces, CRDs and label selectors call for, as upload infers them")
 	addBackingUnitFlags(linkCreateCmd, "Link", false, true)
 	addFromBackingUnitsFlags(linkCreateCmd, "Link", true)
 
 	linkCmd.AddCommand(linkCreateCmd)
+	groupFlags(linkCreateCmd, "transform", "downstream-path", "downstream-setter", "upstream-getter", "upstream-path", "transform-invocation")
+	groupFlags(linkCreateCmd, "merge", "merge-enable-subtraction", "no-merge-enable-subtraction", "squash", "no-squash", "where-mutation",
+		"upstream-last-merged-revision", "downstream-last-merged-revision", "make-current")
 }
 
 func checkLinkCreateConflictingArgs(cmd *cobra.Command, args []string) (bool, error) {

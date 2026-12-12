@@ -10,13 +10,13 @@ import (
 var reviewCommentCmd = &cobra.Command{
 	Use:   "review-comment",
 	Short: "Review comment commands",
-	Long: getCommandHelp(`The review-comment subcommands are used to manage review comments.
+	Long: `The review-comment subcommands are used to manage review comments.
 
 A review comment is a remark made in review of a revision of a unit, optionally about one resource
 or one path in it, and optionally in reply to another review comment on the same unit. It is review
 discussion, not an explanation of the configuration, which belongs in a configuration comment.
 
-A review comment has no slug. It is addressed by its unit and its ID.`, ""),
+A review comment has no slug. It is addressed by its unit and its ID.`,
 	PersistentPreRunE: spacePreRunE,
 }
 

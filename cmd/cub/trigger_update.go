@@ -20,27 +20,27 @@ import (
 var triggerUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id> [<event> <config type> <function> [<arg1> ...]]]",
 	Short: "Update a trigger or multiple triggers",
-	Long: getCommandHelp(`Update a trigger or multiple triggers using bulk operations.
+	Long: `Update a trigger or multiple triggers using bulk operations.
 
 Single trigger update:
 
 A whole update names the trigger's event, config type and function, as create does. With --patch, the slug alone
 patches only the fields the flags set:
-`+"```"+`
+` + "```" + `
   cub trigger update --space my-space --patch my-trigger --label owner=platform --warn
-`+"```"+`
+` + "```" + `
 A patch that names the function replaces its arguments with the ones given, so naming it with none clears them:
-`+"```"+`
+` + "```" + `
   cub trigger update --space my-space --patch my-trigger Mutation Kubernetes/YAML vet-placeholders
-`+"```"+`
+` + "```" + `
 
 Function arguments can be provided as positional arguments or as named arguments using --argumentname=value syntax.
 Once a named argument is used, all subsequent arguments must be named. Use "--" to separate command flags from function arguments when using named function arguments.
 
 Example with named arguments:
-`+"```"+`
+` + "```" + `
   cub trigger update --space my-space my-trigger Mutation Kubernetes/YAML -- set-annotation --annotation-key=cloned --annotation-value=true
-`+"```"+`
+` + "```" + `
 
 Enforcing a validating trigger's policy:
 
@@ -49,17 +49,17 @@ enforced with --unwarn once few or none are left. --priority and --enforced-by r
 and when it is due to be enforced, in the Priority and EnforcedBy annotations. --unwarn records when the trigger
 was enforced in its EnforcedAt annotation, and --warn removes it. A validating trigger created without --warn
 is enforced from its creation, which 'cub trigger create' records the same way.
-`+"```"+`
+` + "```" + `
   cub trigger update --space confighub-system --patch workload-runs-nonroot --priority High --enforced-by 2026-12-31
   cub trigger update --space confighub-system --patch workload-runs-nonroot --unwarn
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple triggers at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Disable all triggers for a specific function
   cub trigger update --space my-space --patch --where "FunctionName = 'vet-cel'" --disable
 
@@ -77,8 +77,8 @@ Examples:
 
   # Update specific triggers by slug
   cub trigger update --space my-space --patch --trigger my-trigger,another-trigger --disable
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        triggerUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

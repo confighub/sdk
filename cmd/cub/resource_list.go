@@ -17,7 +17,7 @@ import (
 var resourceListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List resources",
-	Long: getCommandHelp(`List the resources contained in your units' configuration data, in a space or
+	Long: `List the resources contained in your units' configuration data, in a space or
 across all spaces.
 
 Resources can be filtered by their metadata (ResourceType, ResourceName, ToolchainType, UnitID,
@@ -53,7 +53,7 @@ accessors (#accessor) and parameter bindings (@key:name) are the exceptions; use
 "cub unit list --where-data" for those.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all resources in a space
   cub resource list --space my-space
 
@@ -99,13 +99,13 @@ Examples:
   # List the Deployments released to a target, rather than those of the units' heads
   cub resource list --revision LastReleasedRevisionNum --where "TargetID = '<target-uuid>' AND ResourceType = 'apps/v1/Deployment'"
 
-  # List resources without headers for scripting
-  cub resource list --space my-space --no-headers
-
   # Include the configuration data, which is omitted from the default output
   cub resource list --space my-space --select "ResourceType,ResourceName,Data" -o json
-`+"```"+`
-`, ""),
+
+  # List resources without headers for scripting
+  cub resource list --space my-space --no-headers
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        resourceListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

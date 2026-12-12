@@ -15,19 +15,19 @@ import (
 var changeorderRefreshStageCmd = &cobra.Command{
 	Use:   "refresh-stage [<slug or id>]",
 	Short: "Work out the stage of a change order, or of multiple change orders, again",
-	Long: getCommandHelp(`Work out the stage of a change order again, from the releases, live status,
+	Long: `Work out the stage of a change order again, from the releases, live status,
 attestations and validation results it depends on.
 
 The stage a change order has reached in its ChangeWorkflow is stored, and is worked out again when
 the change order is promoted or updated, when a release is published for it or its live status is
 reported, and when an attestation is recorded in a space it is headed for. Refresh it when what it
 depends on changed some other way: a unit validated again, or a space taking the change by
-"cub unit update --upgrade" or a link resolving rather than by "cub variant promote".
+"cub unit upgrade" or a link resolving rather than by "cub variant promote".
 
 Refreshing requires Use permission on the change order, not the Edit permission an update does.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Refresh one change order
   cub changeorder refresh-stage --space my-base release-42
 
@@ -36,8 +36,8 @@ Examples:
 
   # Refresh specific change orders by slug
   cub changeorder refresh-stage --space my-base --changeorder release-42,release-43
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1),
 	RunE:        changeorderRefreshStageCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

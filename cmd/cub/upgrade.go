@@ -20,7 +20,7 @@ var upgradeVersion string
 var upgradeCmd = &cobra.Command{
 	Use:   "upgrade",
 	Short: "Upgrade cub to the latest version",
-	Long:  getCommandHelp(`Download and install the latest version of the cub binary`, ""),
+	Long:  `Download and install the latest version of the cub binary`,
 	RunE:  upgradeCmdRun,
 }
 

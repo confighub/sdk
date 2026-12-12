@@ -31,6 +31,7 @@ var listView *goclientnew.View
 func enableViewFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&listViewRef, "view", "",
 		"View, by slug or UUID, whose columns to display. The View's Filter, if it has one, selects the entities as --filter does")
+	shareFlag(cmd, "view")
 	preRun := cmd.PreRunE
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
 		if preRun != nil {

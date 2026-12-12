@@ -33,18 +33,17 @@ customized for a different environment, region, tenant, or experiment. The clone
 to the upstream so it can later be upgraded as the upstream changes.
 
 A variant is named as <component>/<variant> wherever these commands take one: the space naming
-that Component whose Variant label is <variant>. Its space slug or ID is accepted as well.`
+that Component whose Variant label is <variant>. Its space slug or ID is accepted as well.
 
-	agentContext := `A variant clones a whole space and its units in one step, equivalent to running
-'cub space create' in bulk mode followed by 'cub unit create' in bulk mode.
+Creating a variant clones a whole space and its units in one step, as 'cub space create' and
+'cub unit create' do in bulk mode. The cloned space selects the Triggers the upstream space
+selects -- its own Triggers, when it selects none -- and copies its Permissions; its delete
+gates are not copied. To customize units as they are cloned, define PostClone Triggers in the
+upstream space, or select them with its WhereTrigger or TriggerFilterID, and they run during
+the clone. Trigger arguments can name space metadata in Go templates, such as
+"template:{{.SpaceLabels.Region}}". Make any further changes after cloning.`
 
-The cloned space selects the Triggers the upstream space selects -- its own Triggers, when it
-selects none -- and keeps its Permissions and DeleteGates. To customize units automatically as
-they are cloned, define PostClone triggers in the upstream space, or select them with its
-WhereTrigger or TriggerFilterID, and they run during the clone. Trigger arguments can reference space metadata in Go
-templates, such as "template:{{.SpaceLabels.Region}}". Make any further changes after cloning.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

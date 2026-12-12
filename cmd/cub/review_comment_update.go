@@ -17,15 +17,15 @@ import (
 var reviewCommentUpdateCmd = &cobra.Command{
 	Use:   "update [<unit> <review-comment-id>] [options...]",
 	Short: "Update a review comment or multiple review comments",
-	Long: getCommandHelp(`Update the text of a review comment, or of multiple review comments using bulk operations.
+	Long: `Update the text of a review comment, or of multiple review comments using bulk operations.
 
 Only the text of a review comment can change, and only the user who made it, or a user who manages
 its space, can change it.
 
 Single review comment update:
-`+"```"+`
+` + "```" + `
   cub review-comment update my-space/my-deployment 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c --text "Why 5 replicas, not 3?"
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
@@ -33,11 +33,11 @@ Update multiple review comments at once based on search criteria. Requires --pat
 positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Replace the text of the comments on one revision of a unit
   cub review-comment update --patch --where "UnitID = '<unit-id>' AND RevisionNum = 4" --text "Superseded by revision 5."
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        reviewCommentUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

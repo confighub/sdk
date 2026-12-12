@@ -177,8 +177,9 @@ var clusterCmd = &cobra.Command{
 	Short: "Manage clusters wired into ConfigHub via Argo CD, Sveltos or Flux",
 	Long: `The cluster subcommands wire a Kubernetes cluster into ConfigHub: a controller
 in the cluster (Argo CD, Sveltos or Flux) pulls its config from ConfigHub's OCI
-registry as the cluster's service account, so adding an Argo Application is a
-single cub unit create.
+registry as the cluster's service account, so a deployment is added with
+"cub variant create --target", which creates its Unit in the apps space and
+republishes it.
 
   cub cluster attach   wire a cluster you already have into ConfigHub
   cub cluster detach   the inverse: remove the wiring, leave the cluster running
@@ -199,6 +200,8 @@ single cub unit create.
   cub cluster down     the inverse: detach, then delete the kind cluster
   cub cluster list     every cluster this machine holds credentials for, and the
                        ones in the current context's organization
+  cub cluster open     open the controller's UI, with its login copied to the
+                       clipboard
 
 A cluster is wired into exactly one organization on one server. cub records
 which one beside the cluster's kubeconfig, so list, open and down find the

@@ -47,7 +47,7 @@ func TestCheckRequiredForAgents(t *testing.T) {
 			if err := cmd.ParseFlags(tt.args); err != nil {
 				t.Fatal(err)
 			}
-			err := checkRequiredForAgents(cmd)
+			err := checkRequiredForAgents(cmd, nil)
 			if tt.wantErr == "" {
 				if err != nil {
 					t.Fatalf("err = %v", err)
@@ -58,6 +58,25 @@ func TestCheckRequiredForAgents(t *testing.T) {
 				t.Fatalf("err = %v, want it to contain %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+// A create that clones without a slug requires the description only of an agent creating one.
+func TestRequireForAgentsOfOne(t *testing.T) {
+	setAgent(t, true)
+	cmd := &cobra.Command{Use: "create"}
+	var desc string
+	cmd.Flags().StringVar(&desc, "description", "", "description")
+	requireForAgentsOfOne(cmd, "description", noPositionalArgs)
+	t.Cleanup(func() { delete(bulkCreateModes, cmd) })
+	if err := checkRequiredForAgents(cmd, nil); err != nil {
+		t.Errorf("cloning: err = %v", err)
+	}
+	if err := checkRequiredForAgents(cmd, []string{"my-slug"}); err == nil || !strings.Contains(err.Error(), "--description is required") {
+		t.Errorf("creating one: err = %v", err)
+	}
+	if usage := cmd.Flags().Lookup("description").Usage; !strings.HasSuffix(usage, "unless cloning)") {
+		t.Errorf("usage %q does not say cloning needs no description", usage)
 	}
 }
 
@@ -85,6 +104,10 @@ func TestCommandsRequiringDescriptions(t *testing.T) {
 		"unit set-guard":              "change-desc",
 		"unit set-protection":         "change-desc",
 		"unit revert":                 "change-desc",
+		"unit restore":                "change-desc",
+		"unit upgrade":                "change-desc",
+		"unit merge":                  "change-desc",
+		"unit resolve":                "change-desc",
 		"function set":                "change-desc",
 		"invocation invoke set":       "change-desc",
 		"variant create":              "change-desc",

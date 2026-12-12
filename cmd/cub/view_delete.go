@@ -14,23 +14,23 @@ import (
 var viewDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a view or multiple views",
-	Long: getCommandHelp(`Delete a view or multiple views using bulk operations.
+	Long: `Delete a view or multiple views using bulk operations.
 
 --archive keeps the view rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
 with cub view unarchive. Delete an archived view to delete it for good.
 
 Single view delete:
-`+"```"+`
+` + "```" + `
   cub view delete my-view
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple views at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all views created before a specific date
   cub view delete --where "CreatedAt < '2024-01-01'"
 
@@ -38,15 +38,15 @@ Examples:
   cub view delete --where "FilterID = 'filter-uuid'"
 
   # Delete views with no columns defined
-  cub view delete --where "Columns IS NULL OR Columns = '[]'"
+  cub view delete --where "Columns IS NULL"
 
   # Delete views across the organization: without --space, --where spans every space
   cub view delete --where "Labels.cleanup = 'true'"
 
   # Delete specific views by slug
   cub view delete --view old-view,deprecated-view
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        viewDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

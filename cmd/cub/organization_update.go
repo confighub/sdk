@@ -16,7 +16,7 @@ import (
 var organizationUpdateCmd = &cobra.Command{
 	Use:   "update <slug or id>",
 	Short: "Update an organization",
-	Long: getCommandHelp(`Update an organization.
+	Long: `Update an organization.
 
 An organization's permissions grant access to it, and its Children permissions, such as
 CreateChildren and ViewChildren, to the spaces and the other entities that belong to the
@@ -27,7 +27,7 @@ With --patch, only the fields named are changed, as is usual for labels, annotat
 permissions: a label or annotation given as key=- is removed.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Let a group create spaces
   cub organization update --patch my-org --permission CreateChildren:group:platform
 
@@ -36,8 +36,8 @@ Examples:
 
   # Add a label and remove another
   cub organization update --patch my-org --label tier=enterprise --label trial=-
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: organizationUpdateCmdRun,
 }

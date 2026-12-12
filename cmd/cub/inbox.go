@@ -10,9 +10,9 @@ import (
 var inboxCmd = &cobra.Command{
 	Use:   "inbox",
 	Short: "Inbox commands",
-	Long: getCommandHelp(`The inbox subcommands show what waits for you.
+	Long: `The inbox subcommands show what waits for you.
 
-`+"`cub inbox list`"+` shows the reviews that wait for you, longest wait first.`, ""),
+` + "`cub inbox list`" + ` shows the reviews that wait for you, longest wait first.`,
 }
 
 func init() {

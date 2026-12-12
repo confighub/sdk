@@ -84,7 +84,8 @@ var resolverBackedWrites = []string{
 	"filter delete", "filter update",
 	"invocation delete", "invocation update", "link delete", "link update",
 	"tag delete", "tag update", "target delete", "target update",
-	"trigger delete", "trigger update", "unit delete", "unit update",
+	"trigger delete", "trigger update", "unit delete", "unit update", "unit restore", "unit upgrade",
+	"unit merge", "unit resolve",
 	"view delete", "view update", "channel delete", "channel update",
 	"commandrun cancel",
 }

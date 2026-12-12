@@ -25,12 +25,12 @@ var componentCreateCmd = &cobra.Command{
 	Use:   "create <name>",
 	Short: "Create a component",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Create a Component entity, which decides which ChangeWorkflows promotions and releases of its Variants may use, whether one is required, and whether changes to the configuration of the Variants' Units have to be made in a ChangeSet or under a ChangeOrder.
+	Long: `Create a Component entity, which decides which ChangeWorkflows promotions and releases of its Variants may use, whether one is required, and whether changes to the configuration of the Variants' Units have to be made in a ChangeSet or under a ChangeOrder.
 
 ChangeWorkflows are addressed as <space>/<slug> or by UUID.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Create a component
   cub component create my-app
 
@@ -44,8 +44,8 @@ Examples:
 
   # Create a component from a JSON definition
   cub component create my-app --from-stdin < component.json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: componentCreateCmdRun,
 }
 

@@ -22,7 +22,7 @@ var variantSyncCmd = &cobra.Command{
 	Use:         "sync <source-variant> <target-variant>",
 	Short:       "Give one variant the configuration and links of another",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Give the target variant's units the source variant's configuration, and the target the
+	Long: `Give the target variant's units the source variant's configuration, and the target the
 source's links it does not have.
 
 Promotion carries a change down from a variant's upstream. Two variants of the same base
@@ -61,7 +61,7 @@ the style of their lists, for YAML and JSON, and the same text for other formats
 target's guards kept keeps it from matching.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What syncing staging-2 to staging would do
   cub variant sync app/staging app/staging-2 --dry-run
 
@@ -70,8 +70,8 @@ Examples:
 
   # Each unit's changes, path by path
   cub variant sync app/staging app/staging-2 --dry-run -o mutations
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: variantSyncCmdRun,
 }

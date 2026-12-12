@@ -6,9 +6,21 @@ package main
 import "github.com/spf13/cobra"
 
 var functionGetCmd = &cobra.Command{
-	Use:         "get <function> [<arg1> ...]",
-	Short:       "Run non-mutating functions on units",
-	Long:        getCommandHelp(functionGetLong, ""),
+	Use:   "get <function> [<arg1> ...]",
+	Short: "Run non-mutating functions on units",
+	Long:  functionGetLong,
+	Example: `  # The replicas of each Deployment in a space, one value per line
+  cub function get --space my-space --where-resource "ConfigHub.ResourceType = 'apps/v1/Deployment'" \
+    --show values get-yq '.spec.replicas'
+
+  # The image of the app container in one unit
+  cub function get --space my-space --unit my-deployment get-container-image app
+
+  # The data of the ConfigMaps in every space of a component's prod variant
+  cub function get --variant my-app/prod --where-resource "ConfigHub.ResourceType = 'v1/ConfigMap'" get-yq '.data'
+
+  # One resource, named rather than found by its unit
+  cub function get --variant my-app/base --resource Deployment/backend get-yq '.spec.template.spec'`,
 	Args:        cobra.MinimumNArgs(0),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -36,5 +48,7 @@ usually what you want when reading one attribute across many units.`
 
 func init() {
 	registerFunctionVerbFlags(functionGetCmd)
+	groupFlags(functionGetCmd, "writes", "change-desc", "changeset", "clearance", "guard", "inherited-guard")
+	groupFlags(functionGetCmd, "stored", "trigger", "invocation", "update-validation-results")
 	functionCmd.AddCommand(functionGetCmd)
 }

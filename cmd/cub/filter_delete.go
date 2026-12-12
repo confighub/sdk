@@ -14,7 +14,7 @@ import (
 var filterDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a filter or multiple filters",
-	Long: getCommandHelp(`Delete a filter or multiple filters using bulk operations.
+	Long: `Delete a filter or multiple filters using bulk operations.
 
 --archive keeps the filter rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -22,16 +22,16 @@ with cub filter unarchive. It is refused while a live entity selects with it. De
 filter to delete it for good.
 
 Single filter delete:
-`+"```"+`
+` + "```" + `
   cub filter delete my-filter
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple filters at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all filters for Units
   cub filter delete --space my-space --where "From = 'Unit'"
 
@@ -43,8 +43,8 @@ Examples:
 
   # Delete specific filters by slug
   cub filter delete --space my-space --filter-entity my-filter,another-filter
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        filterDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

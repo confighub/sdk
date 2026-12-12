@@ -19,7 +19,7 @@ import (
 var revisionListCmd = &cobra.Command{
 	Use:   "list [unit]",
 	Short: "List revisions",
-	Long: getCommandHelp(`List revisions for a unit in a space, or across all spaces without --space. Revisions track the history of changes made to a unit's configuration.
+	Long: `List revisions for a unit in a space, or across all spaces without --space. Revisions track the history of changes made to a unit's configuration.
 
 The default output identifies each revision and shows what change management put on it: its
 ChangeSet, the ChangeOrders it belongs to, and its Tags, with the change description last and
@@ -29,7 +29,7 @@ columns are truncated in either layout, since each is a set; "cub revision get" 
 them in full.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all revisions for a unit
   cub revision list --space my-space my-ns
 
@@ -45,22 +45,22 @@ Examples:
   # List revisions without headers
   cub revision list --space my-space --no-headers my-ns
 
-  # List revisions in JSON format
-  cub revision list --space my-space -o json my-ns
-
   # List revisions of a unit named by its ID instead of its slug
   cub revision list --space my-space 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
 
   # List revisions with custom JQ filter
-  cub revision list --space my-space -o jq='.[].RevisionNum' my-ns
+  cub revision list --space my-space -o jq='.[].Revision.RevisionNum' my-ns
 
   # List revisions with specific criteria
   cub revision list --space my-space --where 'RevisionNum > 1' my-ns
 
   # List revisions across all spaces (organization-wide search, at most one revision per unit)
-  cub revision list --where 'Tags.my-tag-id = "some-value"'
-`+"```"+`
-`, ""),
+  cub revision list --where "Tags.*.Slug = 'my-tag'"
+
+  # List revisions in JSON format
+  cub revision list --space my-space -o json my-ns
+` + "```" + `
+`,
 	Args:        cobra.RangeArgs(0, 1),
 	RunE:        revisionListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

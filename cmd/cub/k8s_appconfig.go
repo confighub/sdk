@@ -20,6 +20,7 @@ import (
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/confighub/sdk/core/workerapi"
+	"github.com/confighub/sdk/managerkit/configmaps"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 )
@@ -27,16 +28,19 @@ import (
 var k8sAppConfigCmd = &cobra.Command{
 	Use:   "appconfig",
 	Short: "Commands for configuration files held in Kubernetes ConfigMaps",
-	Long: getCommandHelp(`The appconfig subcommands work with application configuration files -- JSON, YAML,
+	Long: `The appconfig subcommands work with application configuration files -- JSON, YAML,
 TOML, INI, properties, .env and plain text -- that Kubernetes resources carry in ConfigMaps.
 
 "extract" moves a file out of a ConfigMap into an AppConfig unit of its own, where it is
 edited, validated and diffed as the format it is, and a link writes it back into the
 ConfigMap.
 
-"configmap" goes the other way: it creates a Kubernetes/YAML unit holding a ConfigMap
-rendered from an AppConfig unit, and a link that renders it again whenever the AppConfig unit
-changes.`, ""),
+"configmap" goes the other way: it creates a Kubernetes/YAML unit holding a ConfigMap that
+carries an AppConfig unit's file, and a link that writes the file into it again whenever the
+AppConfig unit changes.
+
+Both give each workload using a mutable ConfigMap a hash link, which fills an annotation on its
+pod templates with the ConfigMap's hash, so that a change to the file rolls its pods.`,
 }
 
 var k8sAppConfigExtractArgs struct {
@@ -52,7 +56,7 @@ var k8sAppConfigExtractArgs struct {
 var k8sAppConfigExtractCmd = &cobra.Command{
 	Use:   "extract <unit>",
 	Short: "Move files held in a ConfigMap into AppConfig units that are written back into it",
-	Long: getCommandHelp(`Move each file a ConfigMap holds in its data into an AppConfig unit of its own, and link
+	Long: `Move each file a ConfigMap holds in its data into an AppConfig unit of its own, and link
 the ConfigMap's unit to it so that the file is written back into the ConfigMap whenever the
 AppConfig unit changes.
 
@@ -71,13 +75,23 @@ For each data key, extract:
      and annotations stay what they are, so whatever finds the ConfigMap by them -- a Grafana
      dashboard sidecar looking for grafana_dashboard: "1", a pod mounting it by name -- keeps
      finding it.
+  4. For each workload using the ConfigMap, adds a hash.confighub.com/<configmap> annotation
+     to its pod templates, with set-configmap-hash-annotations, and creates a hash link, a
+     TransformPaths link from the workload's unit to the ConfigMap's unit that fills it with
+     the ConfigMap's hash, so that a change to the file rolls the workload's pods. A workload
+     is found by a NeedsProvides link from its unit to the ConfigMap's unit that fills the
+     ConfigMap's name, as an upload creates. For a workload linked later, run
+     "cub k8s appconfig configmap" on the AppConfig unit, which adds the hash links of the
+     workloads it finds and changes nothing else.
 
 The ConfigMap's data is not changed: the AppConfig unit starts with the content the ConfigMap
-already has, and the guard is the unit's only new revision. A data key that already carries
+already has, and the guard is the unit's only new revision. A workload's unit gets a revision
+for its hash annotations. A data key that already carries
 guards, its own or the ConfigMap's, is extracted only with a --clearance covering them, which
 the guard edit and the link are both given. Edit the file from then on in the
 AppConfig unit; the link writes the change into the ConfigMap's unit, and the next release of
-that unit carries it to the cluster.
+that unit carries it to the cluster. The ConfigMap's unit stays the unit that is released; the
+AppConfig unit is never released itself.
 
 Every data key is extracted unless --key names some. --slug names the AppConfig unit when one
 key is extracted; otherwise each is named after its key without the extension (dashboard.json
@@ -91,21 +105,21 @@ ConfigMap's changes to the extracted keys, which the guard now withholds. Extrac
 ConfigMap too, then replace the unit's UpgradeUnit link with one from each AppConfig unit to the
 one extracted upstream, so the file is upgraded as a file. Extract prints a warning saying so.
 
+To undo an extract, delete the links and the AppConfig unit, and remove the guard with
+"cub unit set-guard --remove-guard".
+
 Examples:
-`+"```"+`
+` + "```" + `
   # Move a Grafana dashboard's JSON out of its ConfigMap
-  cub k8s appconfig extract --space observability dashboard-confighub-app
+  cub k8s appconfig extract --space observability dashboard-confighub-app --change-desc "Extract the dashboard settings into a unit"
 
   # The same, naming the AppConfig unit
-  cub k8s appconfig extract observability/dashboard-confighub-app --slug confighub-app-dashboard
+  cub k8s appconfig extract observability/dashboard-confighub-app --slug confighub-app-dashboard --change-desc "Extract the dashboard settings into a unit"
 
   # One key of a ConfigMap holding several, from a unit holding several ConfigMaps
-  cub k8s appconfig extract --space app app-config --configmap app/settings --key application.properties
-`+"```"+`
-`, `Use this to turn configuration embedded in ConfigMaps into AppConfig units, so it can be
-validated and edited as its own format. The ConfigMap's unit stays the unit that is released;
-the AppConfig unit is never released itself. To undo, delete the link and the AppConfig unit
-and remove the guard with "cub unit set-guard --remove-guard".`),
+  cub k8s appconfig extract --space app app-config --configmap app/settings --key application.properties --change-desc "Extract the application properties into a unit"
+` + "```" + `
+`,
 	Args:    cobra.ExactArgs(1),
 	PreRunE: spacePreRunE,
 	RunE:    k8sAppConfigExtractCmdRun,
@@ -236,6 +250,12 @@ func k8sAppConfigExtractCmdRun(_ *cobra.Command, args []string) error {
 		}
 	}
 	warnExtractedFromVariant(configMapUnit, extracted)
+	if len(extracted) > 0 {
+		if err := ensureHashLinks(unit, string(configMap.ResourceNameWithoutScope), opts.changeDescription, changeSetIDString(changeSetID)); err != nil {
+			return fmt.Errorf("the files were extracted, but the hash links of the workloads using ConfigMap %s were not all created: %w",
+				configMap.ResourceNameWithoutScope, err)
+		}
+	}
 	if wait && len(extracted) > 0 {
 		awaitUnitsTriggers([]unitToAwait{{unitID: unit.UnitID, spaceID: unit.SpaceID, revisionNum: heads[unit.UnitID]}})
 	}
@@ -290,7 +310,7 @@ func checkExtractCleared(unit *goclientnew.Unit, configMap *api.ResourceInfo, fi
 		}
 		var needed []string
 		for _, f := range files {
-			for _, withheld := range clearance.Withheld(resource.GuardsForPath(api.ResolvedPath(extractedKeyPath(f.key)))) {
+			for _, withheld := range clearance.Withheld(resource.GuardsForPath(api.ResolvedPath(configmaps.DataKeyPath(f.key)))) {
 				spec := withheld.Key + "=" + withheld.Value
 				if withheld.Precondition {
 					return fmt.Errorf("data key %s of ConfigMap %s carries the guard %s, which --clearance forbids with !%s",
@@ -466,12 +486,6 @@ func appConfigToolchainForKey(key string) workerapi.ToolchainType {
 	return workerapi.ToolchainAppConfigText
 }
 
-// extractedKeyPath is the path of a ConfigMap's data key. A dot in the key is escaped, as it is
-// in every path ConfigHub stores, since the dot separates the segments.
-func extractedKeyPath(key string) string {
-	return "data." + yamlkit.EscapeDotsInPathSegment(key)
-}
-
 func createExtractedUnit(configMapUnit *goclientnew.Unit, configMap *api.ResourceInfo, f extractedFile,
 	changeSetID *uuid.UUID, changeDescription string) (*goclientnew.Unit, error) {
 	if changeDescription == "" {
@@ -505,37 +519,35 @@ func createExtractedUnit(configMapUnit *goclientnew.Unit, configMap *api.Resourc
 	return created, nil
 }
 
-// extractUpdateType is the UpdateType of the link that writes an extracted file back, and the
-// value of the Link guard it states.
-const extractUpdateType = "Insert"
-
 // createExtractLink creates the Insert link that writes the AppConfig unit's content to the data
-// key, stating and cleared for the guard that says the link maintains it.
+// key, stating and cleared for the guard that says the link maintains it, as configmaps describes
+// it, and named as upload names one.
 func createExtractLink(configMapUnit, appConfigUnit *goclientnew.Unit, configMap *api.ResourceInfo, f extractedFile,
 	flagClearance goclientnew.Clearance) (*goclientnew.Link, error) {
-	guards := goclientnew.GuardStamp{api.GuardKeyLink: extractUpdateType}
 	var clearance api.Clearance
 	if err := convertJSON(flagClearance, &clearance); err != nil {
 		return nil, err
 	}
+	var guards goclientnew.GuardStamp
 	var linkClearance goclientnew.Clearance
-	if err := convertJSON(api.ClearanceAdmitting(clearance, api.GuardKeyLink, extractUpdateType), &linkClearance); err != nil {
+	var bindings goclientnew.BindingList
+	if err := convertJSON(configmaps.InsertGuards(), &guards); err != nil {
 		return nil, err
 	}
-	bindings := goclientnew.BindingList{{
-		NeededResource: &goclientnew.ResourceInfo{
-			ResourceType: configMapResourceType,
-			ResourceName: string(configMap.ResourceName),
-		},
-		NeededPath: extractedKeyPath(f.key),
-		DataType:   string(api.DataTypeString),
-	}}
+	if err := convertJSON(configmaps.InsertClearance(clearance), &linkClearance); err != nil {
+		return nil, err
+	}
+	if err := convertJSON(api.BindingList{configmaps.InsertBinding(*configMap, f.key)}, &bindings); err != nil {
+		return nil, err
+	}
 	link := goclientnew.Link{
-		SpaceID:        configMapUnit.SpaceID,
+		SpaceID: configMapUnit.SpaceID,
+		Slug: cubapi.LinkName(configMapUnit.Slug, appConfigUnit.Slug, configMapUnit.SpaceID.String(),
+			appConfigUnit.SpaceID.String(), configmaps.InsertLinkSuffix),
 		FromUnitID:     configMapUnit.UnitID,
 		ToSpaceID:      appConfigUnit.SpaceID,
 		ToUnitID:       appConfigUnit.UnitID,
-		UpdateType:     extractUpdateType,
+		UpdateType:     configmaps.InsertUpdateType,
 		AutoUpdate:     true,
 		ManualBindings: &bindings,
 		Guards:         &guards,
@@ -564,7 +576,7 @@ func guardExtractedKey(configMapUnit *goclientnew.Unit, configMap *api.ResourceI
 				ResourceType: configMapResourceType,
 				ResourceName: string(configMap.ResourceName),
 			},
-			Set: map[string]map[string]string{extractedKeyPath(f.key): {api.GuardKeyLink: extractUpdateType}},
+			Set: map[string]map[string]string{configmaps.DataKeyPath(f.key): configmaps.InsertGuards()},
 		}},
 	}
 	if len(clearance) > 0 {

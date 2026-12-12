@@ -22,7 +22,7 @@ var variantDeleteCmd = &cobra.Command{
 	Use:         "delete <variant>",
 	Short:       "Delete a variant and its configuration",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Delete a variant: the space that holds it, with every unit and other entity in it.
+	Long: `Delete a variant: the space that holds it, with every unit and other entity in it.
 
 The variant is named as <component>/<variant>, or by its space slug. Unlike "cub space
 delete", which refuses a space with entities in it unless --recursive is given, a variant
@@ -46,7 +46,7 @@ prints what is left in the cluster and how to remove it. On a Sveltos cluster, w
 the ClusterProfile on its own, a delete the root would not carry out as asked is refused instead.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete a deployment
   cub variant delete web/dev
 
@@ -58,8 +58,8 @@ Examples:
 
   # Delete a base whose deployments stay, detaching them from it
   cub variant delete --detach web/base
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: variantDeleteCmdRun,
 }

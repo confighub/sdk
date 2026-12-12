@@ -26,29 +26,24 @@ var functionListCmd = &cobra.Command{
 }
 
 func getFunctionListHelp() string {
-	baseHelp := `List functions you have access to in this space`
-	agentContext := `Essential for function discovery and understanding available operations.
+	baseHelp := `List the functions you can invoke in this space, with their toolchain and whether each is
+Mutating or Validating. 'cub function explain <function>' describes one, with its parameters.
 
-Agent workflow:
-1. Run 'function list' to see all available functions by toolchain type
-2. Note the 'Mutating' and 'Validating' columns to understand function behavior
-3. Use 'function explain FUNCTION_NAME' for detailed parameter information
+--where filters on the attributes of a function's signature: ToolchainType, FunctionName,
+Description, RequiredParameters, VarArgs, Mutating, Validating, Hermetic, Idempotent,
+Replayable, FunctionType, AttributeName, and OutputInfo.OutputType, OutputInfo.ResultName and
+OutputInfo.Description. A list filtered with --where or --toolchain is not cached locally.
 
-Filter options:
-- --where: SQL-inspired filter over FunctionSignature attributes. Supported attributes: ToolchainType, FunctionName, Description, RequiredParameters, VarArgs, Mutating, Validating, Hermetic, Idempotent, Replayable, FunctionType, AttributeName, and OutputInfo.OutputType / OutputInfo.ResultName / OutputInfo.Description. Example: --where "ToolchainType = 'Kubernetes/YAML' AND FunctionName LIKE '%image%'"
-- --toolchain: Shortcut that is AND'd into --where as ToolchainType = '<toolchain>'
-- --channel: Show functions the client of a channel serves
+Examples:
+` + "```" + `
+  # The Kubernetes functions about images
+  cub function list --where "ToolchainType = 'Kubernetes/YAML' AND FunctionName LIKE '%image%'"
 
-Function types:
-- Mutating: false = Read-only inspection functions (safe to run repeatedly)
-- Mutating: true = Modifies configuration data (changes unit state)
-- Validating: true = Returns pass/fail validation results
+  # Just the names of the validating functions
+  cub function list --where "Validating = true" -o name
+` + "```"
 
-Use -o name to get just function names for scripting.
-
-Note: Filtered results (--where or --toolchain supplied) are not cached locally.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var functionListCmdArgs struct {

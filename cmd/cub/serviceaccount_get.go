@@ -18,7 +18,7 @@ var serviceAccountGetCmd = &cobra.Command{
 	Use:   "get <name or id>",
 	Short: "Get details about a service account",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a ServiceAccount entity, including the user it acts as.
+	Long: `Get detailed information about a ServiceAccount entity, including the user it acts as.
 
 With --verbose, it also shows what the service account can reach: its Groups, and every entity
 whose Permissions name it or one of its Groups, with the actions each grants and which come
@@ -28,7 +28,7 @@ on entities of one type, in one Space, that give the same permissions -- the Tag
 publishes is granted Manage on, for one -- the newest three are listed and the rest counted.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get service account details in table format
   cub serviceaccount get deploy-bot
 
@@ -37,8 +37,8 @@ Examples:
 
   # Also show its Groups and every entity that grants it, or one of its Groups, permissions
   cub serviceaccount get deploy-bot --verbose
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: serviceAccountGetCmdRun,
 }
 

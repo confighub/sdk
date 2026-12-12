@@ -25,7 +25,7 @@ const inboxNotAllCheckedLine = "Not every review could be checked."
 var inboxListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List the reviews that wait for you",
-	Long: getCommandHelp(`List the reviews that wait for you, longest wait first.
+	Long: `List the reviews that wait for you, longest wait first.
 
 A review waits for you when a ChangeOrder or a ChangeSet needs your approval or rejection:
 a gate names you, or someone asked you to review it. The list is your own; it holds at most
@@ -42,14 +42,14 @@ the last line says so: "Showing the 200 longest waits." when the list holds 200 
 "Not every review could be checked." when it holds fewer.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # See what waits for you
   cub inbox list
 
   # Read the subjects as names
   cub inbox list -o jq='.Items[] | .SubjectSpaceSlug + "/" + .SubjectSlug'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.NoArgs,
 	RunE:        inboxListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

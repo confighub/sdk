@@ -16,19 +16,23 @@ import (
 var targetListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List targets",
-	Long: getCommandHelp(`List targets you have access to in a space or across all spaces. Omit --space to list targets across all spaces.
+	Long: `List targets you have access to in a space or across all spaces. Omit --space to list targets across all spaces.
 
 The table shows the well-known Target labels Owner, Environment and Region, which
 --owner, --environment and --region also filter by, and the number of Triggers the
 Target applies, the ones its WhereTrigger and TriggerFilterID select. It also shows the
 Kubernetes version of the cluster a Target represents, the Cluster.KubernetesVersion fact
 'cub k8s collect' stores. -o wide adds the Target's URL-TargetUI annotation, its link to an
-external UI such as Argo CD's.`, `
+external UI such as Argo CD's.
+
+Examples:
+` + "```" + `
   # List the Targets in a space
   cub target list --space infra
 
   # List the production Targets in one region, across all spaces
-  cub target list --environment Prod --region us-east1`),
+  cub target list --environment Prod --region us-east1
+` + "```",
 	Args:        cobra.ExactArgs(0),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        targetListCmdRun,

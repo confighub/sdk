@@ -15,19 +15,19 @@ var changeworkflowGetCmd = &cobra.Command{
 	Use:   "get <slug or id>",
 	Short: "Get details about a change workflow",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a change workflow: its stages in the order a change is
+	Long: `Get detailed information about a change workflow: its stages in the order a change is
 promoted through them, the Spaces each selects, the gates that have to pass before a change enters
 one, and the checks the last stage must satisfy for the rollout to be complete.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a change workflow
   cub changeworkflow get --space workflows myapp-main-line
 
   # Get a change workflow in JSON format, which is also what --filename takes
   cub changeworkflow get --space workflows -o json myapp-main-line
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: changeworkflowGetCmdRun,
 }
 

@@ -26,7 +26,7 @@ var k8sRefreshArgs struct {
 var k8sRefreshCmd = &cobra.Command{
 	Use:   "refresh <type> <name>",
 	Short: "Bring cluster-side changes to one Kubernetes resource back into its unit",
-	Long: getCommandHelp(`Read one Kubernetes resource from a live cluster, work out what changed in the
+	Long: `Read one Kubernetes resource from a live cluster, work out what changed in the
 cluster since the unit's configuration was last released, and write just that back
 into the unit.
 
@@ -77,27 +77,26 @@ it brings the label back like any other field. Switching ArgoCD to annotation tr
 (application.resourceTrackingMethod: annotation in argocd-cm) avoids this: the
 argocd.argoproj.io/tracking-id annotation it writes instead is stripped as cluster state.
 
+Run it with --dry-run first: the mutation table names each path that drifted. Without it,
+refresh writes a new revision of the unit, which still has to be released before the cluster
+and ConfigHub agree again. Refresh reads one resource; to sweep a fleet, drive it from
+"cub k8s get -o name", which prints one resource per line.
+
 Examples:
-`+"```"+`
+` + "```" + `
   # Bring a deployment's cluster-side changes back into its unit
-  cub k8s refresh deployment my-app --namespace my-namespace
+  cub k8s refresh deployment my-app --namespace my-namespace --change-desc "Take in the live changes to my-app"
 
   # See what refresh would change, without changing it
   cub k8s refresh deployment my-app -n prod --dry-run
 
   # A cluster-scoped resource
-  cub k8s refresh clusterrole my-role
+  cub k8s refresh clusterrole my-role --change-desc "Take in the live changes to my-role"
 
   # Read from a specific cluster
-  cub k8s refresh deployment my-app --kubeconfig /path/to/config --kube-context prod
-`+"```"+`
-`, `Use this to answer "someone changed this in the cluster -- what, and can I keep it?".
-Run it with --dry-run first: the mutation table names each path that drifted, which is
-the diagnosis. Without --dry-run it writes a new unit revision, which still has to be
-released before the cluster and ConfigHub agree again.
-
-Refresh is per-resource by design. To sweep a fleet, drive it from "cub k8s get -o name",
-which prints one resource per line.`),
+  cub k8s refresh deployment my-app --kubeconfig /path/to/config --kube-context prod --change-desc "Take in the live changes to my-app in prod"
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(2),
 	RunE:        k8sRefreshCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

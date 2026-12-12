@@ -17,7 +17,7 @@ import (
 var invocationUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>] [<toolchain type> [<function> [<arg1> ...]]]",
 	Short: "Update an invocation or multiple invocations",
-	Long: getCommandHelp(`Update an invocation or multiple invocations using bulk operations.
+	Long: `Update an invocation or multiple invocations using bulk operations.
 
 Single invocation update:
 
@@ -25,37 +25,34 @@ Function arguments can be provided as positional arguments or as named arguments
 Once a named argument is used, all subsequent arguments must be named. Use "--" to separate command flags from function arguments when using named function arguments.
 
 Example with named arguments:
-`+"```"+`
+` + "```" + `
   cub invocation update --space my-space my-invocation Kubernetes/YAML -- set-annotation --annotation-key=cloned --annotation-value=true
-`+"```"+`
+` + "```" + `
 
 An Invocation can call several functions, which are executed in the order they are listed.
-The positional form replaces the list with a single function; to set a list of several,
-supply FunctionInvocations with --from-stdin or --filename and omit the function positional
-arguments:
-`+"```"+`
+The positional form replaces the list with a single function; to set a list of several, give
+each with --function, as on create, or supply FunctionInvocations with --from-stdin or
+--filename, and omit the function positional arguments:
+` + "```" + `
   echo '{"FunctionInvocations": [
            {"FunctionName": "set-default-names"},
            {"FunctionName": "set-annotation", "Arguments": [{"Value": "cloned"}, {"Value": "true"}]}
          ]}' | cub invocation update --space my-space --from-stdin my-invocation Kubernetes/YAML
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple invocations at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Point the invocations that run an external function at another Channel serving it
   cub invocation update --space my-space --patch --where "FunctionInvocations.*.FunctionName = 'vet-team-policy'" --channel new-channel
 
-  # Repoint every invocation still on a deprecated function to its replacement
-  echo '{"FunctionInvocations": [{"FunctionName": "vet-cel"}]}' | cub invocation update --patch --where "FunctionInvocations.*.FunctionName = 'cel-validate'" --from-stdin
-
   # Update specific invocations by slug
   cub invocation update --space my-space --patch --invocation my-invocation,another-invocation --channel new-channel
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        invocationUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

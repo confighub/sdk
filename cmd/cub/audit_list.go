@@ -15,13 +15,13 @@ import (
 var auditListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List audit events",
-	Long: getCommandHelp(`List the audit events of the organization.
+	Long: `List the audit events of the organization.
 
 --since and --until take an RFC 3339 time, and select the events that occurred at or after
 --since and before --until.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List audit events with headers
   cub audit list
 
@@ -31,13 +31,13 @@ Examples:
   # List the deletes in a time range
   cub audit list --where "Action = 'Delete'" --since 2026-11-01T00:00:00Z --until 2026-12-01T00:00:00Z
 
-  # List audit events in JSON format
-  cub audit list -o json
-
   # List audit events with custom JQ filter
   cub audit list -o jq='.[].AuditEvent.AuditEventID'
-`+"```"+`
-`, ""),
+
+  # List audit events in JSON format
+  cub audit list -o json
+` + "```" + `
+`,
 	RunE: auditListCmdRun,
 }
 

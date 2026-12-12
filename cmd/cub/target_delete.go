@@ -14,7 +14,7 @@ import (
 var targetDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a target or multiple targets",
-	Long: getCommandHelp(`Delete a target or multiple targets using bulk operations.
+	Long: `Delete a target or multiple targets using bulk operations.
 
 --archive keeps the target rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -22,16 +22,16 @@ with cub target unarchive. It is refused while a space releases to it, unless --
 and while a channel subscribes to it. Delete an archived target to delete it for good.
 
 Single target delete:
-`+"```"+`
+` + "```" + `
   cub target delete my-target
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple targets at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete the targets of decommissioned clusters
   cub target delete --space my-space --where "Labels.cluster-state = 'decommissioned'"
 
@@ -40,14 +40,14 @@ Examples:
 
   # Delete specific targets by slug
   cub target delete --space my-space --target my-target,another-target
-`+"```"+`
+` + "```" + `
 
-A Target is not deleted while Units, Spaces or Releases reference it. The error names them.
+A Target is not deleted while Spaces or Releases reference it. The error names them.
 Pass --detach to clear their references to it as part of the delete:
-`+"```"+`
+` + "```" + `
   cub target delete --detach my-target
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        targetDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

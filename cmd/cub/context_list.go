@@ -14,21 +14,21 @@ var contextListCmd = &cobra.Command{
 	Use:     "list",
 	Aliases: []string{"get-contexts"},
 	Short:   "List all contexts",
-	Long: getCommandHelp(`List all available contexts showing current context, server, organization, and user.
+	Long: `List all available contexts showing current context, server, organization, and user.
 
 SELECTED names everything that asked for a context — the --context flag, the
 CUB_CONTEXT environment variable, config.yaml — and stars the one in effect, which
 is the highest-precedence of them in that order.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all contexts
   cub context list
 
   # List contexts (using alias)
   cub context get-contexts
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.NoArgs,
 	RunE: contextListCmdRun,
 }

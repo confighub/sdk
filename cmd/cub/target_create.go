@@ -18,7 +18,7 @@ import (
 var targetCreateCmd = &cobra.Command{
 	Use:   "create [<slug>]",
 	Short: "Create a new target or bulk create targets",
-	Long: getCommandHelp(`Create a new target with the specified slug, or bulk create targets by cloning existing ones.
+	Long: `Create a new target with the specified slug, or bulk create targets by cloning existing ones.
 
 A Target is where a Space's Releases are destined: a Space releases to the Target named by
 its ReleaseTargetID, and a GitOps tool such as Argo CD or Flux pulls those Releases from
@@ -29,7 +29,10 @@ ViewChildren on the Target, granted with --permission or "cub target update --pe
 Without a slug, the command clones the targets --where, --filter or --target select, into the
 spaces --dest-space, --where-space or --filter-space select and/or under the names --name-prefix,
 --variant-labels and --name-pattern give them. The other flags, and --from-stdin, change the
-clones. Each clone lists the Triggers its WhereTrigger and TriggerFilterID select.`, `
+clones. Each clone lists the Triggers its WhereTrigger and TriggerFilterID select.
+
+Examples:
+` + "```" + `
   # Create a Target
   cub target create --space infra prod
 
@@ -44,7 +47,8 @@ clones. Each clone lists the Triggers its WhereTrigger and TriggerFilterID selec
   cub target create --space infra --dest-space infra-east,infra-west
 
   # Clone Targets under prefixed names, with a label of their own
-  cub target create --where "Labels.tier = 'prod'" --name-prefix dr- --label tier=dr`),
+  cub target create --where "Labels.tier = 'prod'" --name-prefix dr- --label tier=dr
+` + "```",
 	Args:        cobra.MaximumNArgs(1),
 	RunE:        targetCreateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
@@ -86,6 +90,7 @@ func init() {
 	targetCreateCmd.Flags().StringSliceVar(&targetCreateArgs.namePrefixes, "name-prefix", []string{}, "name prefixes for bulk create (can be repeated or comma-separated)")
 	targetCreateCmd.Flags().StringSliceVar(&targetCreateArgs.variantLabels, "variant-labels", []string{}, "labels for bulk create in the format of key1=value1|value2,key2=value1|value2|value3")
 	targetCreateCmd.Flags().StringVar(&targetCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Target and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
+	groupBulkCreateFlags(targetCreateCmd, "target")
 	addBackingUnitFlags(targetCreateCmd, "Target", false, true)
 	addFromBackingUnitsFlags(targetCreateCmd, "Target", true)
 	addFieldEditFlags(targetCreateCmd, "Target")

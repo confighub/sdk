@@ -17,17 +17,17 @@ var reviewCommentGetCmd = &cobra.Command{
 	Use:   "get <unit> <review-comment-id>",
 	Short: "Get details about a review comment",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Get detailed information about a review comment on a unit.
+	Long: `Get detailed information about a review comment on a unit.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a review comment
   cub review-comment get my-space/my-deployment 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
 
   # Get details about a review comment in JSON format
   cub review-comment get --space my-space -o json my-deployment 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: reviewCommentGetCmdRun,
 }
 

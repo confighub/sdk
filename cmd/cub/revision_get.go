@@ -18,10 +18,10 @@ var revisionGetCmd = &cobra.Command{
 	Use:   "get <unit-slug> <revision-num>",
 	Short: "Get details about a revision",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Get detailed information about a specific revision of a unit including its configuration data and metadata.
+	Long: `Get detailed information about a specific revision of a unit including its configuration data and metadata.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a specific revision in JSON format
   cub revision get --space my-space -o json my-deployment 3
 
@@ -30,8 +30,8 @@ Examples:
 
   # Show the mutations recorded on a revision
   cub revision get --space my-space -o mutations my-deployment 3
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: revisionGetCmdRun,
 }
 

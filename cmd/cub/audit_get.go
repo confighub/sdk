@@ -18,14 +18,14 @@ var auditGetCmd = &cobra.Command{
 	Use:   "get <audit-event-id>",
 	Short: "Get details about an audit event",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about an audit event, by ID. An audit event has no slug.
+	Long: `Get detailed information about an audit event, by ID. An audit event has no slug.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub audit get 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
   cub audit get 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: auditGetCmdRun,
 }
 

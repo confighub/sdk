@@ -19,15 +19,15 @@ import (
 var attestationCmd = &cobra.Command{
 	Use:   "attestation",
 	Short: "Attestation commands",
-	Long: getCommandHelp(`The attestation subcommands record, list, get, and revoke attestations.
+	Long: `The attestation subcommands record, list, get, and revoke attestations.
 
 An attestation records that someone made a claim about specific revisions: that they
 approve them, that a review or check passed or failed, or anything else its type names.
-Approval is the most common type, and `+"`cub variant approve`"+` records one for the
+Approval is the most common type, and ` + "`cub variant approve`" + ` records one for the
 units of one or more spaces. These commands record any type.
 
 An attestation is never changed after it is recorded. Withdrawing one records another
-that names it: `+"`cub attestation revoke`"+`.`, ""),
+that names it: ` + "`cub attestation revoke`" + `.`,
 	PersistentPreRunE: spacePreRunE,
 }
 

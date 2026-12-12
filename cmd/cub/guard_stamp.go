@@ -35,7 +35,7 @@ import (
 // `cub unit set-guard --remove-guard`, which says so deliberately -- a removal is a decision
 // about the Unit's policy rather than a by-product of writing a value.
 
-const guardFlagUsage = "reason to record on the paths this change writes, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, this one included, so --clearance has to cover it. Adds and overwrites only; retiring a guard is cub unit set-guard --remove-guard"
+const guardFlagUsage = "guard to record on the paths this change writes, as KEY=VALUE, which --clearance must then cover (repeatable; cub help guards)"
 
 // parseGuardStampSpecs turns --guard flag values into the key/value map the wire carries.
 func parseGuardStampSpecs(specs []string) (goclientnew.GuardStamp, error) {
@@ -88,7 +88,7 @@ func addGuardFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&changeGuards, "guard", nil, guardFlagUsage)
 }
 
-const inheritedGuardFlagUsage = "inherited guard to record on the paths this change writes, as KEY=VALUE (repeatable): unlike --guard, a clone of the unit receives it and a merge carries it to the units downstream. --clearance has to cover it, as it covers --guard, and a key may not be given to both"
+const inheritedGuardFlagUsage = "inherited guard to record on the paths this change writes, as KEY=VALUE (repeatable). Unlike --guard, a clone of the unit receives it and a merge carries it to the units downstream. --clearance has to cover it, as it covers --guard, and a key may not be given to both"
 
 // changeInheritedGuards holds --inherited-guard, the --guard of guards that travel downstream.
 var changeInheritedGuards []string

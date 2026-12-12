@@ -95,7 +95,7 @@ func init() {
 		entity:         "target",
 		plural:         "targets",
 		identifierFlag: "target",
-		about:          "Units and spaces that use a target keep using it, and releases published through it\nstay in the spaces that published them.",
+		about:          "Spaces that release to a target keep releasing to it, and releases published through it\nstay in the spaces that published them.",
 		buildWhere:     buildWhereClauseFromTargets,
 		move: func(params entityMoveParams, body goclientnew.MoveRequest) (int, *[]goclientnew.MoveResponse, *[]goclientnew.MoveResponse, error) {
 			resp, err := cubClientNew.BulkMoveTargetsWithResponse(ctx, &goclientnew.BulkMoveTargetsParams{

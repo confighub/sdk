@@ -15,19 +15,19 @@ import (
 var spaceDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a space or multiple spaces",
-	Long: getCommandHelp(`Delete a space or multiple spaces using bulk operations.
+	Long: `Delete a space or multiple spaces using bulk operations.
 
 Single space delete:
-`+"```"+`
+` + "```" + `
   cub space delete my-space
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple spaces at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all spaces with specific label
   cub space delete --where "Labels.Environment = 'staging'"
 
@@ -36,14 +36,14 @@ Examples:
 
   # Delete specific spaces by slug
   cub space delete --space my-space,another-space
-`+"```"+`
+` + "```" + `
 
 A Space is not deleted while entities in other Spaces reference what it contains, such as a
 Space whose release Target is in it. The error names them. Delete those Spaces in the same
 request, remove the references first, or pass --detach to remove them as part of the delete:
-`+"```"+`
+` + "```" + `
   cub space delete --recursive --detach cluster-space
-`+"```"+`
+` + "```" + `
 
 --archive keeps the space rather than deleting it, and with --recursive, everything in it: each is
 hidden with the reason Archived, its history kept. The space is given a slug made from its ID, so
@@ -51,12 +51,12 @@ its own slug is free; what it holds keeps its slugs. Its units are no longer rel
 selected, its triggers no longer run, and its unfinished change orders are aborted. List archived
 spaces with --include-hidden=Archived, and bring one back, with what was archived with it, with
 cub space unarchive --recursive. Delete an archived space recursively to remove it for good:
-`+"```"+`
+` + "```" + `
   cub space delete --recursive --archive my-space
   cub space list --include-hidden=Archived --where "Labels.ArchivedSlug = 'my-space'"
   cub space unarchive --recursive id<space-uuid>
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE: spaceDeleteCmdRun,
 }

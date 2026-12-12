@@ -35,12 +35,12 @@ var spaceCreateCmd = &cobra.Command{
 	Use:   "create [space]",
 	Short: "Create a space",
 	Args:  cobra.RangeArgs(0, 1),
-	Long: getCommandHelp(`Create a new space as a collaborative context for a project or team. A space that is a variant
+	Long: `Create a new space as a collaborative context for a project or team. A space that is a variant
 of a Component names it with --component; a space whose Units are released names the Target its
 Releases are for with --release-target, which its Units then take.
 
 Single space creation examples:
-`+"```"+`
+` + "```" + `
   # Create a new space named "my-space" with verbose output, reading configuration from stdin
   # Verbose output prints the details of the created entity
   cub space create --verbose -o json --from-stdin my-space
@@ -57,19 +57,19 @@ Single space creation examples:
 
   # Create a space that takes its configuration from website-canary
   cub space create website-prod --component website --variant prod --upstream-space website-canary
-`+"```"+`
+` + "```" + `
 
 Bulk creation clones spaces, and each clone takes from the space it was cloned from.
 
 Bulk creation examples:
-`+"```"+`
+` + "```" + `
   # Bulk create spaces by cloning existing spaces with name prefixes
   cub space create --where "Slug IN ('prod', 'staging')" --name-prefix "backup-,test-"
 
   # Clone specific spaces by identifier with prefixes
   cub space create --space "space1,space2" --name-prefix "new-"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: spaceCreateCmdRun,
 }
 
@@ -89,6 +89,7 @@ func init() {
 	spaceCreateCmd.Flags().StringSliceVar(&spaceCreateArgs.variantLabels, "variant-labels", []string{}, "labels for bulk create in the format of key1=value1|value2,key2=value1|value2|value3")
 	spaceCreateArgs.spaceLabels = addStandardLabelFlags(spaceCreateCmd, "Space", standardSpaceLabels)
 	spaceCreateCmd.Flags().StringVar(&spaceCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Space and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
+	groupBulkCreateFlags(spaceCreateCmd)
 	enableWhereFlag(spaceCreateCmd)
 	enableFilterFlag(spaceCreateCmd)
 	addBackingUnitFlags(spaceCreateCmd, "Space", true, true)

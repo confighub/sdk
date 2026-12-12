@@ -23,7 +23,7 @@ var variantUnmergedCmd = &cobra.Command{
 	Use:         "unmerged <variant>",
 	Short:       "List the upstream revisions a variant has not merged",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`List the upstream revisions each unit of a variant has not merged, as git log --no-merged
+	Long: `List the upstream revisions each unit of a variant has not merged, as git log --no-merged
 does for a branch: what choosing what to promote next reads.
 
 The revisions are those of the upstream unit of each of the variant's UpgradeUnit and MergeUnits
@@ -37,14 +37,14 @@ A revision listed is taken by the next plain upgrade of the unit, by "cub varian
 name with "cub variant promote --revisions"; "cub variant skip" leaves it out.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What web/prod has still to take
   cub variant unmerged web/prod
 
   # And what it skipped, and why
   cub variant unmerged web/prod --skipped
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: variantUnmergedCmdRun,
 }

@@ -18,13 +18,13 @@ var serviceAccountCreateCmd = &cobra.Command{
 	Use:   "create <name>",
 	Short: "Create a service account",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Create a ServiceAccount entity, and the user it acts as.
+	Long: `Create a ServiceAccount entity, and the user it acts as.
 
 The caller is given Manage permission on the new service account. Without --org-role, the service
 account has no organization role, so it may do only what is granted to its user.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Create a service account
   cub serviceaccount create deploy-bot
 
@@ -33,8 +33,8 @@ Examples:
 
   # Create a service account from a JSON definition
   cub serviceaccount create deploy-bot --from-stdin < serviceaccount.json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: serviceAccountCreateCmdRun,
 }
 

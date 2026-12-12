@@ -22,7 +22,7 @@ var apiArgs struct {
 var apiCmd = &cobra.Command{
 	Use:   "api <method> <path>",
 	Short: "Send a request to the ConfigHub API",
-	Long: getCommandHelp(`Send a request to any ConfigHub API endpoint, with the active context's server and
+	Long: `Send a request to any ConfigHub API endpoint, with the active context's server and
 credentials, and print the response body.
 
 The path is relative to the API root, with or without a leading /api, and may carry
@@ -30,8 +30,9 @@ its own query string. Use it for an endpoint or a parameter no other command exp
 or to see exactly what the server returns.
 
 The command exits non-zero when the response status is 400 or above, after printing
-the body, which carries the server's error.`,
-		"Authentication required. The path addresses Spaces and other entities by UUID, as the API does."),
+the body, which carries the server's error.
+
+The path addresses Spaces and other entities by UUID, as the API does.`,
 	Example: `  # What an upload would change, as the server reports it
   cub api POST upload --query dry_run=true --query include=Mutations --data request.json
 

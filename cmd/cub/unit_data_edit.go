@@ -16,13 +16,13 @@ import (
 var unitDataEditCmd = &cobra.Command{
 	Use:   "data-edit <unit>",
 	Short: "Edit the config data of a unit in your system's editor",
-	Long: getCommandHelp(`Open the config data of a unit, as 'cub unit data' shows it, in the editor named by
+	Long: `Open the config data of a unit, as 'cub unit data' shows it, in the editor named by
 the EDITOR environment variable, or vi if it is not set. When the editor exits, the changes are
 saved as a new revision. If the data was not changed, no update is made.
 
 A guarded path the edit changes is written only if --clearance covers its guards. The edit is
 saved without the changes it does not cover, and those are listed as conflicts, which
-'cub unit conflicts --apply' applies.`, ""),
+'cub unit conflicts --apply' applies.`,
 	Args: cobra.ExactArgs(1),
 	RunE: unitDataEditCmdRun,
 }

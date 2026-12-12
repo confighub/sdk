@@ -45,10 +45,8 @@ type ContextManager struct {
 var contextCmd = &cobra.Command{
 	Use:   "context",
 	Short: "Context commands",
-	Long: getCommandHelp(
-		`Commands for managing locally stored ConfigHub authentication contexts.`,
-		"Commands operate on local state. Server and authentication not required.",
-	),
+	Long: `Commands for managing locally stored ConfigHub authentication contexts. They operate on
+local state, and need neither the server nor authentication.`,
 }
 
 func init() {

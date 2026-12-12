@@ -35,7 +35,12 @@ func addStoredOtherDataFlags(cmd *cobra.Command, entity string, update bool) {
 		usage += "; key= stops passing the unit under key"
 	}
 	cmd.Flags().StringArrayVar(&otherUnitFlags, "other-unit", nil, usage)
+	groupFlags(cmd, otherUnitsFlagGroup, "other-unit")
 }
+
+// otherUnitsFlagGroup is the group of the flags that pass a trigger's or an invocation's functions
+// other units.
+const otherUnitsFlagGroup = "other-units"
 
 // parseOtherUnitFlags resolves --other-unit to the units it names by key. A key given no unit maps
 // to nil, which removes it; only an update allows that. Unqualified slugs are looked up in spaceID.
@@ -131,8 +136,8 @@ var otherUnitSelectionFlags struct {
 // trigger.
 func addOtherUnitSelectionFlags(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&otherUnitSelectionFlags.where, "other-unit-selection-where", nil,
-		"select other units to pass the trigger's function under a key, as key=where, for each space and target that selects the trigger: "+
-			"a unit where expression, which may name that space as EvaluatingSpace or that target as EvaluatingTarget, "+
+		"select other units to pass the trigger's function under a key, as key=where, for each space and target that selects the trigger. "+
+			"The where expression selects units, and may name that space as EvaluatingSpace or that target as EvaluatingTarget, "+
 			"e.g. \"policies=Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID\" for spaces, "+
 			"\"policies=Space.ReleaseTargetID = EvaluatingTarget.TargetID\" for targets; - clears it; can be repeated")
 	cmd.Flags().StringArrayVar(&otherUnitSelectionFlags.filter, "other-unit-selection-filter", nil,
@@ -140,6 +145,7 @@ func addOtherUnitSelectionFlags(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&otherUnitSelectionFlags.whereResource, "other-unit-selection-where-resource", nil,
 		"select the units holding a resource a WhereResource expression matches under a key, and pass the function only the resources it matches, as key=expression, "+
 			"e.g. \"policies=ConfigHub.ResourceType = 'networking.k8s.io/v1/NetworkPolicy'\"; - clears it; can be repeated")
+	groupFlags(cmd, otherUnitsFlagGroup, "other-unit-selection-where", "other-unit-selection-filter", "other-unit-selection-where-resource")
 }
 
 // otherUnitSelectionEdit is what the flags say of one selection's fields: nil leaves a field
@@ -306,6 +312,7 @@ func addFunctionOtherDataFlags(flags *pflag.FlagSet) {
 	flags.StringArrayVar(&functionOtherUnitFlags, "other-unit", nil,
 		"another unit to pass the functions, as key=unit, where the functions read it under key "+
 			"(e.g. policy=my-policy for vet-validating-admission-policy) and unit is a slug, space/slug or UUID; can be repeated. Triggers pass what they name")
+	groupFlagSet(flags, otherUnitsFlagGroup, "other-data-source", "other-unit")
 }
 
 // otherDataSourceParam is the other_data_source parameter --other-data-source and --other-unit

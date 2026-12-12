@@ -10,7 +10,7 @@ import (
 var infoCmd = &cobra.Command{
 	Use:        "info",
 	Short:      "Show server details",
-	Long:       getCommandHelp(`Show server URL, version, and build information.`, "Authentication not required."),
+	Long:       `Show server URL, version, and build information.`,
 	Deprecated: "Use 'cub version' instead.",
 	RunE:       infoCmdRun,
 }

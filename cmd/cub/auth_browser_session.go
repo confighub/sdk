@@ -25,7 +25,7 @@ import (
 var authBrowserSessionCmd = &cobra.Command{
 	Use:   "browser-session",
 	Short: "Open the web UI signed in as the current context",
-	Long: getCommandHelp(`Sign a browser in using this CLI's session.
+	Long: `Sign a browser in using this CLI's session.
 
 Asks the server for a single-use link and opens it. The link carries no
 credential of its own -- the web UI exchanges it for a session once and it then
@@ -33,7 +33,7 @@ stops working, which is why it is safe to appear in a URL and why it expires
 quickly.
 
 For a local identity or a service account, which have no login page. An identity
-that signs in through an identity provider is refused.`, ""),
+that signs in through an identity provider is refused.`,
 	Args: cobra.NoArgs,
 	RunE: authBrowserSessionCmdRun,
 }

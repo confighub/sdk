@@ -54,12 +54,12 @@ var (
 var linkSkipCmd = &cobra.Command{
 	Use:   "skip <link> <revision>...",
 	Short: "Skip upstream revisions, so merges over a link pass over them",
-	Long: getCommandHelp(`Skip revisions of a link's upstream unit, so merges over the link pass over them.
+	Long: `Skip revisions of a link's upstream unit, so merges over the link pass over them.
 
-`+skipRevisionsHelp+`
+` + skipRevisionsHelp + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Skip a changeset of the upstream, saying why
   cub link skip --space web-dev upgrade-backend ChangeSet:web-base/experiment --reason "not for dev"
 
@@ -68,8 +68,8 @@ Examples:
 
   # List them again
   cub link skip --space web-dev upgrade-backend 7 9 --decline=false
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MinimumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return linkSkipCmdRun(cmd, args, true)
@@ -79,17 +79,17 @@ Examples:
 var linkUnskipCmd = &cobra.Command{
 	Use:   "unskip <link> <revision>...",
 	Short: "Take back skips of upstream revisions, so merges over a link take them",
-	Long: getCommandHelp(`Take back skips of revisions of a link's upstream unit, so the next merge over the link takes them.
+	Long: `Take back skips of revisions of a link's upstream unit, so the next merge over the link takes them.
 
 The revisions are named as "cub link skip" names them.
 
-`+unskipRevisionsHelp+`
+` + unskipRevisionsHelp + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub link unskip --space web-dev upgrade-backend ChangeSet:web-base/experiment
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MinimumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return linkSkipCmdRun(cmd, args, false)
@@ -218,24 +218,24 @@ var variantSkipCmd = &cobra.Command{
 	Use:         "skip <variant> <revision>...",
 	Short:       "Skip upstream revisions in every link into a variant",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Skip revisions of the upstream units of a variant's links, so merges into the variant pass over them.
+	Long: `Skip revisions of the upstream units of a variant's links, so merges into the variant pass over them.
 
 The links are the variant's MergeUnits and UpgradeUnit links from units of its space to units a
 revision names: the units a changeset, tag or release marks -- the end of a range, or its start
 when the end names none. Revision numbers differ from unit to unit, so they are not accepted here;
 "cub link skip" takes them. --where narrows the links.
 
-`+skipRevisionsHelp+`
+` + skipRevisionsHelp + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Leave a changeset of the base out of web/dev
   cub variant skip web/dev ChangeSet:web-base/experiment --reason "not for dev"
 
   # And decline it: dev will never take it
   cub variant skip web/dev ChangeSet:web-base/experiment --decline
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MinimumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return variantSkipCmdRun(cmd, args, true)
@@ -246,17 +246,17 @@ var variantUnskipCmd = &cobra.Command{
 	Use:         "unskip <variant> <revision>...",
 	Short:       "Take back skips of upstream revisions in every link into a variant",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Take back skips of revisions of the upstream units of a variant's links, so the next merges into the variant take them.
+	Long: `Take back skips of revisions of the upstream units of a variant's links, so the next merges into the variant take them.
 
 The links, and the revisions, are chosen as "cub variant skip" chooses them.
 
-`+unskipRevisionsHelp+`
+` + unskipRevisionsHelp + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub variant unskip web/dev ChangeSet:web-base/experiment
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MinimumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return variantSkipCmdRun(cmd, args, false)

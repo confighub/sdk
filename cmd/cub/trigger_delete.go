@@ -14,7 +14,7 @@ import (
 var triggerDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a trigger or multiple triggers",
-	Long: getCommandHelp(`Delete a trigger or multiple triggers using bulk operations.
+	Long: `Delete a trigger or multiple triggers using bulk operations.
 
 Deleting a trigger takes back the guards it set on the paths it last wrote, in every unit it
 wrote, since nothing maintains them any more. What it wrote stays.
@@ -25,16 +25,16 @@ is unarchived with cub trigger unarchive. Its guards are taken back, as for a de
 archived trigger to delete it for good.
 
 Single trigger delete:
-`+"```"+`
+` + "```" + `
   cub trigger delete my-trigger
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple triggers at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all disabled triggers
   cub trigger delete --space my-space --where "Disabled = true"
 
@@ -49,8 +49,8 @@ Examples:
 
   # Delete specific triggers by slug
   cub trigger delete --space my-space --trigger my-trigger,another-trigger
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        triggerDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

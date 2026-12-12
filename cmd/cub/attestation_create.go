@@ -21,7 +21,7 @@ var attestationCreateArgs struct {
 var attestationCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "Record an attestation about revisions in a space",
-	Long: getCommandHelp(`Record an attestation about one revision of each unit in a space.
+	Long: `Record an attestation about one revision of each unit in a space.
 
 The units are those --where selects, every unit in the space by default. The revision
 of each is named by --revision in the form the other unit commands take: a number,
@@ -32,10 +32,10 @@ order's release tag marks, or the one its end tag marks for a unit the release t
 not mark; otherwise it is the head. A unit with no such revision is reported as skipped rather than covered at some
 other revision, and when no unit has one, nothing is recorded.
 
-To approve the units of one or more spaces, `+"`cub variant approve`"+` is shorter.
+To approve the units of one or more spaces, ` + "`cub variant approve`" + ` is shorter.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Record that a security review of the head revisions passed
   cub attestation create --space payments-prod --type SecurityReview --note "reviewed network policy"
 
@@ -45,8 +45,8 @@ Examples:
 
   # Reject the revisions tagged v1.2.0
   cub attestation create --space payments-prod --revision Tag:v1.2.0 --reject --note "breaks the ingress"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.NoArgs,
 	RunE: attestationCreateCmdRun,
 }

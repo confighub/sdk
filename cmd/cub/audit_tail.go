@@ -18,7 +18,7 @@ import (
 var auditTailCmd = &cobra.Command{
 	Use:   "tail",
 	Short: "Print audit events as they are recorded",
-	Long: getCommandHelp(`Print the audit events of the organization as they are recorded, one line each,
+	Long: `Print the audit events of the organization as they are recorded, one line each,
 until interrupted. It starts with the events recorded from now on.
 
 An event's OccurredAt is when the transaction of the write it records started, and the event is
@@ -27,14 +27,14 @@ server's time at the last poll, and prints only the events not printed yet. The 
 whose transaction took longer than that minute is not printed.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Follow every audit event
   cub audit tail
 
   # Follow the refused writes
   cub audit tail --where "Outcome = 'Denied'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.NoArgs,
 	RunE: auditTailCmdRun,
 }

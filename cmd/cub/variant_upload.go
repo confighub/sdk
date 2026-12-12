@@ -59,7 +59,7 @@ var variantUploadArgs variantUploadOptions
 var variantUploadCmd = &cobra.Command{
 	Use:   "upload [flags] <file|dir|oci://ref|-> [<file|dir|oci://ref> ...]",
 	Short: "Upload rendered Kubernetes resources into a Space as Units",
-	Long: getCommandHelp(`Upload already-rendered Kubernetes manifests into a ConfigHub Space.
+	Long: `Upload already-rendered Kubernetes manifests into a ConfigHub Space.
 
 The input is a stream of rendered resources — from the installer, "kustomize build",
 or "helm template" — supplied as files, directories (walked for .yaml, .yml, .json,
@@ -112,12 +112,17 @@ hold several sources and hand-written Units side by side.
 
 A rendered Secret with values in data or stringData is never uploaded: apply it
 out-of-band. One with neither, as charts create for a controller to fill in on the
-cluster, is uploaded like any other resource. AppConfig ConfigMaps
-(carrying the confighub.com/toolchain annotation) are expanded into an AppConfig data
-Unit, a render-configmap Invocation, a placeholder Unit, and an Upsert link. The link
-guards the ConfigMaps it renders with Link=Upsert, so another change to them, such as an
-upgrade, has to be cleared for that; the placeholder's Needs/Provides links and the
-prune-configmaps Trigger are cleared for it. A file
+cluster, is uploaded like any other resource. An AppConfig ConfigMap (carrying the
+confighub.com/toolchain annotation) is expanded into an AppConfig data Unit holding the
+file and a Unit for the ConfigMap. A mutable one holding the file under one key becomes a
+ConfigMap Unit of its own, without that key, and an Insert link that writes the AppConfig
+Unit's file to the key; the link guards the key with Link=Insert, so another change to it
+has to be cleared for that. An immutable one, or one rendered as key-value pairs, is
+rendered into a placeholder Unit by a render-configmap Invocation and an Upsert link,
+which guards what it renders with Link=Upsert. Uploading again to a Space where an
+earlier upload rendered a mutable file ConfigMap moves it to an Insert link: the Upsert
+link and the Invocation are archived, the placeholder Unit is kept, and the response
+reports each step. A file
 holding application configuration rather than Kubernetes resources — a .properties,
 .env, .toml, or .ini file, or YAML or JSON with no apiVersion and kind — becomes one
 unreleasable AppConfig Unit, named by its configHub.configName or else by its path
@@ -125,17 +130,16 @@ unreleasable AppConfig Unit, named by its configHub.configName or else by its pa
 A README.md becomes an unreleasable AppConfig/Text Unit named README.md, which the UI
 shows as the Variant's Readme.
 
-A pod template that uses ConfigMaps from the bundle gets a hash annotation for each,
-hash.confighub.com/<configmap>, which is filled with that ConfigMap's hash so the pods
-roll when it changes. For a ConfigMap authored as it is, the upload creates a
-TransformPaths Link from the workload's Unit to the ConfigMap's, beside the
+A pod template that uses mutable ConfigMaps from the bundle gets a hash annotation for
+each, hash.confighub.com/<configmap>, which is filled with that ConfigMap's hash so the
+pods roll when it changes. The annotation starts empty, and the upload creates a
+TransformPaths link from the workload's Unit to the ConfigMap's, beside the
 Needs/Provides one, that hashes the ConfigMap's data and binaryData with get-hash and
-writes the annotation. A ConfigMap rendered mutable from AppConfig carries its hash,
-which Needs/Provides fills the annotation with. A ConfigMap rendered immutable gets none,
-since its name changes with its content, and a pod template with a confighub.com/Hash
-annotation of its own is left alone. The annotations are added by the
-set-configmap-hash-annotations function, which can be run on workloads that weren't
-uploaded too. For immutable renderings the upload creates a prune-configmaps Trigger,
+writes the annotation. Variants get copies of the link, so each variant's annotation
+follows its own ConfigMap. A ConfigMap rendered immutable gets none, since its name
+changes with its content, and an annotation the source already fills is left alone. The
+annotations are added by the set-configmap-hash-annotations function, which can be run
+on workloads that weren't uploaded too. For immutable renderings the upload creates a prune-configmaps Trigger,
 labeled Pack: configmaps, in a Space that runs its own Triggers and doesn't already run
 one. A Space selecting its Triggers from elsewhere is told it is missing instead.
 
@@ -182,7 +186,7 @@ pod-security labels, NetworkPolicy, ResourceQuota, or LimitRange that make a nam
 usable, and the platform normally provisions those together.
 
 The writes are recorded in a ChangeSet, so an entire upload can be rolled back with the
-"cub unit update --restore Before:ChangeSet:<slug>" command printed at the end.
+"cub unit restore Before:ChangeSet:<slug>" command printed at the end.
 
 The writes take the options a unit update does, and every Unit write of the upload carries
 them: creates, merges, revivals, adoptions, and empties. --clearance names the guarded
@@ -204,42 +208,44 @@ without changing anything. Add -o mutations to see what the upload changes, or w
 in each Unit, path by path with the values on both sides.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Upload a kustomize build into a derived Space slug "web-base".
-  kustomize build overlays/base | cub variant upload --component web --variant base -
+  kustomize build overlays/base | cub variant upload --component web --variant base - \
+    --change-desc "Upload the web base"
 
   # Into an explicit Space, bound to a target.
   cub variant upload --component web --variant prod --space web-prod \
-    --target web-prod/cluster ./rendered/
+    --target web-prod/cluster ./rendered/ --change-desc "Upload the rendered web manifests"
 
   # Helm output, rendered with the real namespace and uploaded into it.
   helm template myapp ./chart -n myapp | cub variant upload \
-    --component myapp --variant prod --environment Prod --namespace myapp -
+    --component myapp --variant prod --environment Prod --namespace myapp - \
+    --change-desc "Upload myapp for prod"
 
   # Seed a base from a published OCI manifest bundle.
   cub variant upload --component cubbychat --variant base \
-    oci://ghcr.io/confighub/configs/cubbychat
+    oci://ghcr.io/confighub/configs/cubbychat --change-desc "Upload cubbychat 1.0"
 
   # Upload a newer bundle. Changed Units are merged, preserving edits made in
   # ConfigHub since; resources the bundle dropped have their Units emptied.
   cub variant upload --component cubbychat --variant base --yes \
-    oci://ghcr.io/confighub/configs/cubbychat:v2
+    oci://ghcr.io/confighub/configs/cubbychat:v2 --change-desc "Upload cubbychat 2.0"
 
   # Pull from a registry only this machine can reach.
   cub variant upload --client-pull --component web --variant base \
-    oci://registry.internal:5000/configs/web:1.2.0
+    oci://registry.internal:5000/configs/web:1.2.0 --change-desc "Upload web 1.2.0"
 
   # Upload a release, tagging what it writes and taking guarded paths owned by the
   # platform team.
   cub variant upload --component cubbychat --variant base --yes \
     --tag cubbychat-base/v2 --clearance owner=platform \
-    oci://ghcr.io/confighub/configs/cubbychat:v2
+    oci://ghcr.io/confighub/configs/cubbychat:v2 --change-desc "Upload cubbychat 2.0"
 
   # Preview that upload first, with the values it would change.
   cub variant upload --dry-run -o mutations --component cubbychat --variant base \
     oci://ghcr.io/confighub/configs/cubbychat:v2
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: variantUploadCmdRun,
 }
@@ -280,6 +286,8 @@ func init() {
 		"output format: mutations, to show what the upload changes, or would change, in each Unit, path by path with the values on both sides")
 	enableWaitFlag(variantUploadCmd)
 	variantCmd.AddCommand(variantUploadCmd)
+	groupFlags(variantUploadCmd, "space", "owner", "environment", "region", "stage", "layer", "space-label", "space-pattern")
+	groupFlags(variantUploadCmd, "units", "unit-annotation", "unit-label")
 }
 
 // variantUploadReservedLabels are the Space labels upload sets through a flag of its own, each
@@ -924,6 +932,16 @@ func reportUploadResult(result *goclientnew.UploadResult) {
 					tprint("  linked    %s -> %s (%s)", l.FromUnit, l.ToUnit, l.Reason)
 				case "Update":
 					tprint("  updated   link %s -> %s (%s)", l.FromUnit, l.ToUnit, l.Reason)
+				case "Archive":
+					tprint("  archived  link %s -> %s (%s)", l.FromUnit, l.ToUnit, l.Reason)
+				}
+			}
+			for _, inv := range s.Invocations {
+				switch {
+				case inv.Error != nil:
+					tprint("  invocation FAILED %s: %s", inv.Slug, errString(inv.Error))
+				case inv.Action == "Archive":
+					tprint("  archived  invocation %s", inv.Slug)
 				}
 			}
 			var missing []goclientnew.UploadTriggerResult
@@ -1051,8 +1069,8 @@ func reportUploadRevert(result *goclientnew.UploadResult) {
 			}
 			tprint("")
 			tprint("Revert this upload of %s with:", s.SpaceSlug)
-			tprint("  cub unit update --patch --space %s --restore Before:ChangeSet:%s --where \"Labels.UploadSource = '%s'\"",
-				s.SpaceSlug, ref, c.SourceName)
+			tprint("  cub unit restore --space %s --where \"Labels.UploadSource = '%s'\" Before:ChangeSet:%s",
+				s.SpaceSlug, c.SourceName, ref)
 		}
 	}
 }

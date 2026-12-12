@@ -11,14 +11,14 @@ import (
 var changeworkflowCmd = &cobra.Command{
 	Use:   "changeworkflow",
 	Short: "ChangeWorkflow commands",
-	Long: getCommandHelp(`The changeworkflow subcommands manage ChangeWorkflows.
+	Long: `The changeworkflow subcommands manage ChangeWorkflows.
 
 A ChangeWorkflow declares how a change is promoted: the ordered stages it moves through, which
 Spaces each stage selects, and the gates that have to pass before it enters one. It is the
 definition; a ChangeOrder is the invocation, and one workflow governs many of them.
 
-A workflow names no base Space and no scope. Both come from the ChangeOrder being promoted -- the
-base is the Space the change order lives in, and a stage's Spaces are those its WhereSpace selects
+A workflow names no origin Spaces and no scope. Both come from the ChangeOrder being promoted -- its
+Origins are where the change comes from, and a stage's Spaces are those its WhereSpace selects
 among the change order's InScopeSpaceIDs -- so one workflow resolves to different Spaces under
 different change orders. That is what lets a workflow be cloned into another component's Space and
 give it the same shape of rollout, which "cub changeworkflow create" does in bulk mode.
@@ -32,7 +32,7 @@ with its AllowedChangeWorkflowIDs and RequireChangeWorkflow.
 A workflow with no stages governs ChangeSets rather than ChangeOrders: its Final prerequisites
 must hold in every Space the ChangeSet was opened in for the ChangeSet to close.
 "cub changeset create --change-workflow" names the workflow a ChangeSet is governed by.
-`, ""),
+`,
 	PersistentPreRunE: spacePreRunE,
 }
 

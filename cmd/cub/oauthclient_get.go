@@ -15,7 +15,7 @@ import (
 var oauthClientGetCmd = &cobra.Command{
 	Use:   "get <name or client id>",
 	Short: "Get an OAuth client",
-	Long:  getCommandHelp(`Get details for an OAuth client registered in your organization, including its client_id and redirect URIs.`, ""),
+	Long:  `Get details for an OAuth client registered in your organization, including its client_id and redirect URIs.`,
 	Args:  cobra.ExactArgs(1),
 	RunE:  oauthClientGetCmdRun,
 }

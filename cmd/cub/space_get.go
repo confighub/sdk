@@ -16,7 +16,7 @@ var spaceGetCmd = &cobra.Command{
 	Use:   "get <name or id>",
 	Short: "Get details about a space",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a space including its ID, name, and organization details.
+	Long: `Get detailed information about a space including its ID, name, and organization details.
 
 The Release Target row is the target the space's units are released to, named as
 <space>/<target> when the target is in another space.
@@ -26,7 +26,7 @@ the oci:// URL to give Argo CD as an Application's repoURL, or Flux as an OCIRep
 with the tag latest to follow the newest release or a release's manifest digest to pin it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get space details in table format
   cub space get my-space
 
@@ -35,8 +35,8 @@ Examples:
 
   # The OCI repository the space's releases are published to
   cub space get my-space -o jq=.Space.OCIRepositoryURL
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: spaceGetCmdRun,
 }
 

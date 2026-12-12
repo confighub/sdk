@@ -52,18 +52,22 @@ var allowExists bool
 
 func enableAnnotationFlag(cmd *cobra.Command) {
 	cmd.Flags().StringSliceVar(&annotation, "annotation", []string{}, "annotations in key=value format; can separate by commas and/or use multiple instances of the flag")
+	shareFlag(cmd, "annotation")
 }
 
 func enableLabelFlag(cmd *cobra.Command) {
 	cmd.Flags().StringSliceVar(&label, "label", []string{}, "labels in key=value format; can separate by commas and/or use multiple instances of the flag")
+	shareFlag(cmd, "label")
 }
 
 func enableFactFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&fact, "fact", []string{}, "facts in Key=Value format; use a separate --fact for each fact (values may contain commas, e.g. CRD lists); use Key=- with --patch to remove")
+	shareFlag(cmd, "fact")
 }
 
 func enableAllowExistsFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&allowExists, "allow-exists", false, "Allow creation of resources that already exist")
+	shareFlag(cmd, "allow-exists")
 }
 
 // enableDryRunFlag adds --dry-run to a command that writes entities. The server makes the write,
@@ -71,6 +75,7 @@ func enableAllowExistsFlag(cmd *cobra.Command) {
 // write would have done.
 func enableDryRunFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report what the command would write, and write nothing")
+	shareFlag(cmd, "dry-run")
 }
 
 // dryRunParam is the dry_run parameter of an entity write: set only with --dry-run.
@@ -101,10 +106,12 @@ func enableUpdatePermissionFlag(cmd *cobra.Command) {
 
 func enableDisplayNameFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&displayNameFlag, "display-name", "", "friendly name for the entity, which need not be unique or URL-safe; an entity without one is shown by its slug")
+	shareFlag(cmd, "display-name")
 }
 
 func enableHiddenReasonFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&hiddenReasonFlag, "hidden-reason", "", "hide the entity, giving the reason as a name such as Retired: lists and bulk operations leave it out unless --include-hidden names the reason (use '-' to clear, which shows the entity again). Archived is not one a client sets: delete --archive archives an entity")
+	cmd.Flags().StringVar(&hiddenReasonFlag, "hidden-reason", "", "hide the entity for this reason, such as Retired, or '-' to show it again (cub help hidden)")
+	shareFlag(cmd, "hidden-reason")
 }
 
 // setDisplayNameAndHiddenReason applies --display-name and --hidden-reason to an entity that is
@@ -160,6 +167,7 @@ func withDisplayNameAndHiddenReason(enhancer PatchEnhancer) PatchEnhancer {
 
 func enableDeleteGateFlag(cmd *cobra.Command) {
 	cmd.Flags().StringSliceVar(&deleteGate, "delete-gate", []string{}, "delete gates in key[=true] format; can separate by commas and/or use multiple instances of the flag")
+	shareFlag(cmd, "delete-gate")
 }
 
 func setKeyValues(kvStrings []string, kvMap *map[string]string) error {
@@ -247,23 +255,28 @@ func setGatesFromSlice(gateStrings []string, gateMap *map[string]bool) error {
 }
 
 func enableFromStdinFlag(cmd *cobra.Command) {
-	cmd.Flags().BoolVar(&flagPopulateModelFromStdin, "from-stdin", false, "Read the ConfigHub entity's fields, as YAML or JSON, from stdin; merged with command arguments on create, and merged with command arguments and existing entity on update. A field the entity does not have, or one only the server sets, is refused; cub <entity> explain lists the fields")
+	cmd.Flags().BoolVar(&flagPopulateModelFromStdin, "from-stdin", false, "read the entity's fields from stdin, as YAML or JSON, merged with the arguments (cub help flags from-stdin)")
+	shareFlag(cmd, "from-stdin")
 }
 
 func enableReplaceFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&flagReplace, "replace", false, "Replace entity instead of merging when using --from-stdin or --filename")
+	shareFlag(cmd, "replace")
 }
 
 func enableFilenameFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVar(&flagFilename, "filename", "", "Read the ConfigHub entity's fields, as YAML or JSON, from file, URL (https://), or stdin (-), as --from-stdin does; mutually exclusive with --from-stdin")
+	shareFlag(cmd, "filename")
 }
 
 func enableVerboseFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&verbose, "verbose", false, "Detailed output, additive with default output")
+	shareFlag(cmd, "verbose")
 }
 
 func enableQuietFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&quiet, "quiet", false, "No default output.")
+	shareFlag(cmd, "quiet")
 }
 
 func enableNoheaderFlag(cmd *cobra.Command) {
@@ -271,6 +284,7 @@ func enableNoheaderFlag(cmd *cobra.Command) {
 	// --no-header (singular) is the legacy name; keep as deprecated alias bound to the same var.
 	cmd.Flags().BoolVar(&noheader, "no-header", false, "Deprecated: use --no-headers")
 	_ = cmd.Flags().MarkDeprecated("no-header", "use --no-headers")
+	shareFlag(cmd, "no-headers")
 }
 
 func enableJsonFlag(cmd *cobra.Command) {
@@ -301,33 +315,40 @@ func enableYqFlag(cmd *cobra.Command) {
 func enableOutputFlag(cmd *cobra.Command) {
 	cmd.Flags().StringVarP(&outputFormat, "output", "o", "",
 		"Output format. One of: json, yaml, name, wide, mutations, jq=<expr>, yq=<expr>, custom-columns=<spec>")
+	shareFlag(cmd, "output")
 }
 
 func enableColumnsFlag(cmd *cobra.Command) {
 	cmd.Flags().StringSliceVar(&columns, "columns", nil,
 		"columns to display; can be repeated or comma-separated (e.g., Slug,Labels.Environment)")
+	shareFlag(cmd, "columns")
 }
 
 func enableSelectFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&selectFields, "select", "", "Comma-separated list of fields to retrieve and display. Entity IDs and Slug are always included. Example: \"DisplayName,CreatedAt,Labels\"")
+	cmd.Flags().StringVar(&selectFields, "select", "", "fields to show, comma-separated, as DisplayName,Labels; IDs and Slug always come")
+	shareFlag(cmd, "select")
 }
 
 func enableWhereFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&where, "where", "", "Filter expression using SQL-inspired syntax. Supports conjunctions with AND. String operators: =, !=, <, >, <=, >=, LIKE, NOT LIKE, ILIKE, ~~, !~~, ~, ~*, !~, !~*. Pattern matching with LIKE/ILIKE uses % and _ wildcards. Regex operators (~, ~*, !~, !~*) support POSIX regular expressions. A related entity is referenced by prefix, as in \"UpstreamUnit.Slug = 'base'\"; when the reference names a list, a * segment matches any element, as in \"FromLink.*.Slug = 'upgrade-app'\". Examples: \"Slug LIKE 'app-%'\", \"DisplayName ILIKE '%backend%'\", \"Slug ~ '^[a-z]+-[0-9]+$'\". 'cub <entity> explain --where' lists the attributes an entity's expressions can name")
+	cmd.Flags().StringVar(&where, "where", "", "filter expression, as in \"Slug LIKE 'app-%'\"; cub <entity> explain --where lists what it can name (cub help flags where)")
+	shareFlag(cmd, "where")
 	enableIncludeHiddenFlag(cmd)
 }
 
 func enableFilterFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&filter, "filter", "", "Filter entity to apply to the list. Specify as 'space/filter' for cross-space filters or just 'filter' for current space. Supports both slugs and UUIDs. The filter will be combined with any --where clause using AND logic. Examples: \"production-filters/security-check\", \"my-filter-uuid\", \"validation-rules\"")
+	cmd.Flags().StringVar(&filter, "filter", "", "saved Filter to apply, as <space>/<filter> or <filter>, by slug or UUID; ANDed with --where")
+	shareFlag(cmd, "filter")
 }
 
 func enableContainsFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&contains, "contains", "", "Free text search for entities containing the specified text. Searches across string fields (like Slug, DisplayName) and map fields (like Labels, Annotations). Case-insensitive matching. Can be combined with --where using AND logic. Example: \"backend\" to find entities with backend in any searchable field")
+	cmd.Flags().StringVar(&contains, "contains", "", "text to find, in any case, in any string or map field, such as Slug or Labels; ANDed with --where")
+	shareFlag(cmd, "contains")
 }
 
 // enableWherePermissionFlag is for a list whose API takes where_permission.
 func enableWherePermissionFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&wherePermission, "where-permission", "", "Only list the entities on which you have this permission, as well as View, which every entity listed needs: those an action that needs it would not be refused on. One of Manage, Edit, Use or View, or another the entity type's Permissions grant, such as CreateChildren on a space, Approve on a unit, or Impersonate on a service account. Example: \"Edit\" to list the entities you can change")
+	cmd.Flags().StringVar(&wherePermission, "where-permission", "", "only list the entities on which you have this permission, such as Edit (cub help permissions)")
+	shareFlag(cmd, "where-permission")
 }
 
 // cloneIncludeHiddenUsage is the help of the --include-hidden of a command that clones units,
@@ -339,8 +360,9 @@ func cloneIncludeHiddenUsage(units string) string {
 // enableIncludeHiddenFlag goes with --where: whatever selects entities, to list or to act on,
 // leaves out hidden ones unless asked for them.
 func enableIncludeHiddenFlag(cmd *cobra.Command) {
-	cmd.Flags().StringVar(&includeHidden, "include-hidden", "", "Also select hidden entities, to list or to act on: those hidden for the given HiddenReasons, comma-separated, as in --include-hidden=BackingUnit, or for any reason but Archived when given no value or \"*\". ConfigHub/YAML Units, which hold the configuration of other entities, are hidden with the reason BackingUnit. Archived entities are selected only when the reasons name Archived, as in --include-hidden=Archived or --include-hidden='*,Archived'. A --where naming entities by Slug or ID lists them whether hidden or not, but a bulk operation acts on archived ones only when --include-hidden names Archived")
+	cmd.Flags().StringVar(&includeHidden, "include-hidden", "", "also select entities hidden for these reasons, comma-separated, or for any but Archived with no value (cub help hidden)")
 	cmd.Flags().Lookup("include-hidden").NoOptDefVal = "*"
+	shareFlag(cmd, "include-hidden")
 }
 
 // listArchived is --archived, on the lists of the entity types whose deletes take --archive.
@@ -352,7 +374,8 @@ const archivedSlugLabel = "ArchivedSlug"
 
 // enableArchivedFlag adds --archived to the list of an entity type whose deletes take --archive.
 func enableArchivedFlag(cmd *cobra.Command) {
-	cmd.Flags().BoolVar(&listArchived, "archived", false, "List only archived entities, those a delete with --archive hid, with the Slug each had before it was archived. A shorthand for --include-hidden=Archived --where \"HiddenReason = 'Archived'\", ANDed with any --where. An archived entity is named id<uuid> until it is unarchived")
+	cmd.Flags().BoolVar(&listArchived, "archived", false, "list only archived entities, with the slugs they had (cub help hidden)")
+	shareFlag(cmd, "archived")
 }
 
 // applyArchivedFlag turns --archived into the --include-hidden and --where it is a shorthand for,
@@ -406,6 +429,9 @@ func enumPtr[T ~string](s string) *T {
 // enableWaitFlagWithDefault allows setting a custom default for the wait flag
 func enableWaitFlagWithDefault(cmd *cobra.Command, defaultValue bool) {
 	cmd.Flags().BoolVar(&wait, "wait", defaultValue, "wait for the Triggers of the units the command writes to finish")
+	if defaultValue {
+		shareFlag(cmd, "wait")
+	}
 	enableTriggersTimeoutFlags(cmd)
 }
 
@@ -473,7 +499,9 @@ var (
 // so a command that also lists entities to look something up has to pass its own options.
 func enableListPagingFlags(cmd *cobra.Command) {
 	cmd.Flags().IntVar(&listLimit, "limit", 0, "Return at most this many entities; 0 returns all of them. They are read from the server in pages of at most 1000")
-	cmd.Flags().StringVar(&listOrderBy, "order-by", "", "Order the entities by these fields, as comma-separated 'ASC:Field', 'DESC:Field' or 'Field' terms, such as \"DESC:CreatedAt\". Entities with equal values are ordered by ID. With --limit, this decides which entities are returned")
+	cmd.Flags().StringVar(&listOrderBy, "order-by", "", "order by these fields, as DESC:CreatedAt,Slug; with --limit, decides which entities are returned")
+	shareFlag(cmd, "limit")
+	shareFlag(cmd, "order-by")
 }
 
 // listPageOpts returns a list command's --limit and --order-by. newestFirst is the order to read in
@@ -551,6 +579,7 @@ var deleteDetach bool
 func addDetachFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&deleteDetach, "detach", false,
 		"Remove the references other entities have to what is deleted, instead of refusing the delete while any remain")
+	shareFlag(cmd, "detach")
 }
 
 var deleteArchive bool
@@ -559,6 +588,7 @@ var deleteArchive bool
 func addArchiveFlag(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&deleteArchive, "archive", false,
 		"Archive rather than delete: keep each entity, with its history, hidden with the reason Archived and named by a Slug made from its ID, until it is unarchived or deleted for good")
+	shareFlag(cmd, "archive")
 }
 
 // archiveParam is the archive query parameter --archive sets.

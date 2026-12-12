@@ -22,10 +22,10 @@ var unitOpenCmd = &cobra.Command{
 	Short:       "Open units in the web UI",
 	Args:        cobra.MaximumNArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Open the web UI on a unit, or on the unit list when no unit is named.
+	Long: `Open the web UI on a unit, or on the unit list when no unit is named.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Open the unit list
   cub unit open
 
@@ -43,8 +43,8 @@ Examples:
 
   # Open the Argo CD Application or Sveltos ClusterProfile that deploys a unit
   cub unit open my-unit --in-cluster
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: unitOpenCmdRun,
 }
 

@@ -14,36 +14,36 @@ import (
 var changeworkflowDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a change workflow or multiple change workflows",
-	Long: getCommandHelp(`Delete a change workflow or multiple change workflows using bulk operations.
+	Long: `Delete a change workflow or multiple change workflows using bulk operations.
 
 --archive keeps the change workflow rather than deleting it: it stays, hidden with the reason
 Archived and named by a slug made from its ID, with its backing unit archived with it, until it is
 unarchived with cub changeworkflow unarchive. It is refused while a component allows it. Delete an
 archived change workflow to delete it for good.
 
-A change order that named the workflow keeps the annotation naming it, so deleting a workflow a
-rollout is still moving under leaves that rollout with nothing to advance through. Abort the change
-order, or keep the workflow until it is done.
+A change order keeps its own copy of the workflow it was created under, so deleting the workflow
+does not change a rollout already under way; it only leaves the workflow for no new change order
+to name.
 
 Single change workflow delete:
-`+"```"+`
+` + "```" + `
   cub changeworkflow delete --space workflows myapp-main-line
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple change workflows at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete the workflows of a retired component's spaces
   COMPONENT_ID=$(cub component get legacy-app -o jq=.Component.ComponentID)
   cub changeworkflow delete --where "Space.ComponentID = '$COMPONENT_ID'"
 
   # Delete specific change workflows by slug
   cub changeworkflow delete --changeworkflow old-main-line,deprecated-main-line
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        changeworkflowDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

@@ -22,13 +22,13 @@ var serviceAccountUpdateCmd = &cobra.Command{
 	Use:   "update [<name or id>]",
 	Short: "Update a service account or multiple service accounts",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Update a ServiceAccount entity.
+	Long: `Update a ServiceAccount entity.
 
 Changing a service account's organization role or its permissions requires Manage permission on the
 service account, and the role cannot be set above your own.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Let another user manage a service account
   cub serviceaccount update --patch deploy-bot --permission Manage:user@example.com
 
@@ -37,10 +37,10 @@ Examples:
 
   # Label every service account of a team
   cub serviceaccount update --patch --where "Slug LIKE 'payments-%'" --label team=payments
-`+"```"+`
+` + "```" + `
 
 With no name, --patch updates every service account --where selects.
-`, ""),
+`,
 	RunE: serviceAccountUpdateCmdRun,
 }
 

@@ -29,7 +29,7 @@ func newUnarchiveCmd(u unarchiveCommand) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:         "unarchive [<slug or id>]",
 		Short:       fmt.Sprintf("Unarchive a %s or multiple %ss", u.entity, u.entity),
-		Long:        getCommandHelp(u.long, ""),
+		Long:        u.long,
 		Args:        cobra.MaximumNArgs(1),
 		Annotations: map[string]string{"OrgLevel": ""},
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -17,7 +17,7 @@ var variantConflictsCmd = &cobra.Command{
 	Use:         "conflicts <variant> [--apply [--clearance CLEARANCE]... | --dismiss [--permanent]] [--reason REASON] [--path PATH] [--resource <kind>/[<namespace>/]<name>] [--guard KEY[=VALUE]]...",
 	Short:       "Show, apply, or dismiss a variant's outstanding merge conflicts",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Work with the parts of the last promote's patch that were not applied, across a
+	Long: `Work with the parts of the last promote's patch that were not applied, across a
 whole variant.
 
 A merge reports a conflict for every change it could not make: a path a link's
@@ -49,7 +49,7 @@ It needs --resource and --reason. "cub unit conflicts --undismiss" removes one.
 The variant is named as <component>/<variant>, or by its space slug.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What did the last promote fail to apply?
   cub variant conflicts web/dev
 
@@ -65,8 +65,8 @@ Examples:
   # This variant sets its own replica count: stop reporting the base's
   cub variant conflicts web/dev --dismiss --permanent --resource Deployment/backend \
     --reason Subtracted --path spec.replicas
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: variantConflictsCmdRun,
 }

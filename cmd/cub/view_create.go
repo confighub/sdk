@@ -59,10 +59,10 @@ Bulk Create Examples:
   cub view create --view my-view --dest-space dev-space,staging-space
 
   # Clone views using a where expression for destination spaces
-  cub view create --where "GroupBy IS NOT NULL" --where-space "Labels.Environment IN ('dev', 'staging')"
+  cub view create --where "GroupBy != ''" --where-space "Labels.Environment IN ('dev', 'staging')"
 
   # Clone views with modifications via JSON patch
-  echo '{"OrderByDirection": "DESC"}' | cub view create --where "OrderBy IS NOT NULL" --name-prefix sorted- --from-stdin
+  echo '{"OrderByDirection": "DESC"}' | cub view create --where "OrderBy != ''" --name-prefix sorted- --from-stdin
 ` + "```" + `
 
 Column Names:
@@ -75,7 +75,7 @@ Columns should be specified in the format used by list commands, such as:
   - UpstreamUnit.HeadRevisionNum, UpstreamUnit.Slug
   - Target.Slug, Target.DisplayName`
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 // viewCreateColumns are the flags that set fields of the columns of the view being created.
@@ -124,6 +124,7 @@ func init() {
 	viewCreateCmd.Flags().StringVar(&viewCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original View and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	viewCreateCmd.Flags().StringSliceVar(&viewCreateArgs.viewSlugs, "view", []string{}, "target specific views by slug or UUID for bulk create (can be repeated or comma-separated)")
 	viewCreateCmd.Flags().StringVar(&viewCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(viewCreateCmd, "view")
 
 	addBackingUnitFlags(viewCreateCmd, "View", false, true)
 	addFromBackingUnitsFlags(viewCreateCmd, "View", true)

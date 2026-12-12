@@ -27,7 +27,7 @@ var releaseGetCmd = &cobra.Command{
 	Use:   "get [release-num | release-id]",
 	Short: "Get details about a release",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Get detailed information about a specific release.
+	Long: `Get detailed information about a specific release.
 
 The release may be identified by its number within a specific --space, the number
 cub release list shows, or by its id. Within a specific --space, it may instead be
@@ -44,7 +44,7 @@ operator pinned to this release pulls that repository at the Manifest Digest: Ar
 targetRevision, or Flux's ref.digest.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about release 3 of a space
   cub release get --space my-space 3
 
@@ -65,8 +65,8 @@ Examples:
 
   # The OCI repository and manifest digest that pin a deployment to release 3
   cub release get --space my-space 3 -o jq='.Release.OCIRepositoryURL + "@" + .Release.ManifestDigest'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: releaseGetCmdRun,
 }
 

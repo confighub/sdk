@@ -21,13 +21,13 @@ var (
 var unitTagCmd = &cobra.Command{
 	Use:   "tag <tag-slug-or-id>",
 	Short: "Add or remove tags to/from unit revisions (supports space/tag syntax)",
-	Long: getCommandHelp(`Add or remove tags to/from unit revisions using bulk operations.
+	Long: `Add or remove tags to/from unit revisions using bulk operations.
 
 This command allows you to tag specific revisions of units with a tag identifier.
 Use bulk selection options to tag multiple units at once.
 
 Tag a specific revision type:
-`+"```"+`
+` + "```" + `
   --revision HeadRevisionNum     Tag the head revision (default)
   --revision LastReleasedRevisionNum  Tag the last released revision
   --revision 42                  Tag revision 42
@@ -36,7 +36,7 @@ Tag a specific revision type:
   --revision Before:Tag:release-v1  Tag the revision before another tag's
   --revision Remove              Remove the tag from the revision
   --revision -                   Remove the tag (shorthand for Remove)
-`+"```"+`
+` + "```" + `
 
 --move moves the tag from the revision it marks on each selected unit to the
 revision named, and refuses a unit it marks no revision of. Tags a changeset, a
@@ -48,7 +48,7 @@ revision, to one with validation errors, or at all in a space where a release
 has been published at it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Tag head revision of a single unit
   cub unit tag --space my-space my-tag --unit my-unit
 
@@ -72,8 +72,8 @@ Examples:
 
   # Release a fix made in review with a change order: move its release tag to the fixed revision
   cub unit tag ChangeOrder:base/bump-image --move --revision HeadRevisionNum --space staging --unit web
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(1), // Require tag slug or ID
 	RunE:        unitTagCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

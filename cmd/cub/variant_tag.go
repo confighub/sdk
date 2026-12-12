@@ -27,7 +27,7 @@ var variantTagCmd = &cobra.Command{
 	Use:         "tag [<variant>] <tag>",
 	Short:       "Add, move or remove a tag on the units of one or more variants",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Add a tag to a revision of each unit in one or more variant spaces, move it, or remove it.
+	Long: `Add a tag to a revision of each unit in one or more variant spaces, move it, or remove it.
 
 The spaces are the variant named as an argument, or those --where-space selects, or those
 --change-order names -- its origins and the spaces it is headed for -- narrowed to one
@@ -53,7 +53,7 @@ revision, to one with validation errors, or at all in a space where a release ha
 published at it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Tag the head revision of every unit of a variant.
   cub variant tag apptique/prod pre-tls-change
 
@@ -65,8 +65,8 @@ Examples:
 
   # The same, in one space, for the workloads only.
   cub variant tag apptique-staging ChangeOrder:apptique-base/bump-image --move --where "Slug LIKE 'deployment-%'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(1, 2),
 	RunE: variantTagCmdRun,
 }

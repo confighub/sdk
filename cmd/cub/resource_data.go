@@ -26,7 +26,8 @@ The resource is named the way kubectl names one, as <kind>/<name>, or
 <kind>/<namespace>/<name> when the name is held in several namespaces. The kind is matched
 in any case and takes kubectl's .group suffix (Ingress.networking.k8s.io) when the kind
 alone is ambiguous. It has to match exactly one resource among the units --space, --variant
-and --where select; none, or several, is an error that lists what matched.
+and --where select; none, or several, is an error that lists what matched. 'cub resource list'
+lists resources with the units that hold them and their types.
 
 Examples:
 ` + "```" + `
@@ -40,9 +41,7 @@ Examples:
   cub resource data Namespace/shop
 ` + "```" + `
 `
-	agentContext := `This reads one resource without naming the unit that holds it. To read a whole unit, use
-'cub unit data'; to list resources with their units and types, 'cub resource list'.`
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 func init() {

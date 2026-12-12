@@ -32,7 +32,7 @@ var channelCreateCmd = &cobra.Command{
 	Use:   "create [<name>]",
 	Short: "Create a channel or clone channels",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Create a Channel in a space, or clone channels.
+	Long: `Create a Channel in a space, or clone channels.
 
 Its commands, the ones it handles, and its subscriptions, the events it watches, are fields
 of the channel: give them in the JSON --from-stdin or --filename takes, or with --commands
@@ -47,7 +47,7 @@ subscriptions and permissions, and none of its runs; it starts reading the event
 channel does, at its tail.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Create a channel and let a service account claim it
   cub channel create --space previews preview-bot --permission Claim:serviceaccount:preview-bot
 
@@ -60,8 +60,8 @@ Examples:
   # Clone a channel once per region, labeled with it
   cub channel create --space dev --channel k8sbot --variant-labels 'region=us|eu' \
     --name-pattern 'template:{{.SourceEntitySlug}}-{{.Labels.region}}'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        channelCreateCmdRun,
 }
@@ -81,6 +81,7 @@ func init() {
 	channelCreateCmd.Flags().StringSliceVar(&channelCreateArgs.namePrefixes, "name-prefix", []string{}, "prefixes naming the clones (can be repeated or comma-separated)")
 	channelCreateCmd.Flags().StringSliceVar(&channelCreateArgs.variantLabels, "variant-labels", []string{}, "labels for the clones, one clone per combination, in the format of key1=value1|value2,key2=value1|value2|value3")
 	channelCreateCmd.Flags().StringVar(&channelCreateArgs.namePattern, "name-pattern", "", "a pattern naming the clones, with --variant-labels; prefix 'template:' to use a Go template with .SourceEntitySlug for the source's name and .Labels for the variant labels, as in 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
+	groupBulkCreateFlags(channelCreateCmd, "channel")
 	addBackingUnitFlags(channelCreateCmd, "Channel", false, true)
 	addFromBackingUnitsFlags(channelCreateCmd, "Channel", true)
 	channelCmd.AddCommand(channelCreateCmd)

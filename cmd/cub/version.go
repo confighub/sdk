@@ -20,7 +20,7 @@ var (
 var versionCmd = &cobra.Command{
 	Use:   "version",
 	Short: "Show client and server version, commit, and build date",
-	Long: getCommandHelp(`Show client and server version, commit, and build date.
+	Long: `Show client and server version, commit, and build date.
 
 The client version is printed first. The server's is fetched from the server of the
 current context; when it cannot be fetched, the reason is printed to stderr and the
@@ -30,7 +30,7 @@ a script can tell a cub that works against its server from one that does not.
 
 Examples:
   cub version
-  cub version --client`, "Authentication not required."),
+  cub version --client`,
 	Args: cobra.NoArgs,
 	RunE: versionCmdRun,
 }

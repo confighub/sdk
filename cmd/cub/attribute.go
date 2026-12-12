@@ -10,12 +10,12 @@ import (
 var attributeCmd = &cobra.Command{
 	Use:   "attribute",
 	Short: "Attribute commands",
-	Long: getCommandHelp(`The attribute subcommands are used to manage attributes.
+	Long: `The attribute subcommands are used to manage attributes.
 
 Attributes define dynamic configuration properties that register getter and setter functions
 in a Space's function executor. They enable per-Space customization of the function registry
 by specifying paths within resource types that can be read and written using generated
-get-<slug> and set-<slug> functions.`, ""),
+get-<slug> and set-<slug> functions.`,
 	PersistentPreRunE: spacePreRunE,
 }
 

@@ -24,19 +24,19 @@ var groupAddCmd = &cobra.Command{
 	Use:   "add <group> <member>",
 	Short: "Add a service account to a group",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Add a member to a group, so that the group's grants in entities' Permissions apply to it.
+	Long: `Add a member to a group, so that the group's grants in entities' Permissions apply to it.
 The member is named as in --permission: serviceaccount:<name> names a service account. People's
 groups are managed in the identity provider, so a user cannot be added here. A service account
 picks up the change the next time it authenticates.
 
-`+groupMemberAuthorization+`
+` + groupMemberAuthorization + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Add a service account to a group
   cub group add my-group serviceaccount:deploy-bot
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: func(_ *cobra.Command, args []string) error {
 		return changeGroupMember(args, func(ctx context.Context, groupID, userID uuid.UUID) (*goclientnew.User, error) {
 			res, err := cubClientNew.AddGroupBotUserWithResponse(ctx, groupID, userID)
@@ -52,17 +52,17 @@ var groupRemoveCmd = &cobra.Command{
 	Use:   "remove <group> <member>",
 	Short: "Remove a service account from a group",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Remove a member from a group. The member is named as in --permission: serviceaccount:<name>
+	Long: `Remove a member from a group. The member is named as in --permission: serviceaccount:<name>
 names a service account. A service account keeps the group until it next authenticates.
 
-`+groupMemberAuthorization+`
+` + groupMemberAuthorization + `
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Remove a service account from a group
   cub group remove my-group serviceaccount:deploy-bot
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: func(_ *cobra.Command, args []string) error {
 		return changeGroupMember(args, func(ctx context.Context, groupID, userID uuid.UUID) (*goclientnew.User, error) {
 			res, err := cubClientNew.RemoveGroupBotUserWithResponse(ctx, groupID, userID)

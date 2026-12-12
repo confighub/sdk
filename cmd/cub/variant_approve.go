@@ -34,12 +34,12 @@ var variantApproveCmd = &cobra.Command{
 	Use:         "approve [<variant>]",
 	Short:       "Approve the units of one or more variants",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Approve one revision of each unit in one or more variant spaces.
+	Long: `Approve one revision of each unit in one or more variant spaces.
 
 An approval is an attestation of type Approval, recorded per space and covering specific
 revisions: the ones approved, and later revisions of the same unit with identical
 content. A new revision with different content is not approved until someone approves
-it. See `+"`cub attestation`"+`.
+it. See ` + "`cub attestation`" + `.
 
 The spaces are the one named as an argument, or those --where-space selects, or those
 --change-order names -- its origins and the spaces it is headed for -- narrowed to one
@@ -58,7 +58,7 @@ Release:<release-number>, optionally prefixed with Before:. A unit with no such 
 --reject records a rejection instead, and --note says why.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Approve the change that has reached this variant, then release it.
   cub variant approve apptique-dev
   cub release publish apptique-dev
@@ -77,8 +77,8 @@ Examples:
 
   # Reject it in one of them.
   cub variant approve apptique-staging-eu --change-order apptique-base/checkout-v42 --reject --note "breaks the EU ingress"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: variantApproveCmdRun,
 }

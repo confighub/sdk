@@ -28,6 +28,10 @@ var backingUnitArgs struct {
 	fromRefs bool
 }
 
+// backingUnitsFlagGroup is the group of a command's flags that write entities with their
+// backing Units, which most runs of the command do not use.
+const backingUnitsFlagGroup = "backing-units"
+
 // addBackingUnitFlags adds --with-backing-units to a command that creates or updates entities, and
 // --backing-unit-space where the entity is in no Space of its own. A create of one entity passes
 // them on; an update of one entity runs as the command's bulk patch of it alone.
@@ -37,7 +41,9 @@ func addBackingUnitFlags(cmd *cobra.Command, entityName string, organizationLeve
 	if organizationLevel {
 		cmd.Flags().StringVar(&backingUnitArgs.backingUnitSpace, "backing-unit-space", "",
 			fmt.Sprintf("space, by slug or UUID, for the backing Units --with-backing-units creates; required with it, since %s %s is in no space of its own", indefiniteArticle(entityName), entityName))
+		groupFlags(cmd, backingUnitsFlagGroup, "backing-unit-space")
 	}
+	groupFlags(cmd, backingUnitsFlagGroup, "with-backing-units")
 	run := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if backingUnitArgs.backingUnitSpace != "" && !backingUnitArgs.withBackingUnits {
@@ -62,10 +68,12 @@ func addFromBackingUnitsFlags(cmd *cobra.Command, entityName string, create bool
 		cmd.Flags().StringVar(&backingUnitArgs.filterUnit, "filter-unit", "", "filter, by slug or UUID, over Units selecting those to create from, with --from-backing-units")
 		cmd.Flags().BoolVar(&backingUnitArgs.patchExisting, "patch-existing", false,
 			fmt.Sprintf("with --from-backing-units, patch %s %s a selected Unit already backs with what the Unit holds that it has not taken yet, rather than report that the Unit backs it", indefiniteArticle(entityName), entityName))
+		groupFlags(cmd, backingUnitsFlagGroup, "where-unit", "filter-unit", "patch-existing")
 	} else {
 		cmd.Flags().BoolVar(&backingUnitArgs.fromBackingUnits, "from-backing-units", false,
 			fmt.Sprintf("patch each %s selected with what its backing Unit holds that it has not taken yet; the patch the other flags make is applied after it", entityName))
 	}
+	groupFlags(cmd, backingUnitsFlagGroup, "from-backing-units")
 	run := cmd.RunE
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		if create && len(args) > 0 && backingUnitArgs.fromBackingUnits {

@@ -21,7 +21,7 @@ import (
 var draftCmd = &cobra.Command{
 	Use:               "draft",
 	Short:             "Draft a change to a space in a space of its own, then land it",
-	Long:              getCommandHelp(draftCommandGroupHelp, draftAgentContext),
+	Long:              draftCommandGroupHelp,
 	PersistentPreRunE: globalPreRun,
 }
 
@@ -56,9 +56,9 @@ A draft is named <space>/<name>, where <space> is the original space's slug or I
 <component>/<variant>, or by the draft space's own slug or ID. The draft space is named
 <space>-draft-<name>. It is in the original space's Component, with the label Stage=Draft, and
 the label Draft=<name>. It has no release target unless --release-target gives it one, for a
-preview deployment.`
+preview deployment.
 
-const draftAgentContext = `A draft is "cub variant create --syncback" with porcelain: the draft space's units have
+A draft is "cub variant create --syncback" with porcelain: the draft space's units have
 UpgradeUnit links from the original units, and the original units have MergeUnits links,
 named syncback-<draft-space>-<unit>, to the clones. Landing resolves those MergeUnits links in a
 change set of the original space; abandoning archives the draft space, which archives the
@@ -121,7 +121,7 @@ var draftCreateCmd = &cobra.Command{
 	Use:   "create <space> <name>",
 	Short: "Clone units of a space into a draft space",
 	Args:  cobra.ExactArgs(2),
-	Long: getCommandHelp(`Create a draft of a space: clone its units, or those --where selects among them, into a new
+	Long: `Create a draft of a space: clone its units, or those --where selects among them, into a new
 space named <space>-draft-<name>, with a syncback link from each original unit to its clone, so
 the changes made in the draft can be landed in the original units.
 
@@ -145,16 +145,16 @@ the draft too, like any clone. Leave drafts out by their labels: create it with 
 --where-space-field "Labels.Stage != 'Draft'", or with the stages it is meant for.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Draft a change to the deployment of acme-base.
-  cub draft create acme-base raise-web-memory --where "Slug = 'deployment'"
+  cub draft create acme-base raise-web-memory --where "Slug = 'deployment'" --change-desc "Raise the web memory limit to 1Gi"
   cub function set --space acme-base-draft-raise-web-memory --unit deployment \
-      set-container-resources web all "" 1Gi 1
+      --guard Override=Upstream set-container-resources web all "" 1Gi 1
 
   # Draft a change to every unit of a variant, and deploy the draft as a preview.
-  cub draft create acme/dev new-ingress --release-target preview/cluster
-`+"```"+`
-`, ""),
+  cub draft create acme/dev new-ingress --release-target preview/cluster --change-desc "Add an ingress for previews"
+` + "```" + `
+`,
 	RunE: draftCreateCmdRun,
 }
 
@@ -217,16 +217,16 @@ var draftListCmd = &cobra.Command{
 	Use:   "list [<space>]",
 	Short: "List open drafts",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`List the open drafts of a space, or of every space. A draft that has landed or been abandoned
+	Long: `List the open drafts of a space, or of every space. A draft that has landed or been abandoned
 is archived, and is listed with --include-hidden=Archived.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft list
   cub draft list acme-base
   cub draft list acme-base --include-hidden=Archived
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftListCmdRun,
 }
 
@@ -290,14 +290,14 @@ var draftGetCmd = &cobra.Command{
 	Use:   "get <draft>",
 	Short: "Show a draft: its spaces, its change set, and which units it changes",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Show a draft: the space it drafts, its change set once proposed, and each of its units with
+	Long: `Show a draft: the space it drafts, its change set once proposed, and each of its units with
 whether it has changes that have not landed. "cub draft diff" shows what they are.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft get acme-base/raise-web-memory
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftGetCmdRun,
 }
 
@@ -411,17 +411,17 @@ var draftDiffCmd = &cobra.Command{
 	Use:   "diff <draft>",
 	Short: "Show what a draft changes that has not landed",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Show, for each unit of the draft, what has changed in it since the revision its syncback link
+	Long: `Show, for each unit of the draft, what has changed in it since the revision its syncback link
 last merged: when the draft has not landed, everything the draft has done to the unit since it
 was cloned. That is what "cub draft land" brings home. Each unit's change is shown path by path
 with the values on both sides.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft diff acme-base/raise-web-memory
   cub draft diff acme-base/raise-web-memory -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftDiffCmdRun,
 }
 
@@ -491,7 +491,7 @@ var draftProposeCmd = &cobra.Command{
 	Use:   "propose <draft>",
 	Short: "Propose a draft for review",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Propose a draft for review: create the change set it will land in, in the original space, and
+	Long: `Propose a draft for review: create the change set it will land in, in the original space, and
 ask reviewers to look at it. The change set is named draft-<name>. It is opened on no unit, so
 the original space is not locked: "cub draft land" opens it on the original units the draft
 changed when it lands.
@@ -509,15 +509,15 @@ description and the ChangeWorkflow are set when the change set is created. The d
 changed afterwards with "cub changeset update --description"; the ChangeWorkflow cannot.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft propose acme-base/raise-web-memory --request-review alice \
       --description "Raise the web container's memory to 1Gi"
 
   # Gate landing on a ChangeWorkflow's approvals.
   cub draft propose acme-base/raise-web-memory --change-workflow platform/changeset-review \
       --request-review alice,bob
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftProposeCmdRun,
 }
 
@@ -614,7 +614,7 @@ var draftLandCmd = &cobra.Command{
 	Use:   "land <draft>",
 	Short: "Land a draft's changes in the space it drafts",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Land a draft: merge the changes made in it into the original units, in the draft's change set,
+	Long: `Land a draft: merge the changes made in it into the original units, in the draft's change set,
 and close the change set.
 
 Landing opens the draft's change set (created now, as draft-<name>, if the draft was not
@@ -665,11 +665,11 @@ links included, as the record of the change. List archived drafts with
 "cub draft list --include-hidden=Archived".
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft land acme-base/raise-web-memory --dry-run
   cub draft land acme-base/raise-web-memory
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftLandCmdRun,
 }
 
@@ -802,7 +802,7 @@ var draftSyncCmd = &cobra.Command{
 	Use:   "sync <draft>",
 	Short: "Bring what the original space changed into a draft",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Sync a draft: bring into it what its original space has changed since the draft last took it,
+	Long: `Sync a draft: bring into it what its original space has changed since the draft last took it,
 as "cub variant promote <draft-space>" does. Every unit the draft cloned is upgraded from its
 original, and units created in the original since are cloned into the draft.
 
@@ -825,12 +825,12 @@ began on them, which is what landing checks them against, and the other draft un
 as usual. No new units are cloned until it closes.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft sync acme-base/raise-web-memory --dry-run
   cub draft sync acme-base/raise-web-memory
   cub unit conflicts --space acme-base-draft-raise-web-memory deployment --dismiss
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftSyncCmdRun,
 }
 
@@ -904,7 +904,7 @@ var draftAbandonCmd = &cobra.Command{
 	Use:   "abandon <draft>",
 	Short: "Abandon a draft without landing it",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Abandon a draft: archive the draft space with everything in it, its syncback links included,
+	Long: `Abandon a draft: archive the draft space with everything in it, its syncback links included,
 and the change set it would have landed in, if it was proposed. Nothing in the original space
 changes. An abandoned draft is listed with "cub draft list --include-hidden=Archived", and can be
 brought back with "cub space unarchive --recursive".
@@ -914,10 +914,10 @@ the change is in the original space by then, so close the change set, or revert 
 "cub variant revert".
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub draft abandon acme-base/raise-web-memory
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: draftAbandonCmdRun,
 }
 

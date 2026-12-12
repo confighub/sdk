@@ -18,14 +18,16 @@ import (
 var functionReduceCmd = &cobra.Command{
 	Use:         "reduce <map-function> [<arg1> ...] --reducer <function> [--reducer-arg <arg> ...] [--group-by <expression>]",
 	Short:       "Summarize what a function returns across units",
-	Long:        getCommandHelp(functionReduceLong, functionReduceAgentContext),
+	Long:        functionReduceLong,
 	Args:        cobra.MinimumNArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        functionReduceCommandRun,
 }
 
 const functionReduceLong = `Run a function on units in a space, or across all spaces without --space, and
-summarize what it returns.
+summarize what it returns. Use it to answer a question about many units at once, such as
+counts, totals, distinct values, or rollups per space, label or target, rather than reading
+each unit's output.
 
 The function named first, the map, is run on each unit selected. It must read
 configuration and return values (an AttributeValueList), as get-starlark,
@@ -48,10 +50,13 @@ expression fails on is reported, and none of its rows is grouped.
 The reducer, --reducer, is run once on each group's rows. reduce-starlark takes
 a Starlark program defining reduce(rows), which returns a list of values, each a
 dict with at least Path and Value; 'group' is the group's key. Pass the
-reducer's arguments with --reducer-arg, once each, in order.
+reducer's arguments with --reducer-arg, once each, in order. A reducer is a function whose
+InputType is AttributeValueList; 'cub function explain reduce-starlark' shows its parameters,
+and 'cub function explain <function>' a map's OutputType.
 
 Nothing is written. The default output lists each value the reducer returned
-for each group. -o json and the other output formats show the whole response.
+for each group. -o json and the other output formats show the whole response, including the units whose map
+failed.
 
 Examples:
 ` + "```" + `
@@ -83,17 +88,6 @@ Examples:
     get-starlark "$(cat container-images.star)"
 ` + "```" + `
 `
-
-const functionReduceAgentContext = `Agent-specific guidance:
-
-- Use reduce to answer a question about many units at once (counts, totals,
-  distinct values, rollups per space, label or target) instead of fetching each
-  unit's output and summarizing it yourself.
-- The map has to be a non-mutating function returning an AttributeValueList;
-  'cub function explain FUNCTION' shows a function's OutputType.
-- The reducer is a function whose InputType is AttributeValueList, such as
-  reduce-starlark; 'cub function explain reduce-starlark' shows its parameters.
-- Use -o json to read the whole response, including the units whose map failed.`
 
 var (
 	reduceGroupBy     string

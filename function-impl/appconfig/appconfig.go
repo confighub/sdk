@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT
 
 // Package appconfig registers functions that operate on AppConfig/* toolchain
-// units. Currently the only function is render-configmap, which renders the
-// AppConfig data as a Kubernetes ConfigMap YAML document.
+// units: render-configmap, which renders the AppConfig data as a Kubernetes
+// ConfigMap YAML document, and delete-confighub-metadata, which removes the
+// configHub block from the file.
 package appconfig
 
 import (
@@ -17,4 +18,5 @@ import (
 // addition to the standard generic function registration.
 func RegisterFunctions(converter configkit.ConfigConverter, resourceProvider yamlkit.ResourceProvider, fh handler.FunctionRegistry) {
 	registerRenderConfigMap(fh, converter, resourceProvider)
+	registerDeleteConfigHubMetadata(fh, resourceProvider)
 }

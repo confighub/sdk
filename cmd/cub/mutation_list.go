@@ -18,7 +18,7 @@ import (
 var mutationListCmd = &cobra.Command{
 	Use:   "list <unit>",
 	Short: "List mutations",
-	Long: getCommandHelp(`List mutations for a unit in a space. Mutations track the history of detailed mutations made to a unit's configuration.
+	Long: `List mutations for a unit in a space. Mutations track the history of detailed mutations made to a unit's configuration.
 
 The default output identifies each mutation and shows what produced it: the Link, Trigger or
 Invocation behind it and the function it ran. -o wide adds the timestamp, the Subgroup, and the
@@ -26,21 +26,18 @@ replay outcome -- what a merge did with the mutation, which is what says whether
 re-ran downstream or the merge patched its result across instead.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all mutations for a unit
   cub mutation list --space my-space my-ns
 
   # List mutations without headers
   cub mutation list --space my-space --no-headers my-ns
 
-  # List mutations in JSON format
-  cub mutation list --space my-space -o json my-ns
-
   # List mutations of a unit named by its ID instead of its slug
   cub mutation list --space my-space 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
 
   # List mutations with custom JQ filter
-  cub mutation list --space my-space -o jq='.[].MutationNum' my-ns
+  cub mutation list --space my-space -o jq='.[].Mutation.MutationNum' my-ns
 
   # List mutations with specific criteria
   cub mutation list --space my-space --where 'MutationNum > 1' my-ns
@@ -57,8 +54,11 @@ Examples:
 
   # List changes written under a clearance for a reason
   cub mutation list --space my-space --where "Clearance.*.Key = 'RunAsRoot'" my-ns
-`+"```"+`
-`, ""),
+
+  # List mutations in JSON format
+  cub mutation list --space my-space -o json my-ns
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: mutationListCmdRun,
 }

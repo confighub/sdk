@@ -19,18 +19,18 @@ import (
 var auditReportCmd = &cobra.Command{
 	Use:   "report <name>",
 	Short: "Run an audit report",
-	Long: getCommandHelp(`Run an audit report over the audit events that occurred at or after --since and
+	Long: `Run an audit report over the audit events that occurred at or after --since and
 before --until, both RFC 3339 times. A report is one or more filters over the audit events; the
 events they match are listed oldest first, each once, with Users and Groups named where they can be
 read.
 
 Reports:
-`+auditReportList()+`
+` + auditReportList() + `
 -o csv writes the report as CSV, for a spreadsheet or another tool. The other -o formats work as
 they do for cub audit list.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Who changed access in November
   cub audit report AccessChanges --since 2026-11-01T00:00:00Z --until 2026-12-01T00:00:00Z
 
@@ -39,8 +39,8 @@ Examples:
 
   # Everything one User did, or a bot or automation did for them
   cub audit report UserActivity --user jane@example.com --since 2026-11-01T00:00:00Z --until 2026-12-01T00:00:00Z
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: auditReportCmdRun,
 }

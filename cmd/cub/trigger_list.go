@@ -16,24 +16,15 @@ import (
 var triggerListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List triggers",
-	Long: getCommandHelp(`List triggers you have access to in a space or across all spaces. The output includes slugs, space slugs, the pack each belongs to (its `+constants.PackLabel+` label), whether each validates, is disabled, or only warns, the priority of a validating trigger's policy (its `+constants.TriggerPriorityAnnotation+` annotation), the controls it covers (its `+constants.TriggerControlsAnnotation+` annotation, a run of consecutive numbers written as its first and last), and the invocation it runs, if any. What a trigger runs is shown with --columns, as in --columns Name,Event,ToolchainType,Channel.Slug,FunctionName,Arguments, and by trigger get.
+	Long: `List triggers you have access to in a space or across all spaces. The output includes slugs, space slugs, the pack each belongs to (its ` + constants.PackLabel + ` label), whether each validates, is disabled, or only warns, the priority of a validating trigger's policy (its ` + constants.TriggerPriorityAnnotation + ` annotation), the controls it covers (its ` + constants.TriggerControlsAnnotation + ` annotation, a run of consecutive numbers written as its first and last), and the invocation it runs, if any. What a trigger runs is shown with --columns, as in --columns Name,Event,ToolchainType,Channel.Slug,FunctionName,Arguments, and by trigger get.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all triggers in a space with headers
   cub trigger list --space my-space
 
   # List triggers across all spaces
   cub trigger list --where "Event = 'Mutation'"
-
-  # List triggers without headers for scripting
-  cub trigger list --space my-space --no-headers
-
-  # List triggers in JSON format
-  cub trigger list --space my-space -o json
-
-  # List only trigger names
-  cub trigger list --space my-space --no-headers -o name
 
   # List triggers with a specific event type
   cub trigger list --space my-space --where "Event = 'Mutation'"
@@ -67,8 +58,17 @@ Examples:
 
   # Find the trigger that covers a control
   cub trigger list --where "Annotations.Controls LIKE '%CH-0301%'"
-`+"```"+`
-`, ""),
+
+  # List triggers without headers for scripting
+  cub trigger list --space my-space --no-headers
+
+  # List triggers in JSON format
+  cub trigger list --space my-space -o json
+
+  # List only trigger names
+  cub trigger list --space my-space --no-headers -o name
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        triggerListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

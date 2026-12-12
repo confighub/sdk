@@ -24,29 +24,29 @@ import (
 var commandCmd = &cobra.Command{
 	Use:   "command",
 	Short: "List the commands channels declare, and run them",
-	Long: getCommandHelp(`List the commands channels declare, and run them.
+	Long: `List the commands channels declare, and run them.
 
 A command is declared on a Channel and executed by the client that holds the channel. Running
 one creates a run: the request, delivered to the client over the channel, and the outcome the
-client reports. "cub commandrun" reads the runs back.`, ""),
+client reports. "cub commandrun" reads the runs back.`,
 	PersistentPreRunE: spacePreRunE,
 }
 
 var commandListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List the commands channels declare",
-	Long: getCommandHelp(`List the commands channels declare, with the channel declaring each: across the
+	Long: `List the commands channels declare, with the channel declaring each: across the
 organization, or in one space with --space. A command two channels declare is listed under both.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Every command, organization-wide
   cub command list
 
   # The commands runnable in a space
   cub command list --space previews
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandListCmdRun,
 }
@@ -55,14 +55,14 @@ var commandGetCmd = &cobra.Command{
 	Use:   "get <command>",
 	Short: "Get a command's signature, and who declares it",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get a command: its options and what it returns, as each channel declaring it declares them.
+	Long: `Get a command: its options and what it returns, as each channel declaring it declares them.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub command get preview.deploy
   cub command get --space previews preview.deploy -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandGetCmdRun,
 }
@@ -71,7 +71,7 @@ var commandRunCmd = &cobra.Command{
 	Use:   "run <command> [option=value ...]",
 	Short: "Run a command on a channel",
 	Args:  cobra.MinimumNArgs(1),
-	Long: getCommandHelp(`Run a command, and by default wait for its outcome.
+	Long: `Run a command, and by default wait for its outcome.
 
 The command is resolved to the one channel that declares it, across the organization, or in one
 space with --space; a command several channels declare has to name its channel with --channel.
@@ -86,7 +86,7 @@ client answers. A channel whose client is not connected holds the run until its 
 permission to use it, and creates nothing.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Deploy a preview, waiting for the outcome
   cub command run preview.deploy pr=42 sha=0123abcd
 
@@ -95,8 +95,8 @@ Examples:
 
   # Options as JSON, with a two-minute deadline
   cub command run preview.delete --params '{"pr": 42}' --deadline 2m
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandRunCmdRun,
 }

@@ -13,15 +13,21 @@ import (
 var tagListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List tags",
-	Long: getCommandHelp(`List tags you have access to in a space or across all spaces.
+	Long: `List tags you have access to in a space or across all spaces.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all tags in a space with headers
   cub tag list --space my-space
 
   # List tags across all spaces
   cub tag list --where "Labels.version = '1.0'"
+
+  # List tags with specific labels
+  cub tag list --space my-space --where "Labels.environment = 'production'"
+
+  # List tags created after a specific date
+  cub tag list --space my-space --where "CreatedAt > '2024-01-01'"
 
   # List tags without headers for scripting
   cub tag list --space my-space --no-headers
@@ -31,14 +37,8 @@ Examples:
 
   # List only tag names
   cub tag list --space my-space --no-headers -o name
-
-  # List tags with specific labels
-  cub tag list --space my-space --where "Labels.environment = 'production'"
-
-  # List tags created after a specific date
-  cub tag list --space my-space --where "CreatedAt > '2024-01-01'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        tagListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

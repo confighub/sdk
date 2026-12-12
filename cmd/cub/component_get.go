@@ -20,7 +20,7 @@ var componentGetCmd = &cobra.Command{
 	Use:   "get <name or id>",
 	Short: "Get details about a component",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a Component entity, including which ChangeWorkflows its promotions and releases may use, whether one is required, and whether changes to its variants must be tracked by a ChangeSet or ChangeOrder.
+	Long: `Get detailed information about a Component entity, including which ChangeWorkflows its promotions and releases may use, whether one is required, and whether changes to its variants must be tracked by a ChangeSet or ChangeOrder.
 
 The Owner row is the Component's own Owner label when it has one. Otherwise it is the Owner label
 all of the Component's spaces share with one value, and it is empty when they disagree, when one of
@@ -28,7 +28,7 @@ them has no Owner label, or when the Component has no spaces. -o json and -o jq 
 Component as stored, so .Component.Labels.Owner is its own label only.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get component details in table format
   cub component get my-app
 
@@ -37,8 +37,8 @@ Examples:
 
   # Get the component's ID
   cub component get my-app -o jq=.Component.ComponentID
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: componentGetCmdRun,
 }
 

@@ -13,7 +13,7 @@ import (
 var contextGetCmd = &cobra.Command{
 	Use:   "get [context-name]",
 	Short: "Get context information",
-	Long: getCommandHelp(`Get information about a specific context or the current context.
+	Long: `Get information about a specific context or the current context.
 
 This command does not contact the server. It reads the locally stored context and the
 saved access token, and reports a "Token Status" of valid or expired by inspecting the
@@ -21,14 +21,14 @@ token's expiration claim locally. To verify authentication against the server, u
 'cub auth status' instead.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get current context information
   cub context get
 
   # Get specific context information
   cub context get prod-acme
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(0, 1),
 	RunE: contextGetCmdRun,
 }

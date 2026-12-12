@@ -16,10 +16,10 @@ var releaseWithdrawCmd = &cobra.Command{
 	Short:       "Withdraw a release",
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Withdraw a release, identified by its globally-unique release ID.
+	Long: `Withdraw a release, identified by its globally-unique release ID.
 
 Withdrawal takes the release out of service: it is no longer published for download,
-but the release itself is retained. Use `+"`cub release delete`"+` to remove it.
+but the release itself is retained. Use ` + "`cub release delete`" + ` to remove it.
 
 Withdrawing changes what is served to the cluster behind the release Target, so,
 as publishing does, it requires TargetEditChildren on the release's Space, as well
@@ -41,10 +41,10 @@ to match the release served in its place: on for each Unit it deploys, off for t
 others either release bundled.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub release withdraw 61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: releaseWithdrawCmdRun,
 }
 

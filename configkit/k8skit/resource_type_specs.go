@@ -309,17 +309,21 @@ const (
 )
 
 // ConfigMapHashAnnotationPrefix starts the pod-template annotation carrying the hash of one
-// ConfigMap the pod template uses. Its value is the named placeholder for the ConfigMap's
-// name, which Needs/Provides fills with that ConfigMap's hash and no other's.
+// ConfigMap the pod template uses. A TransformPaths Link from the workload's Unit to the
+// ConfigMap's Unit fills it with the ConfigMap's hash.
 const ConfigMapHashAnnotationPrefix = "hash.confighub.com/"
+
+// InitialConfigMapHash is the value a hash annotation starts with, until the Link hashing the
+// ConfigMap fills it. It is not a placeholder, so Needs/Provides doesn't bind it: that Link is
+// its only writer.
+const InitialConfigMapHash = ""
 
 // maxAnnotationNameLength is the most an annotation key may hold after its prefix.
 const maxAnnotationNameLength = 63
 
 // ConfigMapHashAnnotation is the pod-template annotation key for the hash of the ConfigMap
-// called configMapName. The key only has to be distinct and valid, since matching reads the
-// ConfigMap from the annotation's value: a name too long for an annotation key is cut short
-// and followed by a hash of the whole name.
+// called configMapName. The key only has to be distinct and valid: a name too long for an
+// annotation key is cut short and followed by a hash of the whole name.
 func ConfigMapHashAnnotation(configMapName string) string {
 	if len(configMapName) <= maxAnnotationNameLength {
 		return ConfigMapHashAnnotationPrefix + configMapName

@@ -14,7 +14,7 @@ import (
 var changesetDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a changeset or multiple changesets",
-	Long: getCommandHelp(`Delete a changeset or multiple changesets using bulk operations.
+	Long: `Delete a changeset or multiple changesets using bulk operations.
 
 --archive keeps the change set rather than deleting it: it stays, hidden with the reason Archived
 and named by a slug made from its ID, until it is unarchived with cub changeset unarchive. Its start
@@ -24,16 +24,16 @@ refuse the archive, unless --detach detaches them. Delete an archived change set
 good.
 
 Single changeset delete:
-`+"```"+`
+` + "```" + `
   cub changeset delete my-changeset
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple changesets at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all changesets created before a specific date
   cub changeset delete --space my-space --where "CreatedAt < '2024-01-01'"
 
@@ -45,15 +45,15 @@ Examples:
 
   # Delete specific changesets by slug
   cub changeset delete --changeset old-changeset,deprecated-changeset
-`+"```"+`
+` + "```" + `
 
 A change set is not deleted while revisions or units outside the delete are in it, or its tags
 mark revisions there. The error names them. Pass --detach to take them out of the change set as
 part of the delete:
-`+"```"+`
+` + "```" + `
   cub changeset delete --detach my-changeset
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        changesetDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

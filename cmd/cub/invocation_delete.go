@@ -14,7 +14,7 @@ import (
 var invocationDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete an invocation or multiple invocations",
-	Long: getCommandHelp(`Delete an invocation or multiple invocations using bulk operations.
+	Long: `Delete an invocation or multiple invocations using bulk operations.
 
 --archive keeps the invocation rather than deleting it: it stays, hidden with the reason Archived
 and named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -22,16 +22,16 @@ with cub invocation unarchive. It is refused while a live trigger, link or chang
 Delete an archived invocation to delete it for good.
 
 Single invocation delete:
-`+"```"+`
+` + "```" + `
   cub invocation delete my-invocation
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple invocations at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all invocations for a specific function
   cub invocation delete --space my-space --where "FunctionInvocations.*.FunctionName = 'vet-celexpr'"
 
@@ -43,8 +43,8 @@ Examples:
 
   # Delete specific invocations by slug
   cub invocation delete --space my-space --invocation my-invocation,another-invocation
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        invocationDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

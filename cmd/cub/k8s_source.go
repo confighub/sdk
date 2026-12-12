@@ -26,7 +26,7 @@ import (
 var k8sSourceCmd = &cobra.Command{
 	Use:   "source <kind> <name>",
 	Short: "Find the ConfigHub source of a Kubernetes resource",
-	Long: getCommandHelp(`Retrieve a Kubernetes resource and trace it back to its ConfigHub unit.
+	Long: `Retrieve a Kubernetes resource and trace it back to its ConfigHub unit.
 
 This command gets a Kubernetes resource and uses ConfigHub annotations to determine
 which unit manages the resource. It then opens a browser window to view the unit
@@ -43,7 +43,7 @@ The kubeconfig file is loaded with the following precedence:
   3. $HOME/.kube/config (default)
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Find the source of a deployment
   cub k8s source deployment my-app
 
@@ -55,8 +55,8 @@ Examples:
 
   # Use a specific kubeconfig file
   cub k8s source deployment my-app --kubeconfig /path/to/config
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(2),
 	RunE: k8sSourceCmdRun,
 }

@@ -35,67 +35,30 @@ and otherwise read from stdin using the flag --from-stdin or --replace-from-stdi
 Unit configuration data can be provided in multiple ways:
 
   1. From a local or remote configuration file, or from stdin (by specifying "-")
-  2. By restoring to a previous revision (using --restore)
-  3. By upgrading from the upstream unit (using --upgrade)
-  4. By performing a 3-way merge with another unit (using --merge-source, --merge-base, --merge-end)
-  5. By emptying it (using --empty). The next release of its space bundles it empty, which removes
+  2. By restoring to a previous revision (using --restore; "cub unit restore" does only this)
+  3. By upgrading from the upstream unit (using --upgrade; "cub unit upgrade" does only this)
+  4. By performing a 3-way merge with another unit (using --merge-source, --merge-base, --merge-end;
+     "cub unit merge" does only this)
+  5. By resolving the unit's links (using --resolve; "cub unit resolve" does only this)
+  6. By emptying it (using --empty). The next release of its space bundles it empty, which removes
      what earlier releases deployed of it, and takes off the Released delete gate those releases
      put on it, after which it can be deleted or archived. A destroy gate on the unit refuses that
      release, not the emptying
 
+An update takes one of them.
+
 Examples:
 ` + "```" + `
   # Update a unit from a local YAML file
-  cub unit update --space my-space myunit config.yaml
+  cub unit update --space my-space myunit config.yaml --change-desc "Update myunit"
 
-  # Update a unit from a file:// URL
-  cub unit update --space my-space myunit file:///path/to/config.yaml
+  # Restore a unit to revision 5, or upgrade it from its upstream unit; "cub unit restore --help"
+  # and "cub unit upgrade --help" describe the revisions each takes
+  cub unit update --space my-space myunit --restore 5 --change-desc "Restore myunit to revision 5"
+  cub unit update --space my-space myunit --upgrade --change-desc "Take in the upstream changes"
 
-  # Update a unit from a remote HTTPS URL
-  cub unit update --space my-space myunit https://example.com/config.yaml
-
-  # Update a unit with config from stdin
-  cub unit update --space my-space myunit -
-
-  # Combine Unit JSON metadata from stdin with config data from file
-  cub unit update --space my-space myunit config.yaml --from-stdin
-
-  # Restore a unit to revision 5
-  cub unit update --space my-space myunit --restore 5
-
-  # Restore a unit to 2 revisions ago (relative to head). A promotion or upload that walked a
-  # range of upstream changes wrote one revision per change, so to undo one of those, restore
-  # Before:ChangeOrder:<slug> or Before:ChangeSet:<slug> instead of counting back
-  cub unit update --space my-space myunit --restore -2
-
-  # Restore a unit using a specific revision ID
-  cub unit update --space my-space myunit --restore 550e8400-e29b-41d4-a716-446655440000
-
-  # Restore a unit to the revision last published in a Release. For a backing unit, that is
-  # the revision its entity holds
-  cub unit update --space my-space myunit --restore LastReleasedRevisionNum
-
-  # Restore a unit to a tagged revision (supports space/tag syntax)
-  cub unit update --space my-space myunit --restore Tag:release-v1.0
-  cub unit update --space my-space myunit --restore Tag:production/hotfix-patch
-
-  # Restore a unit to the end of a changeset (supports space/changeset syntax)
-  cub unit update --space my-space myunit --restore ChangeSet:feature-rollout
-  cub unit update --space my-space myunit --restore ChangeSet:dev-space/bug-fixes
-
-  # Upgrade a unit to match its upstream unit
-  cub unit update --space my-space myunit --upgrade
-
-  # Upgrade only as far as a point in the upstream's history, leaving later changes behind
-  cub unit update --space my-space myunit --upgrade --merge-end ChangeSet:upstream-space/release-42
-  cub unit update --space my-space myunit --upgrade --merge-end Tag:v1.0
-
-  # Promote a change order: it supplies the range, and units outside it are passed over
-  cub unit update --patch --space my-space --where "UpstreamRevisionNum > 0" \
-      --upgrade --change-order base-space/release-42 --change-desc "Take release-42"
-
-  # Undo that promotion, however many revisions it made, recording it against the change order
-  # ("cub variant demote" is this over a whole space, and selects the units for you)
+  # Undo a promotion of a change order, however many revisions it made, recording it against the
+  # change order ("cub variant demote" is this over a whole space, and selects the units for you)
   cub unit update --patch --space my-space --where "UpstreamRevisionNum > 0" \
       --restore Before:ChangeOrder:base-space/release-42 --change-order base-space/release-42 \
       --change-desc "Roll release-42 back"
@@ -103,19 +66,14 @@ Examples:
   # Update with a change description
   cub unit update --space my-space myunit config.yaml --change-desc "Updated database configuration"
 
-  # Perform a 3-way merge with another unit
-  cub unit update --space my-space myunit --merge-source other-unit --merge-base LastReleasedRevisionNum --merge-end HeadRevisionNum
-
-  # Merge with specific revisions
-  cub unit update --space my-space myunit --merge-source upstream-unit --merge-base Tag:v1.0 --merge-end 42
-
-  # Merge with the unit itself (self-merge). The range reversed, with --squash, takes a change
-  # back and keeps what came after it, which "cub unit revert" and "cub variant revert" do for you
-  cub unit update --space my-space myunit --merge-source Self --merge-base LastReleasedRevisionNum --merge-end HeadRevisionNum
+  # Merge another unit's changes after a tag, or resolve the unit's links; "cub unit merge --help"
+  # and "cub unit resolve --help" describe each
+  cub unit update --space my-space myunit --merge-source other-unit --merge-base Tag:v1.0 --merge-end HeadRevisionNum --change-desc "Merge the changes since v1.0 from other-unit"
+  cub unit update --space my-space myunit --resolve "Link:*" --change-desc "Fill in the values from Links"
 
 Patch Mode Examples:
   # Individual patch with labels
-  cub unit update --patch --space my-space myunit --label version=1.2
+  cub unit update --patch --space my-space myunit --label version=1.2 --change-desc "Label myunit version 1.2"
 
   # Patch with data from file plus metadata changes
   cub unit update --patch --space my-space myunit --filename patch.json --change-desc "Updated annotations" --label patched=true
@@ -123,86 +81,33 @@ Patch Mode Examples:
   # Bulk patch with change description and labels
   cub unit update --space my-space --patch --where "Slug LIKE 'app-%'" --change-desc "Metadata review" --label reviewed=2024-01
 
-  # Bulk patch across all spaces with metadata
-  cub unit update --patch --where "UpstreamUnitID IS NOT NULL" --change-desc "Upgrade all" --upgrade
-
-  # Bulk restore with change description
-  cub unit update --space my-space --patch --where "Slug IN ('unit1', 'unit2')" --restore LastReleasedRevisionNum --change-desc "Restored to last released revision"
-
   # Empty a unit, so that the next release removes what it deployed
   cub unit update --space my-space myunit --empty --change-desc "The cache moved to the platform cluster"
 
   # Empty every unit in a space, to take the whole deployment down at its next release
-  cub unit update --space my-space --patch --where "Slug != ''" --empty
+  cub unit update --space my-space --patch --where "Slug != ''" --empty --change-desc "Empty every unit in my-space"
 
   # Leave units out of their space's releases
-  cub unit update --space my-space --patch --where "Labels.Tier = 'scratch'" --unreleasable
+  cub unit update --space my-space --patch --where "Labels.Tier = 'scratch'" --unreleasable --change-desc "Make the scratch units unreleasable"
 
-  # Bulk patch with data from stdin plus metadata (just an example; use --unreleasable for this case)
+  # Bulk patch with data from stdin plus metadata (just an example; use --unreleasable=false for this case)
   echo '{"Unreleasable": false}' | cub unit update --patch --unit unit1,unit2,unit3 --from-stdin --change-desc "Released again"
+
+  # Update a unit from a file:// URL
+  cub unit update --space my-space myunit file:///path/to/config.yaml --change-desc "Update myunit"
+
+  # Update a unit from a remote HTTPS URL
+  cub unit update --space my-space myunit https://example.com/config.yaml --change-desc "Update myunit"
+
+  # Update a unit with config from stdin
+  cub unit update --space my-space myunit - --change-desc "Update myunit"
+
+  # Combine Unit JSON metadata from stdin with config data from file
+  cub unit update --space my-space myunit config.yaml --from-stdin --change-desc "Update myunit"
 ` + "```" + `
 `
 
-	agentContext := `Essential for maintaining and evolving configuration in ConfigHub.
-
-Agent update workflow:
-1. Identify the unit to update by slug or ID
-2. Choose update method: new config, restore, or upgrade
-3. Update unit and wait for triggers to complete validation
-4. Check for any validation issues or validation errors
-
-Update methods:
-
-From local file:
-  cub unit update --space SPACE my-unit config.yaml
-
-From stdin (useful for programmatic updates):
-  cat config.yaml | cub unit update --space SPACE my-unit -
-
-Restore to previous revision:
-  cub unit update --space SPACE my-unit --restore 3
-
-Restore using revision ID, tag, changeset, or special values:
-  cub unit update --space SPACE my-unit --restore 550e8400-e29b-41d4-a716-446655440000
-  cub unit update --space SPACE my-unit --restore Tag:release-v1.0
-  cub unit update --space SPACE my-unit --restore ChangeSet:feature-deploy
-  cub unit update --space SPACE my-unit --restore LastReleasedRevisionNum
-
-Upgrade from upstream:
-  cub unit update --space SPACE my-unit --upgrade
-
-Bulk patch operations:
-  cub unit update --space my-space --patch --where "Slug LIKE 'app-%'" --restore LastReleasedRevisionNum --change-desc "Restored apps"
-  cub unit update --space my-space --patch --where "Labels.tier = 'platform'" --label updated=true --change-desc "Updated platform units"
-
-Key flags for agents:
-- --wait: Wait for triggers and validation to complete (recommended)
-- -o json: Get structured response with unit ID and details
-- --verbose: Show detailed update information
-- --from-stdin: Read additional metadata from stdin
-- --replace-from-stdin: Replace entire metadata from stdin
-- --empty: Replace the configuration with nothing, so that the next release removes what the unit deployed
-- --restore: Restore to a revision using: revision number (positive/negative), revision ID (UUID), Tag:slug, ChangeSet:slug, ChangeOrder:slug (Before:ChangeOrder:slug undoes a promotion), or special values (HeadRevisionNum/LastReleasedRevisionNum)
-- --upgrade: Upgrade to match the latest version of upstream unit
-- --change-order: With --upgrade or --resolve, promote a change order: it supplies both ends of the range, units its source doesn't cover are passed over, and a unit that has merged past where it starts takes what of the change its link has not merged, and is marked when it has it all. A unit short of it takes the source revisions before the start first, unmarked, unless --prior-revisions says Skip, Error or Defer. An aborted change order is promoted nowhere. With --restore Before:ChangeOrder:<slug>, undo it: the change order must have an AbortedReason, the restored revisions carry its restore tag, a unit already carrying that tag is passed over, the links that follow each restored unit are advanced onto the restored revision, and a unit it never marked is an error
-- --merge-source: Source unit for 3-way merge (slug, UUID, or "Self" for self-merge)
-- --merge-base: Base revision for merge (uses same format as --restore)
-- --merge-end: End revision for merge (uses same format as --restore). Also usable with --upgrade or --resolve to stop short of the source's head -- name the ChangeSet or Tag that ends the change you want, so a change still being made upstream is left behind
-- --change-desc: Add a description for this change
-- --label: Update labels for organization and filtering
-- --patch: Use patch API for individual or bulk operations (enables --where and --unit flags for bulk mode)
-- --where: Filter units for bulk patch operations (requires --patch with no unit argument)
-- --unit: Target specific units by slug/UUID for bulk patch operations (requires --patch with no unit argument)
-
-Post-update workflow:
-1. Use 'function get get-placeholders' to check for placeholder values
-2. Use 'function set' to modify configuration as needed
-3. Use 'variant approve' if the change workflow requires an approval
-4. Use 'release publish' to publish the space, which Argo CD / Flux pull
-
-Important: Only one of config-file, --restore, --empty, --upgrade, or --merge-source (with --merge-base and --merge-end) should be specified per update operation.`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 // unitUpdateUnreleasableSet says whether --unreleasable was given, as true or false.
@@ -242,20 +147,20 @@ func init() {
 	unitUpdateCmd.Flags().StringVar(&changeDescription, "change-desc", "", "change description")
 	requireForAgents(unitUpdateCmd, "change-desc")
 	unitUpdateCmd.Flags().StringVar(&changesetSlug, "changeset", "", "changeset to associate the unit with (use '-' to remove in patch mode)")
-	unitUpdateCmd.Flags().StringVar(&changeorderSlug, "change-order", "", "change order to promote, with --upgrade or --resolve: it supplies both ends of the range, so --merge-end is not accepted alongside it; units its source doesn't cover are passed over, a unit that has merged past where it starts takes what of the change its link has not merged, and one short of it is handled as --prior-revisions says. With --restore Before:ChangeOrder:<slug> it is the change order being undone instead: it must have an AbortedReason, the restore must name the same change order, the revisions restored are marked with the change order's restore tag, a unit already carrying that tag is passed over, and the merge pointers of the links that follow each restored unit are advanced onto the restored revision. \"cub variant demote\" is that over a whole space")
-	unitUpdateCmd.Flags().StringVar(&priorRevisions, "prior-revisions", "", "with --change-order and --upgrade or --resolve, what to do for a unit that has not merged as far as the change order's start on its source -- typically because a link in the source's space, such as a TransformPaths link, wrote revisions after the unit last merged: Include (the default) merges those revisions first, as revisions that do not carry the change order, and puts the start tag after them; Skip merges only the change order's range, as though the unit had already merged as far as its start, and those revisions do not arrive later; Error refuses, naming the unit, the link, and the revisions; All merges them as Include does; Defer merges only the change order's range and leaves those revisions pending, to be taken or skipped later, with the link's merge pointer where it was and the range marked merged above it. Defaults to the change order's PriorRevisions")
+	unitUpdateCmd.Flags().StringVar(&changeorderSlug, "change-order", "", "change order to promote, with --upgrade or --resolve, in place of --merge-end; or, with --restore Before:ChangeOrder:<slug>, the change order being undone (cub help flags change-order)")
+	unitUpdateCmd.Flags().StringVar(&priorRevisions, "prior-revisions", "", "with --change-order and --upgrade or --resolve, what to do for a unit that has not merged as far as the change order's start: Include, Skip, Error, All or Defer. Defaults to the change order's PriorRevisions (cub help flags prior-revisions)")
 	unitUpdateCmd.Flags().BoolVar(&unitUpdateUnreleasable, "unreleasable", false, "leave the unit out of its space's releases, so it is delivered to no target; --unreleasable=false releases it again")
 	unitUpdateCmd.Flags().StringVar(&restore, "restore", "", "restore to a revision: a tag slug, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, an integer (revision number), a negative delta from head, or one of HeadRevisionNum/LastReleasedRevisionNum, optionally prefixed with Before:. A unit the named Tag, ChangeSet, ChangeOrder or Release does not mark is reported and left as it is")
-	unitUpdateCmd.Flags().StringVar(&resolve, "resolve", "", "resolve links from this unit: Link:* for every link that can resolve, Link:<uuid> or Link:<slug> for one, just <slug> (e.g. space/link-name), or Link:<where expression> to select among them (e.g. \"Link:UpdateType = 'MergeUnits'\") -- the form to use in a bulk operation, where a uuid cannot be. An AutoUpdate link can be resolved by hand and does nothing when it is already level with its source")
+	unitUpdateCmd.Flags().StringVar(&resolve, "resolve", "", "resolve links from this unit: Link:* for every link that can resolve, or Link:<slug> or Link:<uuid> for one. A bare <slug> (e.g. space/link-name) names one too, and Link:<where expression> selects among them (e.g. \"Link:UpdateType = 'MergeUnits'\"), which is the form to use in a bulk operation, where a uuid cannot be. An AutoUpdate link can be resolved by hand and does nothing when it is already level with its source")
 	unitUpdateCmd.Flags().BoolVar(&unitUpdateEmpty, "empty", false, "replace the unit's configuration with nothing; the next release of its space removes what earlier releases deployed of it, unless a destroy gate on the unit refuses that release")
 	unitUpdateCmd.Flags().BoolVar(&isUpgrade, "upgrade", false, "upgrade the unit to the latest version of its upstream unit")
 	unitUpdateCmd.Flags().BoolVar(&protectChange, "protect", false, "record each unit's Override guard (Override=Upstream, or Override=External for a unit with no upstream unit) on the paths this change writes, so a later merge does not overwrite them. Refused on merges: --upgrade, --merge-source other than Self, --merge-external-source, and --resolve of an UpgradeUnit or MergeUnits link")
 	_ = unitUpdateCmd.Flags().MarkDeprecated("protect", "use --guard Override=Upstream, or Override=External for a unit with no upstream unit, with --clearance for it; --protect records that guard on each unit")
 	unitUpdateCmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+
-		". Without it, an update that does not merge -- an edit, a restore, or a --resolve that reaches no UpgradeUnit or MergeUnits link of the units updated -- is cleared for Override guards, whatever their value; --upgrade, --merge-source, --merge-external-source, and a --resolve that reaches such a link are cleared for nothing. A clearance given replaces that, and --clearance '' clears nothing")
+		". Without it, an update that does not merge -- an edit, a restore, or a --resolve that reaches no UpgradeUnit or MergeUnits link of the units updated -- is cleared for Override guards, whatever their value; --upgrade, --merge-source, --merge-external-source, and a --resolve that reaches such a link are cleared for nothing. A clearance given replaces that, and --clearance '' clears nothing"+clearanceHelpPointer)
 	addGuardFlag(unitUpdateCmd)
 	addInheritedGuardFlag(unitUpdateCmd)
-	unitUpdateCmd.Flags().BoolVar(&squashMerge, "squash", false, "merge the range as one rebased diff in one revision instead of walking it: by default a merge re-runs the upstream's recorded function invocations against this unit where it can, so each change lands where this unit's own structure puts it, and records one revision per upstream revision that has an effect here; only valid with --upgrade, --merge-source, or --resolve")
+	unitUpdateCmd.Flags().BoolVar(&squashMerge, "squash", false, "merge the range as one rebased diff in one revision instead of walking it. By default a merge re-runs the upstream's recorded function invocations against this unit where it can, so each change lands where this unit's own structure puts it, and records one revision per upstream revision that has an effect here; only valid with --upgrade, --merge-source, or --resolve")
 	unitUpdateCmd.Flags().BoolVar(&isPatch, "patch", false, "use patch API instead of update API")
 	unitUpdateCmd.Flags().StringVar(&mergeSource, "merge-source", "", "source unit for 3-way merge (slug or UUID)")
 	unitUpdateCmd.Flags().StringVar(&mergeBase, "merge-base", "", "base revision for 3-way merge (uses same format as --restore); with --merge-external-source, overrides the default selection of the latest MergeExternal revision")
@@ -275,6 +180,13 @@ func init() {
 	enableWaitFlag(unitUpdateCmd)
 	enableDisplayMutationsFlag(unitUpdateCmd)
 	unitCmd.AddCommand(unitUpdateCmd)
+	groupFlagsOf(unitUpdateCmd, "restore", "cub unit restore", "restore")
+	groupFlagsOf(unitUpdateCmd, "upgrade", "cub unit upgrade", "upgrade")
+	groupFlagsOf(unitUpdateCmd, "resolve", "cub unit resolve", "resolve")
+	groupFlags(unitUpdateCmd, "merge", "merge-source", "merge-base", "merge-end", "merge-external-source", "merge-enable-subtraction",
+		"merge-revisions", "squash", "where-mutation", "filter-mutation", "change-order", "prior-revisions")
+	groupFlags(unitUpdateCmd, "changeset", "force-close", "force-reason")
+	groupFlags(unitUpdateCmd, "settings", "tag", "permission", "destroy-gate", "unreleasable")
 }
 
 // TODO: Add a --target flag, similar to cub unit create
@@ -316,34 +228,8 @@ func checkConflictingArgs(args []string) bool {
 		}
 
 		if restore != "" {
-			// In bulk mode, restore parameter can't be UUID or integer (only special strings and prefixed values)
-			if _, isValid := restoreValues[restore]; !isValid {
-				// Check for Before: prefix and remove it to validate the underlying value
-				checkRestore := restore
-				if strings.HasPrefix(restore, "Before:") {
-					checkRestore = strings.TrimPrefix(restore, "Before:")
-				}
-
-				// Check for Tag:, ChangeSet:, ChangeOrder:, Release: or Revision: prefixed values, or
-				// special values. Each names a Revision of every Unit, rather than of one.
-				parts := strings.Split(checkRestore, ":")
-				var isValidPrefix bool
-
-				switch len(parts) {
-				case 2:
-					// EntityType:Identifier format
-					isValidPrefix = parts[0] == "Tag" || parts[0] == "ChangeSet" ||
-						parts[0] == "ChangeOrder" || parts[0] == "Release" || parts[0] == "Revision"
-				case 1:
-					// Simple identifier - check if it's a valid restore value
-					_, isValidPrefix = restoreValues[parts[0]]
-				default:
-					isValidPrefix = false
-				}
-
-				if !isValidPrefix {
-					failOnError(fmt.Errorf("bulk patch mode doesn't support revision UUID or number restore values, only unit revision fields like LastReleasedRevisionNum, Tag:slug, ChangeSet:slug, ChangeOrder:slug, Release:number, Revision:uuid, or Before:value"))
-				}
+			if err := checkBulkRestoreRevision(restore); err != nil {
+				failOnError(err)
 			}
 		}
 
@@ -478,8 +364,38 @@ func checkConflictingArgs(args []string) bool {
 	return isBulkPatchMode
 }
 
+// checkBulkRestoreRevision refuses a revision to restore many units to that is a number or a bare
+// UUID, which name one unit's revision. Revision:<uuid> does too, but is accepted, as it always was:
+// it restores the unit it belongs to, and the restore fails on the others. The rest name a revision
+// of every unit they mark.
+func checkBulkRestoreRevision(revision string) error {
+	if _, isValid := restoreValues[revision]; isValid {
+		return nil
+	}
+	parts := strings.Split(strings.TrimPrefix(revision, "Before:"), ":")
+	switch len(parts) {
+	case 2:
+		switch parts[0] {
+		case "Tag", "ChangeSet", "ChangeOrder", "Release", "Revision":
+			return nil
+		}
+	case 1:
+		if _, isValid := restoreValues[parts[0]]; isValid {
+			return nil
+		}
+	}
+	return fmt.Errorf("restoring many units takes a revision each of them has, such as LastReleasedRevisionNum, Tag:slug, ChangeSet:slug, ChangeOrder:slug or Release:number, optionally with Before:; %s names one unit's revision", revision)
+}
+
 func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	unitUpdateUnreleasableSet = cmd.Flags().Changed("unreleasable")
+	return runUnitUpdate(args)
+}
+
+// runUnitUpdate is cub unit update with its flags read: args are the unit and the config file,
+// either of which may be absent. cub unit restore and cub unit upgrade are this with their
+// operation set and --patch implied, so each mode behaves the same from either command.
+func runUnitUpdate(args []string) error {
 	isBulkPatchMode := checkConflictingArgs(args)
 
 	if isBulkPatchMode {
@@ -494,6 +410,7 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	spaceID := currentUnit.SpaceID
 	// Kept apart from currentUnit, which --replace swaps for an empty Unit.
 	storedDataHash := currentUnit.DataHash
+	priorHeadRevisionNum := currentUnit.HeadRevisionNum
 
 	unitSlug := currentUnit.Slug
 	newConfigData := ""
@@ -883,7 +800,21 @@ func unitUpdateCmdRun(cmd *cobra.Command, args []string) error {
 
 	// Display results
 
-	displayUpdateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
+	if unitVerb != nil {
+		unitName := unitDetails.Slug
+		if currentUnitEnvelope.Space != nil {
+			unitName = prefixedSlug(currentUnitEnvelope.Space.Slug, unitName)
+		}
+		if !quiet && !isAlternativeOutput() {
+			tprint("%s", unitVerb.result(unitName, priorHeadRevisionNum, writtenRevisionNum))
+		}
+		if verbose {
+			displayUnitDetails(unitDetails)
+		}
+		renderPayload(unitDetails)
+	} else {
+		displayUpdateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
+	}
 	if writeResult != nil {
 		space := selectedSpaceSlug
 		if space == "" || space == "*" {
@@ -1217,7 +1148,11 @@ func runBulkUnitUpdate() error {
 		return fmt.Errorf("unexpected response from bulk patch API")
 	}
 
-	bulkErr := handleBulkCreateOrUpdateResponse(responses, statusCode, "update", "")
+	operation := "update"
+	if unitVerb != nil {
+		operation = unitVerb.name
+	}
+	bulkErr := handleBulkCreateOrUpdateResponse(responses, statusCode, operation, "")
 	displayUnitWritesWithheld(*responses)
 
 	// Display mutations if requested, for the units that were updated successfully
@@ -1336,6 +1271,10 @@ func handleBulkWriteResponseRewritten(responses *[]goclientnew.UnitCreateOrUpdat
 	)
 }
 
+// sourceEndFlag is the flag that names the end of the source's range, for parseSourceEndRevision's
+// errors: --merge-end on cub unit update, and --to on cub unit upgrade.
+var sourceEndFlag = "--merge-end"
+
 // parseSourceEndRevision formats a --merge-end value for an upgrade or a resolve, where the
 // Revision named belongs to the source rather than to the Unit being updated.
 //
@@ -1350,16 +1289,16 @@ func parseSourceEndRevision(revisionSpec string, currentUnit *goclientnew.Unit, 
 	sourceSpaceID := defaultSpaceID()
 	if isUpgrade && currentUnit != nil {
 		if currentUnit.UpstreamUnitID == nil || currentUnit.UpstreamSpaceID == nil {
-			return "", fmt.Errorf("--merge-end requires an upstream unit to upgrade from")
+			return "", fmt.Errorf("%s requires an upstream unit to upgrade from", sourceEndFlag)
 		}
 		upstreamUnit, err := resolveUnit(currentUnit.UpstreamUnitID.String(), currentUnit.UpstreamSpaceID.String(), "UnitID,SpaceID,HeadRevisionNum")
 		if err != nil {
-			return "", fmt.Errorf("failed to get upstream unit for --merge-end: %w", err)
+			return "", fmt.Errorf("failed to get upstream unit for %s: %w", sourceEndFlag, err)
 		}
 		sourceHeadRevisionNum = upstreamUnit.Unit.HeadRevisionNum
 		sourceSpaceID = upstreamUnit.Unit.SpaceID.String()
 	} else if strings.HasPrefix(revisionSpec, "-") {
-		return "", fmt.Errorf("--merge-end relative to head is not supported here, since the source is not a single unit; name a Tag, a ChangeSet, or an absolute revision")
+		return "", fmt.Errorf("%s relative to head is not supported here, since the source is not a single unit; name a Tag, a ChangeSet, or an absolute revision", sourceEndFlag)
 	}
 	formatted, isUUID, err := parseSelectedRevisionParameterIn(sourceSpaceID, revisionSpec, serverResolvedRevision, sourceHeadRevisionNum)
 	if err != nil {

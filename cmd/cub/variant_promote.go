@@ -35,7 +35,7 @@ const (
 	promoteLinkActionCreate    = "Create"
 	promoteLinkActionUnchanged = "Unchanged"
 	promoteLinkActionSkip      = "Skip"
-	promoteLinkActionOrphaned  = "Orphaned"
+	promoteLinkActionArchive   = "Archive"
 )
 
 // promoteChangeOrderSlug is the slug of the change order being promoted, for messages.
@@ -71,7 +71,7 @@ var variantPromoteCmd = &cobra.Command{
 	Use:         "promote [<variant>]",
 	Short:       "Promote a variant space to match its upstream space",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Promote variant spaces to match changes in their upstream spaces.
+	Long: `Promote variant spaces to match changes in their upstream spaces.
 
 A space takes from its upstream space: the space it was cloned from, which "cub variant create"
 records, or the one set since with "cub space update --patch <space> --upstream-space <upstream>".
@@ -92,11 +92,12 @@ The server reconciles each variant with that upstream:
      that already points into this variant is left alone rather than copied into it. A link the
      variant has with no record of being copied, connecting the same units the same way, is
      adopted as the copy rather than duplicated. A copied link whose upstream link has since been
-     deleted is reported as orphaned and left in place.
+     archived or deleted is archived, and the guards it set are taken off the unit it writes; it
+     can be unarchived with "cub link unarchive".
 
 The output counts the units upgraded, added, emptied, and revived in each space, and reports
 any that failed; --verbose also counts the units marked, lists the units added and those left
-out, and reports the links copied.
+out, and reports the links copied and archived.
 
 Promoting again changes nothing. Use --dry-run to preview what would be upgraded and added, and
 add -o mutations to see the changes, including the content of the units that would be added. To
@@ -125,10 +126,12 @@ change its link has not merged, or is marked when it has it all, which is what f
 promotion that stopped partway and was finished by hand. A unit short of where it starts has not
 merged some upstream revisions that are not the change order's -- typically ones a link in the upstream
 space, such as a TransformPaths link, wrote after the unit last merged. --prior-revisions says
-what to do with them: Include (the default) merges them first, as revisions that do not carry
-the change order; Skip leaves them out, as though the unit had already merged them; Error
-refuses, naming the unit, the link, and each revision; Defer takes the change ahead of them and
-leaves them pending, for a later promotion or "cub variant skip". The dry run lists, per unit, the
+what to do with them: Include merges them first, as revisions that do not carry the change
+order; Skip leaves them out, as though the unit had already merged them; Error refuses, naming
+the unit, the link, and each revision; Defer takes the change ahead of them and leaves them
+pending, for a later promotion or "cub variant skip"; All merges them as Include does and also
+marks every unit the change does not change at its head. It defaults to the change order's
+PriorRevisions, which is Include unless the change order was created with another. The dry run lists, per unit, the
 skips the change overrides, since it takes the skipped revisions of its range; the declined ones
 it holds to, which no promotion takes; and with Defer, the pending revisions it goes ahead of that
 wrote some of the same paths. A unit it covers but has no changes for is marked and not changed:
@@ -180,7 +183,7 @@ A stage is promoted one variant at a time and can land partway. A variant that f
 and the ones after it are still promoted. Running the stage again repairs it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Promote a variant to match its upstream
   cub variant promote web-prod
 
@@ -220,8 +223,8 @@ Examples:
 
   # Promote, tagging what it writes and taking guarded paths owned by the platform team
   cub variant promote web-prod --tag web-base/release-2024-06 --clearance owner=platform
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: variantPromoteCmdRun,
 }
@@ -229,23 +232,23 @@ Examples:
 func init() {
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.changeDescription, "change-desc", "", "change description recorded on the upgraded and cloned units")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.changesetSlug, "changeset", "", "changeset to associate the upgraded and cloned units with. With --change-order, whose tags record the promotion, it is needed only when the units are already in an open changeset, which every write to them has to name")
-	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.changeorderSlug, "change-order", "", "change order to promote instead of everything the upstream has reached: it supplies the range, units it does not cover are passed over, a unit that has merged past where it starts takes what of the change its link has not merged, and one short of it is handled as --prior-revisions says. A bare slug resolves in the upstream space of the space being promoted, or in the selected space otherwise. Units the variant does not have yet are cloned at the change order's start and then upgraded through it; ones created upstream after the change order was fixed are outside it and are not cloned, and --verbose lists them")
-	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.targetStage, "target-stage", "", "stage of the change order's ChangeWorkflow to promote into, promoting every variant the stage selects: it requires --change-order, the gates of the stage before are checked once for the whole stage, and a variant that fails is reported without stopping the ones after it. A space or --where-space narrows the stage. Without it, --change-order alone advances the change into the first stage it has not reached")
+	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.changeorderSlug, "change-order", "", "change order to promote instead of everything the upstream has reached: it supplies the range, and units it does not cover are passed over (cub help flags change-order)")
+	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.targetStage, "target-stage", "", "stage of the change order's ChangeWorkflow to promote into, promoting every variant the stage selects. It requires --change-order, the gates of the stage before are checked once for the whole stage, and a variant that fails is reported without stopping the ones after it. A space or --where-space narrows the stage. Without it, --change-order alone advances the change into the first stage it has not reached")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.whereSpace, "where-space", "", "where expression selecting the spaces to promote, instead of naming one")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.filterSpace, "filter-space", "", "filter over spaces selecting the spaces to promote")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.dryRun, "dry-run", false, "preview the units that would be upgraded and added without changing anything")
 	enableTriggersTimeoutFlags(variantPromoteCmd)
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.includeConfigData, "include-config-data", false, "return the configuration each unit write produces, or with --dry-run would produce, as ConfigData in structured output (-o json, -o yaml, -o jq=...)")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.context, "diff-context", false, "with -o mutations, also show the unchanged paths around each change: every unchanged field and element of each map and list a change is in, up to the resource")
-	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.squash, "squash", false, "merge each unit's range as one rebased diff in one revision instead of walking it: by default a promotion re-runs the upstream's recorded function invocations against each unit where it can, and records one revision per upstream revision that has an effect there")
-	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.priorRevisions, "prior-revisions", "", "with --change-order, what to do for a unit that has not merged as far as the change order's start on its upstream: Include (the default) merges the upstream revisions before the start first, as revisions that do not carry the change order; Skip merges only the change order's range, as though the unit had already merged as far as its start, and those revisions do not arrive later; Error refuses, naming the unit, the link, and the revisions; All merges them as Include does and also marks every unit the change does not change at its head, so the next promotion brings it up to this space; Defer merges only the change order's range and leaves those revisions pending, to be promoted or skipped later. Defaults to the change order's PriorRevisions")
+	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.squash, "squash", false, "merge each unit's range as one rebased diff in one revision instead of walking it. By default a promotion re-runs the upstream's recorded function invocations against each unit where it can, and records one revision per upstream revision that has an effect there")
+	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.priorRevisions, "prior-revisions", "", "with --change-order, what to do for a unit that has not merged as far as the change order's start: Include, Skip, Error, All or Defer. Defaults to the change order's PriorRevisions (cub help flags prior-revisions)")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.force, "force", false, "promote past ChangeWorkflow gates that do not hold; requires --force-reason, and is recorded on the change order")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.forceReason, "force-reason", "", "why the gates are overridden; required with --force")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.expectedPlan, "expected-plan", "", "the Plan a --dry-run of the same promotion returned; nothing is written if the promotion would now do anything different")
 	variantPromoteCmd.Flags().BoolVar(&variantPromoteArgs.protect, "protect", false, "record each unit's Override guard on the paths each write of the promotion changes; only with a change order that is promoted by invocation or by Insert, Upsert, or TransformPaths links")
 	_ = variantPromoteCmd.Flags().MarkDeprecated("protect", "use --guard Override=Upstream, or Override=External for a unit with no upstream unit, with --clearance for it; --protect records that guard on each unit")
 	variantPromoteCmd.Flags().StringArrayVar(&changeClearance, "clearance", nil, clearanceFlagUsage+
-		". Without it, a promotion of a change order that runs an invocation or resolves Insert, Upsert, or TransformPaths links is cleared for Override guards, whatever their value, as one that merges is not; a clearance given replaces that, and --clearance '' clears nothing")
+		". Without it, a promotion of a change order that runs an invocation or resolves Insert, Upsert, or TransformPaths links is cleared for Override guards, whatever their value, as one that merges is not; a clearance given replaces that, and --clearance '' clears nothing"+clearanceHelpPointer)
 	addGuardFlag(variantPromoteCmd)
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.tag, "tag", "", "tag (slug, space/slug, or UUID) to put on the revision each unit the promotion writes is left at; not with --change-order, whose own tags mark what it promotes")
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.to, "to", "", "how far up each upstream to promote instead of its head: a tag, changeset, change order or release, optionally with Before:, or HeadRevisionNum or LastReleasedRevisionNum, resolved on each unit's upstream. Each unit takes what it has not merged up to there from where it is, so units at different points reach the same one; new units are cloned at it, and a unit whose upstream it names nothing of is left unchanged, NotSelected. Not with --change-order or --revisions")
@@ -255,6 +258,9 @@ func init() {
 	variantPromoteCmd.Flags().StringVar(&variantPromoteArgs.subgroup, "subgroup", "", "category recorded on the mutations of each write of the promotion: alphanumeric, at most 64 characters")
 	addStandardDisplayFlags(variantPromoteCmd)
 	variantCmd.AddCommand(variantPromoteCmd)
+	groupFlags(variantPromoteCmd, "range", "to", "revisions", "squash")
+	groupFlags(variantPromoteCmd, "force", "force", "force-reason")
+	groupFlags(variantPromoteCmd, "preview", "expected-plan", "include-config-data", "diff-context")
 }
 
 func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
@@ -289,7 +295,7 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 	var endRevision string
 	if variantPromoteArgs.to != "" {
 		if isRevisionNumberSelector(variantPromoteArgs.to) {
-			return fmt.Errorf(`--to %s names a revision by number, and each unit numbers its own; name a tag, changeset, change order or release, or use "cub unit update --upgrade --merge-end"`,
+			return fmt.Errorf(`--to %s names a revision by number, and each unit numbers its own; name a tag, changeset, change order or release, or use "cub unit upgrade --to" on one unit`,
 				variantPromoteArgs.to)
 		}
 		var err error
@@ -303,7 +309,7 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 		for _, selector := range variantPromoteArgs.revisions {
 			from, to, _ := strings.Cut(selector, "..")
 			if isRevisionNumberSelector(from) || isRevisionNumberSelector(to) {
-				return fmt.Errorf(`%s names a revision by number, and each unit numbers its own; name a changeset, change order, tag or release, or use "cub unit update --upgrade --merge-revisions"`,
+				return fmt.Errorf(`%s names a revision by number, and each unit numbers its own; name a changeset, change order, tag or release, or use "cub unit upgrade --revisions" on one unit`,
 					selector)
 			}
 		}
@@ -648,7 +654,7 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 		}
 	}
 	links, adopted := 0, 0
-	var skippedLinks, orphaned []string
+	var skippedLinks, archived []string
 	for _, link := range space.Links {
 		switch {
 		case link.Reason == cubapi.PromoteReasonDeferred:
@@ -658,11 +664,15 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 			adopted++
 		case link.Action == promoteLinkActionSkip:
 			skippedLinks = append(skippedLinks, fmt.Sprintf("%s: %s", link.Slug, reasonMessage(link.Message, link.Reason)))
-		case link.Action == promoteLinkActionOrphaned:
-			orphaned = append(orphaned, link.Slug)
+		case link.Action == promoteLinkActionArchive:
+			archived = append(archived, fmt.Sprintf("%s: %s", link.Slug, reasonMessage(link.Message, link.Reason)))
 		}
 		if link.Error != nil {
-			tprint("Failed to copy link %s", link.Slug)
+			if link.Action == promoteLinkActionArchive {
+				tprint("Failed to archive link %s", link.Slug)
+			} else {
+				tprint("Failed to copy link %s", link.Slug)
+			}
 			displayResponseError(link.Error)
 		}
 	}
@@ -686,10 +696,14 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 			tprint("  - %s", line)
 		}
 	}
-	if len(orphaned) > 0 {
-		tprint("Leaving %d link(s) whose upstream link was deleted:", len(orphaned))
-		for _, slug := range orphaned {
-			tprint("  - %s", slug)
+	if len(archived) > 0 {
+		if dryRun {
+			tprint("Would archive %d link(s) copied from links archived or deleted upstream:", len(archived))
+		} else {
+			tprint("Archived %d link(s) copied from links archived or deleted upstream:", len(archived))
+		}
+		for _, line := range archived {
+			tprint("  - %s", line)
 		}
 	}
 }

@@ -15,7 +15,7 @@ var componentDeleteCmd = &cobra.Command{
 	Use:   "delete [<name or id>]",
 	Short: "Delete a component or multiple components",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Delete a Component entity, or the Components --where selects.
+	Long: `Delete a Component entity, or the Components --where selects.
 
 A Component is not deleted while spaces name it as their variants. --recursive deletes
 those first, with their units, in one request, so that a deployment and the base it was
@@ -29,7 +29,7 @@ archived first, recursively, as cub space delete --recursive --archive archives 
 without it, a component that live spaces name is not archived.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub component delete my-app
 
   # Delete a component together with every one of its variants
@@ -41,8 +41,8 @@ Examples:
 
   # Delete the components whose backing Units are empty, keeping the Units
   cub component delete --from-backing-units --where "Labels.team = 'platform'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: componentDeleteCmdRun,
 }
 

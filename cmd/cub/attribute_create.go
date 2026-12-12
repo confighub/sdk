@@ -16,7 +16,7 @@ import (
 var attributeCreateCmd = &cobra.Command{
 	Use:   "create [<slug> <toolchain-type> <data-type>]",
 	Short: "Create a new attribute or bulk create attributes",
-	Long: getCommandHelp(`Create a new attribute or bulk create multiple attributes by cloning existing ones.
+	Long: `Create a new attribute or bulk create multiple attributes by cloning existing ones.
 
 SINGLE ATTRIBUTE CREATION:
 
@@ -32,7 +32,8 @@ DataTypes:
   - int: Integer values
   - bool: Boolean values
 
-For complex attributes with ResourceTypePaths, use --filename to provide a YAML/JSON definition.
+Every attribute needs at least one ResourceTypePaths entry, which the positional arguments do not
+give, so provide its definition with --filename.
 
 BULK ATTRIBUTE CREATION:
 
@@ -41,26 +42,23 @@ attributes based on filters into other spaces. A clone keeps the name of the att
 since its paths and parameters are named for it.
 
 Single Attribute Examples:
-`+"```"+`
+` + "```" + `
   # Create a simple attribute from a YAML file
-  cub attribute create --space my-space --filename attr.yaml
-
-  # Create a basic attribute with args
-  cub attribute create --space my-space my-attr Kubernetes/YAML string --description "My attribute"
+  cub attribute create --space my-space --filename attr.yaml --description "Mark the payment units PCI-scoped"
 
   # Create with allow-exists
-  cub attribute create --space my-space --filename attr.yaml --allow-exists
-`+"```"+`
+  cub attribute create --space my-space --filename attr.yaml --allow-exists --description "Mark the payment units PCI-scoped"
+` + "```" + `
 
 Bulk Create Examples:
-`+"```"+`
+` + "```" + `
   # Clone all attributes matching a pattern to another space
   cub attribute create --where "Slug LIKE 'app-%'" --dest-space dev-space
 
   # Clone specific attributes to multiple spaces
   cub attribute create --attribute my-attr --dest-space dev-space,staging-space
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0),
 	RunE:        attributeCreateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
@@ -79,7 +77,9 @@ func init() {
 	addAttributeParameterFlag(attributeCreateCmd)
 	enableCreatePermissionFlag(attributeCreateCmd)
 	attributeCreateCmd.Flags().StringVar(&attributeDescription, "description", "", "Description for the attribute")
-	requireForAgents(attributeCreateCmd, "description")
+	requireForAgentsOfOne(attributeCreateCmd, "description", func(args []string, changed func(string) bool) bool {
+		return len(args) == 0 && !changed("from-stdin") && !changed("filename")
+	})
 	enableWhereFlag(attributeCreateCmd)
 	enableFilterFlag(attributeCreateCmd)
 
@@ -88,6 +88,7 @@ func init() {
 	attributeCreateCmd.Flags().StringVar(&attributeCreateArgs.whereSpace, "where-space", "", "where expression to select destination spaces for bulk create")
 	attributeCreateCmd.Flags().StringSliceVar(&attributeCreateArgs.attributeSlugs, "attribute", []string{}, "target specific attributes by slug or UUID for bulk create (can be repeated or comma-separated)")
 	attributeCreateCmd.Flags().StringVar(&attributeCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(attributeCreateCmd, "attribute")
 
 	addBackingUnitFlags(attributeCreateCmd, "Attribute", false, true)
 	addFromBackingUnitsFlags(attributeCreateCmd, "Attribute", true)

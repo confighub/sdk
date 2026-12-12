@@ -12,7 +12,7 @@ import (
 var organizationMemberDeleteCmd = &cobra.Command{
 	Use:   "delete <username or user id>",
 	Short: "Delete an organization member",
-	Long:  getCommandHelp(`Delete an organization member`, ""),
+	Long:  `Delete an organization member`,
 	Args:  cobra.ExactArgs(1),
 	RunE:  organizationMemberDeleteCmdRun,
 }

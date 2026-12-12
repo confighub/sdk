@@ -47,7 +47,7 @@ func registerSetHash(fh handler.FunctionRegistry, converter configkit.ConfigConv
 			// On a Kubernetes ConfigMap the annotation it writes is the provided path of the
 			// configmap-hash attribute, which render-configmap writes too: set-hash is how a
 			// ConfigMap authored as Kubernetes/YAML offers the hash Needs/Provides delivers.
-			Description:           "Computes a SHA-256 hash of all values at the specified paths and stores it at the resource provider's context path for Hash: the confighub.com/Hash annotation for Kubernetes. On a ConfigMap, that annotation is the hash Needs/Provides offers to the pod templates that need it, in hash.confighub.com/<configmap> or confighub.com/Hash, so a change to the ConfigMap rolls the pods. It applies to every resource that has the path, of any type, so narrow it with a where-resource filter. A ConfigMap with no data and no binaryData gets the hash of no values when data, binaryData or both are the paths hashed",
+			Description:           "Computes a SHA-256 hash of all values at the specified paths and stores it at the resource provider's context path for Hash: the confighub.com/Hash annotation for Kubernetes. To roll the pods that use a ConfigMap when it changes, use get-hash, which returns the same hash, on a TransformPaths Link that writes it to their pod templates' hash.confighub.com/<configmap> annotations. It applies to every resource that has the path, of any type, so narrow it with a where-resource filter. A ConfigMap with no data and no binaryData gets the hash of no values when data, binaryData or both are the paths hashed",
 			FunctionType:          api.FunctionTypeCustom,
 			AffectedResourceTypes: []api.ResourceType{api.ResourceTypeAny},
 		},

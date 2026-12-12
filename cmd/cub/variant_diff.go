@@ -26,7 +26,7 @@ var variantDiffCmd = &cobra.Command{
 	Use:         "diff <variant> <fromTag> [toTag]",
 	Short:       "Show differences in a Variant between Tags",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Show what changed across a whole variant space between two Tags.
+	Long: `Show what changed across a whole variant space between two Tags.
 
 A Tag marks one Revision in each Unit it was applied to, so naming two Tags compares the
 space at two points in its history -- the state one release captured against the state
@@ -46,7 +46,7 @@ Each side has to name something that picks out a Revision in every Unit of the s
 
 A Unit with no Revision carrying the Tag, or bundled into the Release, is absent on that
 side rather than falling back to its head, so it shows as a whole addition or removal and
-is labeled "absent". That is where this differs from `+"`cub release publish --revision`"+`, which selects the same
+is labeled "absent". That is where this differs from ` + "`cub release publish --revision`" + `, which selects the same
 Revision but has to bundle something for every Unit, and so falls back.
 
 A Unit archived since a Tag or Release is compared as well: it has no head, since the space
@@ -58,13 +58,13 @@ A Unit with no configuration on either side is unchanged, whether or not it is p
 
 A revision number, a delta from head, a Revision ID and LastReleasedRevisionNum each pick
 out a Revision of one Unit, and mean something different -- or nothing -- in the next one,
-so they are refused here; `+"`cub unit diff`"+` is what takes them. Slugs resolve in
+so they are refused here; ` + "`cub unit diff`" + ` is what takes them. Slugs resolve in
 <space> unless qualified as space/slug.
 
 <fromTag> is required. <toTag> defaults to HeadRevisionNum, so naming one Tag compares
 that point against what the space holds now.
 
---where narrows the Units compared, taking the same expressions `+"`cub unit list`"+`
+--where narrows the Units compared, taking the same expressions ` + "`cub unit list`" + `
 does.
 
 Output Formats:
@@ -81,7 +81,7 @@ diffed by the server in one request. A Unit absent from one side shows as whole 
 added or removed.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # What the variant has changed since the release tagged v1.3.0
   cub variant diff apptique-prod v1.3.0
 
@@ -99,8 +99,8 @@ Examples:
 
   # The same, with the unchanged fields around each change
   cub variant diff apptique-prod v1.2.0 v1.3.0 -o mutations --diff-context
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(2, 3),
 	RunE: variantDiffCmdRun,
 }

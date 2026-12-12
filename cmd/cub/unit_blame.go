@@ -20,7 +20,7 @@ var unitBlameArgs struct {
 var unitBlameCmd = &cobra.Command{
 	Use:   "blame <unit>",
 	Short: "Show what set each field of a unit, when, and why",
-	Long: getCommandHelp(`Show, for every field of a unit's configuration, what set the value that is
+	Long: `Show, for every field of a unit's configuration, what set the value that is
 there: the operation, the revision, who ran it, and the change description they gave it.
 
 Where 'cub unit get -o mutations' shows the mutations grouped by resource and path, this
@@ -100,7 +100,7 @@ to see each change description and the full upstream chain rather than its end. 
 emits one object per field. 'cub variant blame' does the same for every unit of a variant.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Every field of a unit, and what set it.
   cub unit blame --space apptique-dev deployment-frontend
 
@@ -118,8 +118,8 @@ Examples:
 
   # Everything about one field, by the REF blame printed for it.
   cub unit path --space apptique-dev deployment-frontend 3f9a2c1
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runUnitBlame,
 }

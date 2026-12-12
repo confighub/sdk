@@ -18,7 +18,7 @@ import (
 var variantChangeSetCmd = &cobra.Command{
 	Use:   "changeset",
 	Short: "Open and close changesets on the units of a variant",
-	Long: getCommandHelp(`Open a changeset on the units of a variant, and close it.
+	Long: `Open a changeset on the units of a variant, and close it.
 
 A unit is in a changeset from when the changeset is opened on it until the changeset is
 closed, and every revision made in between is recorded in it, so the change can be reviewed,
@@ -26,7 +26,7 @@ approved and restored as one. A changeset can be opened on the units of several 
 
 A changeset created with --change-workflow is governed by that ChangeWorkflow: closing it is
 gated on the workflow's Final prerequisites, evaluated over every space the changeset was
-opened in. A changeset is released by a change order once it has closed.`, ""),
+opened in. A changeset is released by a change order once it has closed.`,
 }
 
 var variantChangeSetOpenArgs struct {
@@ -37,7 +37,7 @@ var variantChangeSetOpenCmd = &cobra.Command{
 	Use:         "open <variant> <changeset>",
 	Short:       "Open a changeset on the units of a variant",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Open a changeset on the units of a variant: every unit of the variant's space, or those
+	Long: `Open a changeset on the units of a variant: every unit of the variant's space, or those
 --where selects among them.
 
 The changeset is opened on all of the units or on none. A unit is in one changeset at a time,
@@ -52,14 +52,14 @@ space. When the variant is a Variant of a Component, the changeset's ChangeWorkf
 one the Component allows, and the changeset needs one if the Component requires it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Open a changeset on every unit of apptique-dev.
   cub changeset create --space apptique-dev hotfix --change-workflow platform/changeset-review
   cub variant changeset open apptique-dev hotfix
 
   # Open it on the workloads only.
   cub variant changeset open apptique-dev hotfix --where "Slug LIKE 'deployment-%'"
-`+"```"+``, ""),
+` + "```" + ``,
 	Args: cobra.ExactArgs(2),
 	RunE: variantChangeSetOpenCmdRun,
 }
@@ -73,7 +73,7 @@ var variantChangeSetCloseCmd = &cobra.Command{
 	Use:         "close <variant> <changeset>",
 	Short:       "Close a changeset",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Close a changeset, by taking every unit it is open on out of it, in every space it was
+	Long: `Close a changeset, by taking every unit it is open on out of it, in every space it was
 opened in. The changeset is named by slug, space/slug, or UUID; a bare slug is looked up in the
 variant's space.
 
@@ -87,7 +87,7 @@ reports them and closes nothing. --force-reason closes it although some do not h
 the resolves have finished, which needs Edit permission on the changeset and is recorded on it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # See whether the changeset may close.
   cub variant changeset close apptique-dev hotfix --dry-run
 
@@ -96,7 +96,7 @@ Examples:
 
   # Close it although its approvals are not all in.
   cub variant changeset close apptique-dev hotfix --force-reason "incident 4321: approved by phone"
-`+"```"+``, ""),
+` + "```" + ``,
 	Args: cobra.ExactArgs(2),
 	RunE: variantChangeSetCloseCmdRun,
 }

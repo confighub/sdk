@@ -30,7 +30,7 @@ func TestDisplayPromoteSpaceSummary(t *testing.T) {
 		},
 		Links: []goclientnew.PromoteLinkResult{
 			{Slug: "copied", Action: promoteLinkActionCreate},
-			{Slug: "orphan", Action: promoteLinkActionOrphaned},
+			{Slug: "orphan", Action: promoteLinkActionArchive, Message: "the link it was copied from no longer exists"},
 		},
 	}
 	summary := []string{
@@ -46,8 +46,8 @@ func TestDisplayPromoteSpaceSummary(t *testing.T) {
 		"Leaving 1 upstream unit(s) outside the change order uncloned; promote without --change-order to add them:",
 		"  - outside",
 		"Copied 1 link(s) from upstream",
-		"Leaving 1 link(s) whose upstream link was deleted:",
-		"  - orphan",
+		"Archived 1 link(s) copied from links archived or deleted upstream:",
+		"  - orphan: the link it was copied from no longer exists",
 	}
 
 	saved := verbose

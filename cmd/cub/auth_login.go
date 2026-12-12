@@ -34,7 +34,7 @@ var (
 var authLoginCmd = &cobra.Command{
 	Use:   "login",
 	Short: "Log into ConfigHub",
-	Long: getCommandHelp(`Authenticate the CLI to ConfigHub, by signing in through the browser, or, for a service
+	Long: `Authenticate the CLI to ConfigHub, by signing in through the browser, or, for a service
 account or other identity with a registered key, by signing with its private key, which needs
 no browser.
 
@@ -45,7 +45,7 @@ with --context or CUB_CONTEXT, that context is the one updated and it does not
 become the current context.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Login (creates or updates current context)
   cub auth login
 
@@ -70,8 +70,8 @@ Examples:
 
   # Login without automatically opening browser
   cub auth login --no-browser
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: authLoginArgs,
 	RunE: authLoginCmdRun,
 }

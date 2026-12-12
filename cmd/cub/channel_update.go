@@ -27,7 +27,7 @@ var channelUpdateCmd = &cobra.Command{
 	Use:   "update [<name or id>]",
 	Short: "Update a channel or multiple channels",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Update a Channel.
+	Long: `Update a Channel.
 
 Changing who may claim it requires Claim on the channel. Its commands and subscriptions are fields
 like any other: --commands and --subscriptions each take a JSON file or - for stdin; --commands
@@ -35,7 +35,7 @@ replaces the whole set, so a command left out is dropped.
 --event-position moves its bookmark, to replay events or to skip them.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Replace what the channel declares with what its bot prints
   preview-bot --print-commands | cub channel update --patch previews/preview-bot --commands -
 
@@ -44,10 +44,10 @@ Examples:
 
   # Replay every event since position 1200
   cub channel update --patch previews/preview-bot --event-position 1200
-`+"```"+`
+` + "```" + `
 
 With no name, --patch updates every channel --where selects.
-`, ""),
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        channelUpdateCmdRun,
 }

@@ -22,13 +22,21 @@ var pluginUpgradeArgs struct {
 var pluginUpgradeCmd = &cobra.Command{
 	Use:   "upgrade [name[@tag]]",
 	Short: "Upgrade an installed plugin to the latest release",
-	Long: getCommandHelp("Upgrade an installed plugin", `Re-fetches the plugin from the source it was installed from and replaces it
-in place, preserving user-created files in the plugin directory and re-running
-the plugin's install hook in upgrade mode.
+	Long: `Upgrade an installed plugin: fetch it again from the source it was installed from, and
+replace it in place, keeping the files you created in the plugin directory and running the
+plugin's install hook again in upgrade mode.
 
-  cub plugin upgrade lk           Upgrade lk to the latest release
-  cub plugin upgrade lk@v1.2.0    Re-pin lk to a specific release tag
-  cub plugin upgrade --all        Upgrade every plugin with a recorded source`),
+Examples:
+` + "```" + `
+  # Upgrade lk to its latest release
+  cub plugin upgrade lk
+
+  # Pin lk to a release tag
+  cub plugin upgrade lk@v1.2.0
+
+  # Upgrade every plugin with a recorded source
+  cub plugin upgrade --all
+` + "```",
 	Args: cobra.MaximumNArgs(1),
 	RunE: pluginUpgradeCmdRun,
 }

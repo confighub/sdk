@@ -17,10 +17,10 @@ import (
 var reviewCommentListCmd = &cobra.Command{
 	Use:   "list <unit>",
 	Short: "List review comments",
-	Long: getCommandHelp(`List the review comments on a unit, oldest first.
+	Long: `List the review comments on a unit, oldest first.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List the review comments on a unit
   cub review-comment list my-space/my-deployment
 
@@ -35,8 +35,8 @@ Examples:
 
   # List the replies to a comment
   cub review-comment list --space my-space --where "ReplyToID = '61f26b06-3c34-4363-8b9d-7d0a7c2b5f1c'" my-deployment
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: reviewCommentListCmdRun,
 }

@@ -14,10 +14,10 @@ import (
 var oauthClientListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List OAuth clients",
-	Long: getCommandHelp(`List the OAuth clients registered for your organization.
+	Long: `List the OAuth clients registered for your organization.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all OAuth clients
   cub oauthclient list
 
@@ -26,8 +26,8 @@ Examples:
 
   # List in JSON format
   cub oauthclient list -o json
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.NoArgs,
 	RunE: oauthClientListCmdRun,
 }

@@ -44,7 +44,7 @@ const (
 var unitDiffCmd = &cobra.Command{
 	Use:   "diff <unit-slug> [fromRev] [toRev]",
 	Short: "Show differences between revisions",
-	Long: getCommandHelp(`Show differences between revisions of a unit, or between two units.
+	Long: `Show differences between revisions of a unit, or between two units.
 
 Revision References:
   - Absolute: 123, 456
@@ -65,7 +65,7 @@ Output Formats:
     position; -o json, yaml, jq=<expr> or yq=<expr> print that diff as data
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Basic (defaults: LastReleasedRevisionNum vs HeadRevisionNum)
   cub unit diff my-unit
 
@@ -91,6 +91,9 @@ Examples:
   # Cross-unit diff
   cub unit diff my-unit --with-unit other-unit
 
+  # The same unit in two variants, field by field
+  cub unit diff --space app-prod-us my-unit --with-unit app-prod-eu/my-unit -o mutations
+
   # What uploading a local file would change, against the head or --from
   cub unit diff my-unit --file my-unit.yaml
 
@@ -99,8 +102,8 @@ Examples:
 
   # The same, with the unchanged fields around each change
   cub unit diff my-unit -o mutations --diff-context
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.RangeArgs(1, 3),
 	RunE: runRevisionDiff,
 }

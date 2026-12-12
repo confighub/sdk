@@ -18,11 +18,11 @@ var releasePublishCmd = &cobra.Command{
 	Short:       "Publish a release",
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Publish a Release for the Space's release Target, bundling the Units in <variant> that are not Unreleasable.
+	Long: `Publish a Release for the Space's release Target, bundling the Units in <variant> that are not Unreleasable.
 
 <variant> is the Space whose Units are bundled (and becomes the Release's
 Space), named as <component>/<variant>, or by the Space's slug or ID. The
-consuming Target is the Space's ReleaseTargetID, set with --release-target on `+"`cub space create`"+` or `+"`cub space update`"+`.
+consuming Target is the Space's ReleaseTargetID, set with --release-target on ` + "`cub space create`" + ` or ` + "`cub space update`" + `.
 
 By default each bundled Unit is captured at its head Revision, except a Unit
 whose head is partway through a ChangeSet: one still open, or one that closed
@@ -72,13 +72,14 @@ A Release of a ChangeOrder can carry revisions from before the change: a unit's
 revisions after its last released one, up to where the change starts, which an
 earlier change promoted on from this Space without releasing it here.
 --prior-revisions Error refuses such a Release, naming them and the change
-orders they belong to; Include, the default, releases them.
+orders they belong to; Include releases them, and is the default unless the change
+order's ReleasePriorRevisions says Error.
 
 --dry-run publishes in a transaction that is rolled back, reporting the Release
 that would be published or why it would be refused.
 
 --include-changes also lists what the Release ships, or with --dry-run would ship,
-as `+"`cub release changes`"+` does for a published one: the units it changes and
+as ` + "`cub release changes`" + ` does for a published one: the units it changes and
 the revisions in between, with their descriptions.
 
 Publishing changes what the release Target's cluster runs, so it requires
@@ -110,7 +111,7 @@ Revision of one Unit, so they are not accepted. A slug is looked up in
 in the Component's base Space, so it is named as ChangeOrder:<base-space>/<slug>.
 
 --label, --annotation and --delete-gate set the Release's metadata at publish
-time; `+"`cub release update`"+` can change it afterwards. The bundled content
+time; ` + "`cub release update`" + ` can change it afterwards. The bundled content
 itself is fixed once published, and so is --bundle-base-name: the release's OCI
 manifest records the name, so it can only be set here.
 
@@ -121,7 +122,7 @@ Publishing puts the Released delete gate on each Unit the Release bundles with
 configuration, and takes it off each Unit it bundles empty. The gate refuses the
 Unit's delete and its archive, so a Unit whose resources are released is emptied
 and released again first, and the Revisions earlier Releases bundled are kept for
-`+"`cub variant diff <variant> Release:<number>`"+` to compare with.
+` + "`cub variant diff <variant> Release:<number>`" + ` to compare with.
 
 A GitOps controller that prunes deletes what a Unit deployed once a Release no longer
 carries its configuration: the Unit has been emptied, deleted or made Unreleasable. So a
@@ -137,7 +138,7 @@ them. "cub variant diff <variant>
 Release:<number>" shows what the Space holds now against what a Release bundled.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub release publish my-space
 
   # See what would be released, and which Units an open ChangeSet holds back
@@ -158,15 +159,15 @@ Examples:
   cub release publish my-space
 
   # Take a deployment down: empty every Unit, compare with Release 7, and publish
-  cub unit update --space my-space --patch --where "Slug != ''" --empty
+  cub unit update --space my-space --patch --where "Slug != ''" --empty --change-desc "Empty every unit in my-space"
   cub variant diff my-space Release:7
   cub release publish my-space
 
   # Publish with metadata, and a gate that blocks deleting the Release
   cub release publish --label env=prod --annotation ticket=OPS-1234 my-space
   cub release publish --delete-gate retention/30-days my-space
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: releasePublishCmdRun,
 }
 

@@ -17,30 +17,30 @@ import (
 var attributeUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id>]",
 	Short: "Update an attribute or multiple attributes",
-	Long: getCommandHelp(`Update an attribute or multiple attributes using bulk operations.
+	Long: `Update an attribute or multiple attributes using bulk operations.
 
 Single attribute update:
-`+"```"+`
+` + "```" + `
   # Update an attribute from a YAML file
   cub attribute update --space my-space my-attr --filename attr.yaml
 
   # Patch an attribute's description
   cub attribute update --space my-space my-attr --patch --description "new description"
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple attributes at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Update description of all attributes matching a filter
   cub attribute update --space my-space --patch --where "ToolchainType = 'Kubernetes/YAML'" --description "Updated"
 
   # Update specific attributes by slug
   cub attribute update --space my-space --patch --attribute my-attr,another-attr --description "Updated"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0),
 	RunE:        attributeUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

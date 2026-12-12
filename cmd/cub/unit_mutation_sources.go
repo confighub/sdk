@@ -18,7 +18,7 @@ import (
 var unitMutationSourcesCmd = &cobra.Command{
 	Use:   "mutation-sources <unit>",
 	Short: "Show what set each value in a unit's config data",
-	Long: getCommandHelp(`Display a unit's MutationSources: for each resource and each path
+	Long: `Display a unit's MutationSources: for each resource and each path
 within it, what set the value that is there.
 
 MutationSources is not part of the Unit entity, so no form of 'cub unit get' returns it.
@@ -39,7 +39,7 @@ deleted path in any resource. A dot in a path is written ~1 when naming one. Exa
   cub unit mutation-sources --space my-space my-unit
   cub unit mutation-sources --space my-space --where "Slug LIKE 'app-%'"
   cub unit mutation-sources --where "MutationSources.*.PathMutationMap.*.MutationType = 'Delete'"
-  cub unit mutation-sources --where "MutationSources.*.PathMutationMap.spec~1replicas.MutationType = 'Update'"`, ""),
+  cub unit mutation-sources --where "MutationSources.*.PathMutationMap.spec~1replicas.MutationType = 'Update'"`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runUnitMutationSources,
 }

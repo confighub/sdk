@@ -17,17 +17,17 @@ var channelGetCmd = &cobra.Command{
 	Use:   "get <name or id>",
 	Short: "Get details about a channel",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get a Channel: its lease, what it declares, what it watches, and how far it has read.
+	Long: `Get a Channel: its lease, what it declares, what it watches, and how far it has read.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get a channel
   cub channel get previews/preview-bot
 
   # Just what it declares
   cub channel get previews/preview-bot -o jq=.Channel.Commands
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: channelGetCmdRun,
 }
 

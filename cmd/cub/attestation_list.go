@@ -12,10 +12,10 @@ import (
 var attestationListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List attestations",
-	Long: getCommandHelp(`List attestations in a space, or across the organization when no space is selected.
+	Long: `List attestations in a space, or across the organization when no space is selected.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List the attestations in a space
   cub attestation list --space payments-prod
 
@@ -24,8 +24,8 @@ Examples:
 
   # List the attestations covering a revision
   cub revision list --space payments-prod web -o jq='.[].Revision.Attestations'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.NoArgs,
 	RunE:        attestationListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

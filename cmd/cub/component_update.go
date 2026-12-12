@@ -24,14 +24,14 @@ var componentUpdateCmd = &cobra.Command{
 	Use:   "update [<name or id>]",
 	Short: "Update a component or multiple components",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Update a Component entity.
+	Long: `Update a Component entity.
 
 Changing which ChangeWorkflows a component allows, whether one is required, whether changes have
 to be tracked, or its permissions requires Manage permission on the component. ChangeWorkflows are addressed as <space>/<slug> or by
 UUID; prefix one with '-' to stop allowing it.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Allow another ChangeWorkflow and stop allowing one
   cub component update --patch my-app \
     --allowed-change-workflow platform/canary-rollout \
@@ -49,10 +49,10 @@ Examples:
 
   # Give every component a backing Unit, in the platform space, holding its configuration
   cub component update --patch --where "Slug LIKE '%'" --with-backing-units --backing-unit-space platform
-`+"```"+`
+` + "```" + `
 
 With no name, --patch updates every component --where selects.
-`, ""),
+`,
 	RunE: componentUpdateCmdRun,
 }
 

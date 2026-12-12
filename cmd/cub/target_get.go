@@ -16,17 +16,17 @@ var targetGetCmd = &cobra.Command{
 	Use:   "get <slug or id>",
 	Short: "Get details about a target",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a target in a space including its ID, slug, and configuration.
+	Long: `Get detailed information about a target in a space including its ID, slug, and configuration.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a target
   cub target get --space my-space -o json my-target
 
   # Wait for a target to be created by another process, such as cub cluster attach
   cub target get --space my-space --wait my-target
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: targetGetCmdRun,
 }
 

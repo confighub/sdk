@@ -22,7 +22,7 @@ var (
 var k8sCollectCmd = &cobra.Command{
 	Use:   "collect [<target-slug-or-id>]",
 	Short: "Collect facts from a Kubernetes cluster and store them on a Target",
-	Long: getCommandHelp(`Collect facts about a Kubernetes cluster (version, CRDs, storage classes,
+	Long: `Collect facts about a Kubernetes cluster (version, CRDs, storage classes,
 ingress classes, the managed service it runs on, its nodes' zones and label keys,
 and what enforces NetworkPolicy) and store them on a Target under the reserved
 "Cluster." fact prefix. Without permission to list Nodes, the facts read from them
@@ -41,14 +41,14 @@ The kubeconfig is loaded with the same precedence as 'cub k8s source':
   3. $HOME/.kube/config (default)
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Collect facts and store them on a target
   cub k8s collect --space my-space --kube-context kind-kind my-target
 
   # Preview the facts without updating any target
   cub k8s collect --kube-context kind-kind --dry-run
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.MaximumNArgs(1),
 	PreRunE: func(cmd *cobra.Command, args []string) error {
 		// --dry-run only contacts the cluster, so it needs auth but not a space.

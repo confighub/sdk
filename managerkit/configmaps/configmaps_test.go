@@ -9,16 +9,22 @@ import (
 	api "github.com/confighub/sdk/core/function/api"
 )
 
-// Each Trigger is cleared for the guards it states, or it could not rewrite what it wrote: SetHash
-// writes the hash again whenever the data changes.
+// Each Trigger is cleared for the guards it states, or it could not rewrite what it wrote.
 func TestTriggersAreClearedForTheirOwnGuards(t *testing.T) {
 	for _, trigger := range Triggers() {
 		if err := api.CheckGuardStampCleared(trigger.Guards, trigger.Clearance); err != nil {
 			t.Errorf("%s: %v", trigger.Slug, err)
 		}
 	}
-	if SetHash.Guards[api.GuardKeyTrigger] != "set-hash" {
-		t.Errorf("SetHash guards the hash with %v, not Trigger=set-hash", SetHash.Guards)
+}
+
+// An Insert Link is cleared for the guard it states on the data key, which its next write needs.
+func TestInsertLinkIsClearedForItsOwnGuard(t *testing.T) {
+	if err := api.CheckGuardStampCleared(InsertGuards(), InsertClearance(nil)); err != nil {
+		t.Error(err)
+	}
+	if got := DataKeyPath("app.properties"); got != "data.app~1properties" {
+		t.Errorf("DataKeyPath escapes the key's dots as %q", got)
 	}
 }
 

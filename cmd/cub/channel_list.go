@@ -15,17 +15,17 @@ import (
 var channelListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List channels",
-	Long: getCommandHelp(`List channels across the organization, or in one space with --space.
+	Long: `List channels across the organization, or in one space with --space.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Every channel, with whether a bot holds it
   cub channel list
 
   # The channels declaring a command
   cub channel list --where "Commands ? 'preview.deploy'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        channelListCmdRun,
 }

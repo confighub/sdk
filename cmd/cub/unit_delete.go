@@ -14,19 +14,19 @@ import (
 var unitDeleteCmd = &cobra.Command{
 	Use:   "delete [<slug or id>]",
 	Short: "Delete a unit or multiple units",
-	Long: getCommandHelp(`Delete a unit or multiple units using bulk operations.
+	Long: `Delete a unit or multiple units using bulk operations.
 
 Single unit delete:
-`+"```"+`
+` + "```" + `
   cub unit delete my-unit
-`+"```"+`
+` + "```" + `
 
 Bulk delete with --where:
 
 Delete multiple units at once based on search criteria.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete all units with specific label
   cub unit delete --space my-space --where "Labels.Tier = 'backend'"
 
@@ -35,25 +35,25 @@ Examples:
 
   # Delete specific units by slug
   cub unit delete --space my-space --unit my-unit,another-unit
-`+"```"+`
+` + "```" + `
 
 A unit is not deleted while units outside the delete link to it, including its clones. The error
 names their links. Delete those units in the same request, or pass --detach to delete their links
 to it as part of the delete, which leaves each clone without an upstream unit:
-`+"```"+`
+` + "```" + `
   cub unit delete --detach base-unit
-`+"```"+`
+` + "```" + `
 
 --archive keeps the unit rather than deleting it: it and its history stay, hidden with the reason
 Archived, and its links and the links to it are archived with it. It is given a slug made from its
 ID, so its own slug is free, and is no longer released, resolved or selected. List archived units
 with --include-hidden=Archived, and bring one back with cub unit unarchive. Delete an archived unit
 to remove it for good:
-`+"```"+`
+` + "```" + `
   cub unit delete --archive my-unit
   cub unit list --include-hidden=Archived --where "Labels.ArchivedSlug = 'my-unit'"
   cub unit unarchive id<unit-uuid>
-`+"```"+`
+` + "```" + `
 
 A Release puts the Released delete gate on each unit it bundles with configuration, which refuses
 the unit's delete and its archive. To retire a released unit, empty it and publish, which removes
@@ -61,12 +61,12 @@ its resources from the release Target and takes the gate off, then archive it. R
 hand lets the unit be deleted while a release still deploys it, which the next release then
 removes without its destroy gates being consulted. Its revisions stay
 for the releases that bundled them, which cub variant diff compares with:
-`+"```"+`
+` + "```" + `
   cub unit update --space my-space my-unit --empty
   cub release publish my-space
   cub unit delete --space my-space --archive my-unit
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MaximumNArgs(1), // Allow 0 or 1 args (0 for bulk mode)
 	RunE:        unitDeleteCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

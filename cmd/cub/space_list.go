@@ -19,7 +19,7 @@ var spaceListCmd = &cobra.Command{
 }
 
 func getSpaceListHelp() string {
-	baseHelp := `List spaces you have access to in this organization. The output includes slugs, the standard space labels, and the number of units. Use --output=wide to also show the counts of links, tags, changesets, filters, views, invocations, triggers, targets, and attributes.
+	baseHelp := `List spaces you have access to in this organization. The output includes slugs, the Component, the standard space labels, and the number of units. Use --output=wide to also show the counts of links, tags, changesets, change orders, change workflows, filters, views, invocations, triggers, targets, attributes, and channels.
 
 Examples:
 ` + "```" + `
@@ -28,12 +28,6 @@ Examples:
 
   # List spaces with all summary counts
   cub space list --output=wide
-
-  # List spaces without headers for scripting
-  cub space list --no-headers
-
-  # List spaces in JSON format
-  cub space list -o json
 
   # List spaces with custom JQ filter
   cub space list -o jq='.[].Space.Slug'
@@ -46,54 +40,16 @@ Examples:
 
   # List a Component's production spaces in one region
   cub space list --component my-app --environment prod --region us-east1
+
+  # List spaces without headers for scripting
+  cub space list --no-headers
+
+  # List spaces in JSON format
+  cub space list -o json
  ` + "```" + `
 `
 
-	agentContext := `Essential first step for discovering available spaces.
-
-Agent discovery workflow:
-1. Run 'space list' immediately after authentication to see available spaces
-2. Choose appropriate space for your operations
-3. Pass --space, or name entities as <space>/<slug>, on subsequent commands
-
-Common agent patterns:
-
-Initial setup:
-  # Discover available spaces
-  cub space list -o jq='.[].Space.Slug'
-  
-  # Work in one of them
-  cub unit list --space CHOSEN_SPACE
-
-Environment-specific operations:
-  # Find production spaces
-  cub space list --where "Labels.Environment = 'prod'" -o name
-  
-  # Find staging spaces
-  cub space list --where "Labels.Environment = 'staging'" -o name
-
-Key information provided:
-- Space slugs: Used for the --space flag and in SPACE_SLUG/SLUG references
-- Component: the slug of the Component each space is a Variant of
-- Standard labels: Owner, Variant, Stage, Environment, Region, Layer
-- Unit count: Number of units in each space; -o wide adds the remaining summary counts
-- Organization context: Which org these spaces belong to
-
-Important flags for agents:
-- -o name: Get just space identifiers for automation
-- -o wide: Show all summary counts (links, tags, changesets, changeorders, changeworkflows, filters, views, invocations, triggers, targets, attributes, channels)
-- -o jq=<expr>: Extract specific fields for further processing
-- -o json: Full JSON payload
-- --where: Filter spaces by display name or other attributes
-- --component: Only spaces that are Variants of the Component with this slug
-- --owner, --variant, --stage, --environment, --region, --layer: Only spaces with that value of the well-known label
-- --no-headers: Suppress table headers for clean output
-
-Next steps after listing spaces:
-1. Use 'unit list --space SPACE_SLUG' to explore units in the space
-2. Use 'function list --space SPACE_SLUG' to see available functions`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 // Default columns to display when no custom columns are specified

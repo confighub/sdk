@@ -12,14 +12,14 @@ var groupGetCmd = &cobra.Command{
 	Use:   "get <group>",
 	Short: "Get details about a group",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a group you belong to, by slug or ID.
+	Long: `Get detailed information about a group you belong to, by slug or ID.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a group
   cub group get -o json my-group
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: groupGetCmdRun,
 }
 

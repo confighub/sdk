@@ -123,18 +123,18 @@ func TestSetConfigMapHashAnnotations(t *testing.T) {
 	out := setConfigMapHashAnnotations(t, hashAnnotationWorkloads)
 
 	assert.Equal(t, map[string]any{
-		"hash.confighub.com/app-config": "confighubplaceholderapp_config",
-		"hash.confighub.com/app-props":  "confighubplaceholderapp_props",
+		"hash.confighub.com/app-config": "",
+		"hash.confighub.com/app-props":  "",
 	}, podTemplateAnnotations(t, out, 0, "spec.template"),
-		"one annotation per ConfigMap however many times it is referenced, none for a reference that is a placeholder, and none for a Secret")
+		"one annotation per ConfigMap however many times it is referenced, empty, none for a reference that is a placeholder, and none for a Secret")
 	assert.Equal(t, map[string]any{
-		"hash.confighub.com/app-config": "confighubplaceholderapp_config",
+		"hash.confighub.com/app-config": "",
 	}, podTemplateAnnotations(t, out, 1, "spec.jobTemplate.spec.template"),
 		"a CronJob's pod template is inside its job template")
 	assert.Equal(t, map[string]any{
-		"confighub.com/Hash": "confighubplaceholder",
+		"hash.confighub.com/app-config": "",
 	}, podTemplateAnnotations(t, out, 2, "spec.template"),
-		"a pod template annotated with confighub.com/Hash is left alone")
+		"confighub.com/Hash is replaced with an annotation per ConfigMap")
 	assert.Nil(t, out[3].Path("metadata.annotations"), "a ConfigMap is not a workload")
 
 	again := setConfigMapHashAnnotations(t, out.String())
@@ -144,7 +144,7 @@ func TestSetConfigMapHashAnnotations(t *testing.T) {
 func TestSetConfigMapHashAnnotations_Named(t *testing.T) {
 	out := setConfigMapHashAnnotations(t, hashAnnotationWorkloads, "app-props", "not-referenced")
 	assert.Equal(t, map[string]any{
-		"hash.confighub.com/app-props": "confighubplaceholderapp_props",
+		"hash.confighub.com/app-props": "",
 	}, podTemplateAnnotations(t, out, 0, "spec.template"), "only the ConfigMaps named are annotated")
 	assert.Nil(t, podTemplateAnnotations(t, out, 1, "spec.jobTemplate.spec.template"),
 		"a pod template referencing none of them is not annotated")
@@ -160,6 +160,7 @@ spec:
     metadata:
       annotations:
         hash.confighub.com/app-config: "0123456789"
+        hash.confighub.com/app-props: confighubplaceholderapp_props
     spec:
       containers:
         - name: web
@@ -169,11 +170,16 @@ spec:
                 name: app-config
             - configMapRef:
                 name: feature-flags
+      volumes:
+        - name: props
+          configMap:
+            name: app-props
 `
 	out := setConfigMapHashAnnotations(t, input)
 	assert.Equal(t, map[string]any{
 		"hash.confighub.com/app-config":    "0123456789",
-		"hash.confighub.com/feature-flags": "confighubplaceholderfeature_flags",
+		"hash.confighub.com/app-props":     "",
+		"hash.confighub.com/feature-flags": "",
 	}, podTemplateAnnotations(t, out, 0, "spec.template"),
-		"an annotation already present keeps its value, and a ConfigMap referenced since gets one")
+		"an annotation already holding a hash keeps it, one holding a placeholder is emptied, and a ConfigMap referenced since gets one")
 }

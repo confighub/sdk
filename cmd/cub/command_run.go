@@ -17,28 +17,28 @@ import (
 var commandRunRootCmd = &cobra.Command{
 	Use:   "commandrun",
 	Short: "Read and cancel command runs",
-	Long: getCommandHelp(`Read and cancel command runs: the record of what channels were asked and what happened.
+	Long: `Read and cancel command runs: the record of what channels were asked and what happened.
 
 A run is Pending until the channel's client takes it, Delivered while the client executes it,
 and then Completed, Failed or Rejected as the client reports; Expired if nothing took it by its
-deadline, TimedOut if the client never answered, or Canceled while it was still Pending.`, ""),
+deadline, TimedOut if the client never answered, or Canceled while it was still Pending.`,
 	PersistentPreRunE: spacePreRunE,
 }
 
 var commandRunListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List command runs",
-	Long: getCommandHelp(`List command runs across the organization, or in one space with --space.
+	Long: `List command runs across the organization, or in one space with --space.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Runs still waiting for a client
   cub commandrun list --where "Status = 'Pending'"
 
   # What one space asked for today
   cub commandrun list --space previews --where "CreatedAt > '2026-10-12'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandRunListCmdRun,
 }
@@ -47,14 +47,14 @@ var commandRunGetCmd = &cobra.Command{
 	Use:   "get <id>",
 	Short: "Get a command run and its outcome",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get a command run: its request and, once the client has answered, its outcome. With --wait,
+	Long: `Get a command run: its request and, once the client has answered, its outcome. With --wait,
 hold until it reaches a terminal status.
 
 Examples:
-`+"```"+`
+` + "```" + `
   cub commandrun get 3f1c6b2e-8d4a-4f7e-9a21-5c0d7e4b9ab2 --wait
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandRunGetCmdRun,
 }
@@ -63,8 +63,8 @@ var commandRunCancelCmd = &cobra.Command{
 	Use:   "cancel <id>",
 	Short: "Cancel a Pending command run",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Cancel a command run that is still Pending. A run the client has already taken cannot be
-canceled: it completes or times out.`, ""),
+	Long: `Cancel a command run that is still Pending. A run the client has already taken cannot be
+canceled: it completes or times out.`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        commandRunCancelCmdRun,
 }

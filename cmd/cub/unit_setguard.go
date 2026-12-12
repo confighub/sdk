@@ -15,7 +15,7 @@ import (
 var unitSetGuardCmd = &cobra.Command{
 	Use:   "set-guard <unit-slug> --guard <spec> [--inherited-guard <spec> ...] [--remove-guard <spec> ...]",
 	Short: "Record the reasons a path's value is what it is",
-	Long: getCommandHelp(`Set or remove guards on a unit's path annotations.
+	Long: `Set or remove guards on a unit's path annotations.
 
 A guard names a class of reason a path holds the value it does, so that a later
 operation can be asked to know about that reason before overwriting it. The key
@@ -73,10 +73,10 @@ It prints the unit's PathAnnotations with -o json, yaml, jq or yq, or after its
 confirmation with --verbose.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Say why this image is what it is: a link maintains it
   cub unit set-guard my-unit \
-    --guard "apps/v1/Deployment:default/myapp:spec.template.spec.containers.?name=app.image=Link=TransformPaths"
+    --guard "apps/v1/Deployment:default/myapp:spec.template.spec.containers.?name=app.image=Link=TransformPaths" --change-desc "The app image comes from the Link"
 
   # Record on a base that its pod spec needs the host network, for every variant of it
   cub unit set-guard my-unit \
@@ -85,19 +85,19 @@ Examples:
 
   # Say every container's image is maintained by a link, naming the resource by name alone
   cub unit set-guard my-unit \
-    --guard ":myapp:spec.template.spec.containers.*.image=Link=TransformPaths"
+    --guard ":myapp:spec.template.spec.containers.*.image=Link=TransformPaths" --change-desc "The images come from the Link"
 
   # Stop an inherited guard reaching the units downstream, keeping it on this one
   cub unit set-guard my-unit \
     --guard "apps/v1/Deployment:default/myapp:spec.template.spec.hostNetwork=HostNetwork=PacketMonitor" \
-    --clearance "HostNetwork=PacketMonitor"
+    --clearance "HostNetwork=PacketMonitor" --change-desc "Host networking is set by the packet monitor"
 
   # Retire a guard whose reason no longer applies, saying the reason is understood
   cub unit set-guard my-unit \
     --remove-guard "apps/v1/Deployment:default/myapp:spec.template.spec.hostNetwork=HostNetwork" \
-    --clearance "HostNetwork=PacketMonitor"
-`+"```"+`
-`, ""),
+    --clearance "HostNetwork=PacketMonitor" --change-desc "Host networking is no longer set by the packet monitor"
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: unitSetGuardCmdRun,
 }

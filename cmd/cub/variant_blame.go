@@ -22,7 +22,7 @@ var variantBlameCmd = &cobra.Command{
 	Use:         "blame <variant>",
 	Short:       "Show what set each field of every unit in a variant",
 	Annotations: map[string]string{"OrgLevel": ""},
-	Long: getCommandHelp(`Show, for every field of every unit in a variant, what set the value that is there:
+	Long: `Show, for every field of every unit in a variant, what set the value that is there:
 the operation, the revision, who ran it, and when. It is 'cub unit blame' for a whole variant
 space, under a header naming each unit, and the columns and flags are the ones described in
 'cub unit blame --help'.
@@ -39,7 +39,7 @@ mutation number, and the ChangeOrder.
 Copy a REF and its unit into 'cub unit path' for everything recorded about a field.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Every field of every unit in the variant
   cub variant blame apptique/prod
 
@@ -51,8 +51,8 @@ Examples:
 
   # Every field a link set, as JSON
   cub variant blame apptique-prod -o jq='[.[] | select(.Flags | index("SetByLink"))]'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: variantBlameCmdRun,
 }

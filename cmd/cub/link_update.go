@@ -17,32 +17,32 @@ import (
 var linkUpdateCmd = &cobra.Command{
 	Use:   "update [<link slug or id> <from unit slug> <to unit slug> [<to space slug>]]",
 	Short: "Update a link or multiple links",
-	Long: getCommandHelp(`Update a link or multiple links using bulk operations.
+	Long: `Update a link or multiple links using bulk operations.
 
 Single link update:
-`+"```"+`
+` + "```" + `
   cub link update my-link from-unit to-unit [to-space]
-`+"```"+`
+` + "```" + `
 
 Individual patch with --patch:
 
 Update a single link using JSON merge patch. Requires --patch flag with link slug.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Patch individual link with JSON
   echo '{"Labels": {"env": "prod"}}' | cub link update my-link --patch --from-stdin
 
   # Patch individual link with labels
   cub link update my-link --patch --label env=prod,team=backend
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple links at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Update labels for multiple links using JSON patch
   echo '{"Labels": {"env": "prod"}}' | cub link update --patch --where "DisplayName LIKE 'app-%'" --from-stdin
 
@@ -54,7 +54,7 @@ Examples:
 
   # Update specific links by slug
   echo '{"Labels": {"updated": "true"}}' | cub link update --patch --link my-link,another-link --from-stdin
-`+"```"+`
+` + "```" + `
 
 Resetting merged-revision pointers with --make-current:
 
@@ -71,13 +71,13 @@ upstream revisions it passes are recorded on the link as skipped, with the move 
 the reason, and cub link get lists them.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Repair one link
   cub link update upgrade-my-unit --space my-space --patch --make-current
 
   # Repair every UpgradeUnit link in a space
   cub link update --patch --space my-space --where "UpdateType = 'UpgradeUnit'" --make-current
-`+"```"+`
+` + "```" + `
 
 Setting merged-revision pointers explicitly:
 
@@ -95,15 +95,15 @@ and without --patch, and on cub link create. They are mutually exclusive with
 --make-current and --reverse, which write the same two fields.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Rewind the merge base to upstream revision 36
   cub link update upgrade-deployment --space my-space --patch --upstream-last-merged-revision 36
 
   # Set both pointers at once
   cub link update upgrade-deployment --space my-space --patch \
     --upstream-last-merged-revision 36 --downstream-last-merged-revision 63
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        linkUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},
@@ -129,6 +129,9 @@ func init() {
 	addBackingUnitFlags(linkUpdateCmd, "Link", false, false)
 	addFromBackingUnitsFlags(linkUpdateCmd, "Link", false)
 	linkCmd.AddCommand(linkUpdateCmd)
+	groupFlags(linkUpdateCmd, "transform", "downstream-path", "downstream-setter", "upstream-getter", "upstream-path", "transform-invocation")
+	groupFlags(linkUpdateCmd, "merge", "merge-enable-subtraction", "no-merge-enable-subtraction", "squash", "no-squash", "where-mutation",
+		"upstream-last-merged-revision", "downstream-last-merged-revision", "make-current")
 }
 
 // handleBulkLinkUpdateResponse waits for the Triggers of the from-Units of the Links a bulk command

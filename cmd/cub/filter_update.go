@@ -17,32 +17,32 @@ import (
 var filterUpdateCmd = &cobra.Command{
 	Use:   "update [<slug or id> [<from>]] [options...]",
 	Short: "Update a filter or multiple filters",
-	Long: getCommandHelp(`Update a filter or multiple filters using bulk operations.
+	Long: `Update a filter or multiple filters using bulk operations.
 
 A filter's From, the entity type it selects, cannot change once the filter is created. It may be
 given after the slug, as on create, and then has to be the filter's From.
 
 Single filter update:
-`+"```"+`
+` + "```" + `
   cub filter update my-filter --where-field "Labels.Environment = 'staging'"
-`+"```"+`
+` + "```" + `
 
 Bulk update with --patch:
 
 Update multiple filters at once based on search criteria. Requires --patch flag with no positional arguments.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Update all filters of Spaces
   cub filter update --space my-space --patch --where "From = 'Space'" --from-stdin < patch.json
 
   # Update where clause for specific filters
-  echo '{"Where": "Labels.Environment = 'production'"}' | cub filter update --patch --filter-entity my-filter,another-filter --from-stdin
+  echo '{"Where": "Labels.Environment = '\''production'\''"}' | cub filter update --patch --filter-entity my-filter,another-filter --from-stdin
 
   # Update resource type for Unit filters
   echo '{"ResourceType": "apps/v1/StatefulSet"}' | cub filter update --patch --where "From = 'Unit'" --from-stdin
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.MinimumNArgs(0), // Allow 0 args for bulk mode
 	RunE:        filterUpdateCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

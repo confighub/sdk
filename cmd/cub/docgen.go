@@ -21,7 +21,7 @@ var (
 var docgenCmd = &cobra.Command{
 	Use:    "docgen",
 	Short:  "Generate CLI documentation",
-	Long:   getCommandHelp(`Generate markdown documentation for all cub commands`, ""),
+	Long:   `Generate markdown documentation for all cub commands`,
 	Hidden: true,
 	Run:    docgenCmdRun,
 }
@@ -78,25 +78,17 @@ func docgenCmdRun(cmd *cobra.Command, args []string) {
 	fmt.Printf("Documentation generated in %s\n", docgenOut)
 }
 
+// copyOverviewFiles writes the CLI overview, every help topic in order, and the start an agent
+// reads, under the names the reference has always used for them.
 func copyOverviewFiles(outDir string) error {
-	// Copy cub-overview.md
-	overviewContent, err := overviewFS.ReadFile("cub-overview.md")
-	if err != nil {
-		return fmt.Errorf("failed to read cub-overview.md: %w", err)
+	for name, content := range map[string]string{
+		"cub-overview.md":       cliOverview(),
+		"cub-agent-overview.md": agentHelp(),
+	} {
+		if err := os.WriteFile(filepath.Join(outDir, name), []byte(content), 0644); err != nil {
+			return fmt.Errorf("failed to write %s: %w", name, err)
+		}
 	}
-	if err := os.WriteFile(filepath.Join(outDir, "cub-overview.md"), overviewContent, 0644); err != nil {
-		return fmt.Errorf("failed to write cub-overview.md: %w", err)
-	}
-
-	// Copy cub-agent-overview.md
-	agentContent, err := agentsFS.ReadFile("cub-agent-overview.md")
-	if err != nil {
-		return fmt.Errorf("failed to read cub-agent-overview.md: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(outDir, "cub-agent-overview.md"), agentContent, 0644); err != nil {
-		return fmt.Errorf("failed to write cub-agent-overview.md: %w", err)
-	}
-
 	return nil
 }
 

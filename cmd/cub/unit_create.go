@@ -32,6 +32,9 @@ var unitCreateCmd = &cobra.Command{
 func getUnitCreateHelp() string {
 	baseHelp := `Create a new unit or bulk create multiple units by cloning existing ones.
 
+A unit's slug is unique in its space, and consists of letters, digits, '-', '_' and '.',
+starting and ending with a letter or digit.
+
 SINGLE UNIT CREATION:
 
 Like other ConfigHub entities, Units have metadata, which can be partly set on the command line
@@ -58,97 +61,62 @@ units based on filters and creates multiple new units with optional modification
 Single Unit Examples:
 ` + "```" + `
   # Create a unit from a local YAML file
-  cub unit create --space my-space myunit config.yaml
-
-  # Create a unit from a file:// URL
-  cub unit create --space my-space myunit file:///path/to/config.yaml
-
-  # Create a unit from a remote HTTPS URL
-  cub unit create --space my-space myunit https://example.com/config.yaml
-
-  # Create a unit with config from stdin
-  cub unit create --space my-space myunit -
-
-  # Combine Unit JSON metadata from stdin with config data from file
-  cub unit create --space my-space myunit config.yaml --from-stdin
+  cub unit create --space my-space myunit config.yaml --change-desc "Add myunit"
 
   # Clone an existing unit
-  cub unit create --space my-space -o json --from-stdin myclone --upstream-unit sample-deployment
+  cub unit create --space my-space -o json --from-stdin myclone --upstream-unit sample-deployment --change-desc "Clone sample-deployment"
 
   # Clone it as it stood before a change order, so a following upgrade replays the change into it
   cub unit create --space my-space myclone --upstream-unit sample-deployment \
-      --upstream-revision Before:ChangeOrder:base-space/release-42
+      --upstream-revision Before:ChangeOrder:base-space/release-42 --change-desc "Clone sample-deployment as of release-42"
 
   # Clone a unit as a draft to change and review, with a link back to merge the change home
-  cub unit create --space drafts mydraft --upstream-unit my-space/sample-deployment --syncback
+  cub unit create --space drafts mydraft --upstream-unit my-space/sample-deployment --syncback --change-desc "Draft a change to sample-deployment"
+
+  # Create a unit from a file:// URL
+  cub unit create --space my-space myunit file:///path/to/config.yaml --change-desc "Add myunit"
+
+  # Create a unit from a remote HTTPS URL
+  cub unit create --space my-space myunit https://example.com/config.yaml --change-desc "Add myunit"
+
+  # Create a unit with config from stdin
+  cub unit create --space my-space myunit - --change-desc "Add myunit"
+
+  # Combine Unit JSON metadata from stdin with config data from file
+  cub unit create --space my-space myunit config.yaml --from-stdin --change-desc "Add myunit"
 ` + "```" + `
 
 Bulk Create Examples:
 ` + "```" + `
   # Clone all units matching a pattern with name prefixes
-  cub unit create --where "Slug LIKE 'app-%'" --name-prefix dev-,staging- --dest-space dev-space
+  cub unit create --where "Slug LIKE 'app-%'" --name-prefix dev-,staging- --dest-space dev-space --change-desc "Clone the apps into dev and staging"
 
   # Clone specific units to multiple spaces
-  cub unit create --unit app1,app2 --dest-space dev-space,test-space
+  cub unit create --unit app1,app2 --dest-space dev-space,test-space --change-desc "Clone the apps into dev and test"
 
   # Clone units using a where expression for destination spaces
-  cub unit create --where "Slug LIKE 'app-%'" --where-space "Labels.Environment IN ('dev', 'staging')"
+  cub unit create --where "Slug LIKE 'app-%'" --where-space "Labels.Environment IN ('dev', 'staging')" --change-desc "Clone the apps into dev and staging"
 
   # Clone units with labels
-  cub unit create --where "Labels.Tier = 'backend'" --name-prefix canary- --label "Rollout=canary"
+  cub unit create --where "Labels.Tier = 'backend'" --name-prefix canary- --label "Rollout=canary" --change-desc "Clone the backends as canaries"
 
   # Create a Kubernetes unit that releases of its space leave out
-  cub unit create --space my-space notes notes.yaml --unreleasable
+  cub unit create --space my-space notes notes.yaml --unreleasable --change-desc "Add notes"
 
   # Clone units with JSON patch modifications
-  echo '{"DisplayName": "Updated Name"}' | cub unit create --where "Slug = 'myapp'" --name-prefix v2- --from-stdin
+  echo '{"DisplayName": "Updated Name"}' | cub unit create --where "Slug = 'myapp'" --name-prefix v2- --from-stdin \
+    --change-desc "Clone myapp as v2"
 
   # Clone a space's units as drafts, each linked back to the unit it was cloned from
-  cub unit create --where "SpaceID = '<space-uuid>'" --dest-space drafts --syncback
+  cub unit create --where "SpaceID = '<space-uuid>'" --dest-space drafts --syncback --change-desc "Draft changes to the space"
 
   # Clone units and bring their links to units left behind, so the clones read from the same producers
   cub unit create --where "Labels.Tier = 'backend'" --dest-space prod-space \
-      --include-outgoing-links-where "UpdateType = 'TransformPaths'"
+      --include-outgoing-links-where "UpdateType = 'TransformPaths'" --change-desc "Clone the backends into prod"
 ` + "```" + `
 `
 
-	agentContext := `Essential for adding new configuration to ConfigHub.
-
-Agent creation workflow:
-1. Prepare configuration files locally (YAML, HCL, properties, etc.)
-2. Choose appropriate unit slug (used for referencing the unit)
-3. Create unit and wait for triggers to complete validation
-4. Check for any validation issues or validation errors
-
-Creation methods:
-` + "```" + `
-From local file:
-  cub unit create --space SPACE my-unit config.yaml --wait
-
-From stdin (useful for programmatic creation):
-  cat config.yaml | cub unit create --space SPACE my-unit - --wait
-
-Clone existing unit:
-  cub unit create --space SPACE my-variant --upstream-unit SOURCE_SPACE/SOURCE_UNIT --from-stdin < metadata.json
-` + "```" + `
-
-
-Key flags for agents:
-- --wait: Wait for triggers and validation to complete (recommended)
-- -o json: Get structured response with unit ID and details
-- --verbose: Show detailed creation information
-- --from-stdin: Read additional metadata from stdin (for cloning)
-- --label: Add labels for organization and filtering
-
-Post-creation workflow:
-1. Use 'function get get-placeholders' to check for placeholder values
-2. Use 'function set' to modify configuration as needed
-3. Use 'variant approve' if the change workflow requires an approval
-4. Use 'release publish' to publish the space, which Argo CD / Flux pull
-
-Important: Unit slugs must be unique within a space and follow naming conventions (lowercase, hyphens allowed).`
-
-	return getCommandHelp(baseHelp, agentContext)
+	return baseHelp
 }
 
 var unitCreateArgs struct {
@@ -193,7 +161,7 @@ func init() {
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.changeDescription, "change-desc", "", "change description")
 	requireForAgents(unitCreateCmd, "change-desc")
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.mergeExternalSource, "merge-external-source", "", "external source identifier (sets source type to MergeExternal)")
-	unitCreateCmd.Flags().BoolVar(&unitCreateArgs.syncback, "syncback", false, "also link each clone back to the unit it was cloned from, with a MergeUnits link in the upstream unit's space, so changes made in the clone can be merged home with \"cub unit update --patch --resolve\"; requires cloning (--upstream-unit in single mode)")
+	unitCreateCmd.Flags().BoolVar(&unitCreateArgs.syncback, "syncback", false, "also link each clone back to the unit it was cloned from, with a MergeUnits link in the upstream unit's space, so changes made in the clone can be merged home with \"cub unit resolve\"; requires cloning (--upstream-unit in single mode)")
 
 	// Bulk create specific flags
 	unitCreateCmd.Flags().StringSliceVar(&unitCreateArgs.destSpaces, "dest-space", []string{}, "destination spaces for bulk create (can be repeated or comma-separated)")
@@ -203,6 +171,7 @@ func init() {
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
 	unitCreateCmd.Flags().StringSliceVar(&unitCreateArgs.variantLabels, "variant-labels", []string{}, "labels with multiple values for bulk creation in the format of key1=value1|value2,key2=value1|value2|value3")
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Unit and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
+	groupBulkCreateFlags(unitCreateCmd, "unit")
 	unitCreateCmd.Flags().StringVar(&unitCreateArgs.includeOutgoingLinksWhere, "include-outgoing-links-where", "", "where expression selecting which of each cloned unit's links to units outside the cloned set to copy onto its clones; the copy keeps the original upstream unit as its to-unit, so the clone tracks the same one. Links within the cloned set are always copied and retargeted at the clones")
 
 	unitCmd.AddCommand(unitCreateCmd)

@@ -15,7 +15,7 @@ var channelDeleteCmd = &cobra.Command{
 	Use:   "delete [<name or id>]",
 	Short: "Delete a channel or multiple channels",
 	Args:  cobra.MaximumNArgs(1),
-	Long: getCommandHelp(`Delete a Channel, with its command runs. With no name, delete every channel --where selects.
+	Long: `Delete a Channel, with its command runs. With no name, delete every channel --where selects.
 
 --archive keeps the channel rather than deleting it: it stays, hidden with the reason Archived and
 named by a slug made from its ID, with its backing unit archived with it, until it is unarchived
@@ -23,17 +23,17 @@ with cub channel unarchive. No one can claim it or run a command on it while it 
 is refused while a command run on it is in flight. Delete an archived channel to delete it for good.
 
 A Channel with a run still in flight is not deleted: cancel its Pending runs with
-`+"`cub commandrun cancel`"+`, and wait for its Delivered runs to complete or time out.
+` + "`cub commandrun cancel`" + `, and wait for its Delivered runs to complete or time out.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete a channel
   cub channel delete previews/preview-bot
 
   # Delete every channel nothing has claimed in a space
   cub channel delete --space previews --where "Condition = 'Unclaimed'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE:        channelDeleteCmdRun,
 }

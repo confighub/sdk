@@ -12,7 +12,7 @@ import (
 var changesetCmd = &cobra.Command{
 	Use:   "changeset",
 	Short: "ChangeSet commands",
-	Long: getCommandHelp(`The changeset subcommands are used to manage changesets.
+	Long: `The changeset subcommands are used to manage changesets.
 
 A ChangeSet groups the revisions of a change across many units. Open one on units with
 'cub variant changeset open' or 'cub unit update --patch --changeset <changeset>', and close it
@@ -22,7 +22,7 @@ takes --force-reason (with --force-close on cub unit update). The Revisions of a
 
 ChangeSets are explained at https://docs.confighub.com/background/entities/changeset/.
 A guide for how to use ChangeSets is at https://docs.confighub.com/guide/changes/.
-`, ""),
+`,
 	PersistentPreRunE: spacePreRunE,
 }
 

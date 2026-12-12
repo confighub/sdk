@@ -45,8 +45,8 @@ const permissionFormat = "Action:UserIDOrUsername, Action:group:GroupSlugOrID or
 // permissions, permissionUpdateHelp where it adds to or removes from them. A group is resolved
 // among the groups the caller belongs to.
 const (
-	permissionCreateHelp = "permission in format Action:UserIDOrUsername, Action:group:GroupSlugOrID for a group you belong to, or Action:serviceaccount:ServiceAccountSlugOrID (e.g., Manage:user@example.com, View:group:platform, View:serviceaccount:deploy-bot, can be repeated)"
-	permissionUpdateHelp = "permission in format Action:UserIDOrUsername, Action:group:GroupSlugOrID or Action:serviceaccount:ServiceAccountSlugOrID to add, or the same prefixed with - to remove (e.g., Manage:user@example.com, View:group:platform, View:serviceaccount:deploy-bot, -View:user@example.com, can be repeated)"
+	permissionCreateHelp = "permission to grant, as Action:<user>, Action:group:<group> or Action:serviceaccount:<account>, such as View:group:platform (repeatable; cub help permissions)"
+	permissionUpdateHelp = "permission to grant, as Action:<user>, Action:group:<group> or Action:serviceaccount:<account>, or to revoke, prefixed with -, such as -View:user@example.com (repeatable; cub help permissions)"
 )
 
 // permissionGrant is one parsed permission string: the action, the subject it names, and whether

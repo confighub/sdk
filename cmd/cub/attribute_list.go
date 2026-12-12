@@ -13,26 +13,26 @@ import (
 var attributeListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List attributes",
-	Long: getCommandHelp(`List attributes you have access to in a space or across all spaces. The output includes slugs, toolchain types, data types, and descriptions.
+	Long: `List attributes you have access to in a space or across all spaces. The output includes slugs, toolchain types, data types, and descriptions.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all attributes in a space
   cub attribute list --space my-space
 
   # List attributes across all spaces
   cub attribute list
 
+  # List attributes for a specific toolchain
+  cub attribute list --space my-space --where "ToolchainType = 'Kubernetes/YAML'"
+
   # List attributes in JSON format
   cub attribute list --space my-space -o json
 
   # List only attribute names
   cub attribute list --space my-space --no-headers -o name
-
-  # List attributes for a specific toolchain
-  cub attribute list --space my-space --where "ToolchainType = 'Kubernetes/YAML'"
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args:        cobra.ExactArgs(0),
 	RunE:        attributeListCmdRun,
 	Annotations: map[string]string{"OrgLevel": ""},

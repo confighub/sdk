@@ -20,7 +20,7 @@ var invocationParamFlags []string
 var invocationInvokeCmd = &cobra.Command{
 	Use:   "invoke",
 	Short: "Execute a stored Invocation (get/set/vet by operation class)",
-	Long: getCommandHelp(`Execute a stored Invocation, supplying values for its declared parameters.
+	Long: `Execute a stored Invocation, supplying values for its declared parameters.
 
 The operation class is selected by the verb so that an AI agent's permissions can
 be constrained by the command, mirroring cub function get, set and vet:
@@ -30,13 +30,13 @@ be constrained by the command, mirroring cub function get, set and vet:
   cub invocation invoke vet <invocation>   # validating Invocations only
 
 To execute fully-bound (non-parameterized) Invocations, possibly several at once,
-use 'cub function do --invocation' (and its verb-scoped forms).`, ""),
+use 'cub function do --invocation' (and its verb-scoped forms).`,
 }
 
 var invocationInvokeGetCmd = &cobra.Command{
 	Use:         "get <invocation> [--param name=value ...]",
 	Short:       "Execute a non-mutating stored Invocation",
-	Long:        getCommandHelp(invocationInvokeLong("get", "non-mutating", "Mutating=false"), ""),
+	Long:        invocationInvokeLong("get", "non-mutating", "Mutating=false"),
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -47,7 +47,7 @@ var invocationInvokeGetCmd = &cobra.Command{
 var invocationInvokeSetCmd = &cobra.Command{
 	Use:         "set <invocation> [--param name=value ...]",
 	Short:       "Execute a mutating stored Invocation",
-	Long:        getCommandHelp(invocationInvokeLong("set", "mutating", "Mutating=true"), ""),
+	Long:        invocationInvokeLong("set", "mutating", "Mutating=true"),
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -58,7 +58,7 @@ var invocationInvokeSetCmd = &cobra.Command{
 var invocationInvokeVetCmd = &cobra.Command{
 	Use:         "vet <invocation> [--param name=value ...]",
 	Short:       "Execute a validating stored Invocation",
-	Long:        getCommandHelp(invocationInvokeLong("vet", "validating", "Validating=true"), ""),
+	Long:        invocationInvokeLong("vet", "validating", "Validating=true"),
 	Args:        cobra.ExactArgs(1),
 	Annotations: map[string]string{"OrgLevel": ""},
 	RunE: func(cmd *cobra.Command, args []string) error {
@@ -78,7 +78,8 @@ Supply each declared parameter with a repeated --param flag:
   COMPONENT_ID=$(cub component get checkout -o jq=.Component.ComponentID)
   cub invocation invoke %s rbac-add-verb \
     --where "Space.ComponentID = '$COMPONENT_ID'" \
-    --param verb=create --param role=app-reader --param namespace=prod
+    --param verb=create --param role=app-reader --param namespace=prod \
+    --change-desc "Let app-reader create resources in prod"
 
 The supplied values are validated against the Invocation's declared Parameters
 (every required parameter must be present; unknown names are rejected) and become

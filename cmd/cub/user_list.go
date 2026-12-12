@@ -12,23 +12,23 @@ import (
 var userListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List users",
-	Long: getCommandHelp(`List users you have access to in organizations to which you belong.
+	Long: `List users you have access to in organizations to which you belong.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List all users with headers
   cub user list
+
+  # List user with custom JQ filter
+  cub user list -o jq='.[].User.UserID'
 
   # List user without headers for scripting
   cub user list --no-headers
 
   # List user in JSON format
   cub user list -o json
-
-  # List user with custom JQ filter
-  cub user list -o jq='.[].User.UserID'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: userListCmdRun,
 }
 

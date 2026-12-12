@@ -12,23 +12,23 @@ import (
 var groupListCmd = &cobra.Command{
 	Use:   "list",
 	Short: "List groups",
-	Long: getCommandHelp(`List the groups you belong to.
+	Long: `List the groups you belong to.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # List your groups with headers
   cub group list
+
+  # List your groups with custom JQ filter
+  cub group list -o jq='.[].Group.GroupID'
 
   # List your groups without headers for scripting
   cub group list --no-headers
 
   # List your groups in JSON format
   cub group list -o json
-
-  # List your groups with custom JQ filter
-  cub group list -o jq='.[].Group.GroupID'
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: groupListCmdRun,
 }
 

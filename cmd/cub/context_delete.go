@@ -12,17 +12,17 @@ import (
 var contextDeleteCmd = &cobra.Command{
 	Use:   "delete [name]",
 	Short: "Delete a context",
-	Long: getCommandHelp(`Delete a context and its associated token file.
+	Long: `Delete a context and its associated token file.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Delete a context
   cub context delete staging
 
-  # Delete a context (will fail if it's the current context)
+  # Delete the current context, switching to another (the last context cannot be deleted)
   cub context delete prod-acme
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	Args: cobra.ExactArgs(1),
 	RunE: contextDeleteCmdRun,
 }

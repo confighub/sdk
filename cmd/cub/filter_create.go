@@ -82,7 +82,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var filterCreateArgs struct {
@@ -122,6 +122,7 @@ func init() {
 	filterCreateCmd.Flags().StringVar(&filterCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Filter and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	filterCreateCmd.Flags().StringSliceVar(&filterCreateArgs.filterSlugs, "filter-entity", []string{}, "target specific filters by slug or UUID for bulk create (can be repeated or comma-separated)")
 	filterCreateCmd.Flags().StringVar(&filterCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(filterCreateCmd, "filter-entity")
 
 	addBackingUnitFlags(filterCreateCmd, "Filter", false, true)
 	addFromBackingUnitsFlags(filterCreateCmd, "Filter", true)

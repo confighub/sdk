@@ -12,17 +12,17 @@ var userGetCmd = &cobra.Command{
 	Use:   "get <user>",
 	Short: "Get details about a user",
 	Args:  cobra.ExactArgs(1),
-	Long: getCommandHelp(`Get detailed information about a user.
+	Long: `Get detailed information about a user.
 
 Examples:
-`+"```"+`
+` + "```" + `
   # Get details about a user
   cub user get -o json my-user
 
   # Get the user's ID
   cub user get my-user -o jq=.User.UserID
-`+"```"+`
-`, ""),
+` + "```" + `
+`,
 	RunE: userGetCmdRun,
 }
 

@@ -90,28 +90,28 @@ triggers based on filters and creates multiple new triggers with optional modifi
 Single Trigger Examples:
 ` + "```" + `
   # Create a trigger to validate replicas > 1 for Deployments
-  cub trigger create --space my-space -o json replicated Mutation Kubernetes/YAML vet-cel 'r.kind != "Deployment" || r.spec.replicas > 1'
+  cub trigger create --space my-space -o json replicated Mutation Kubernetes/YAML vet-cel 'r.kind != "Deployment" || r.spec.replicas > 1' --description "Deployments run more than one replica"
 
   # Create a trigger to enforce low resource usage (replicas < 10)
-  cub trigger create --space my-space -o json lowcost Mutation Kubernetes/YAML vet-cel 'r.kind != "Deployment" || r.spec.replicas < 10'
+  cub trigger create --space my-space -o json lowcost Mutation Kubernetes/YAML vet-cel 'r.kind != "Deployment" || r.spec.replicas < 10' --description "Deployments run fewer than 10 replicas"
 
   # Create a trigger to ensure no placeholders exist in resources
-  cub trigger create --space my-space -o json complete Mutation Kubernetes/YAML vet-placeholders
+  cub trigger create --space my-space -o json complete Mutation Kubernetes/YAML vet-placeholders --description "Configuration has no placeholders left"
 
   # Create a trigger to label every resource with its owning team
-  cub trigger create --space my-space -o json label-team Mutation Kubernetes/YAML set-label team payments
+  cub trigger create --space my-space -o json label-team Mutation Kubernetes/YAML set-label team payments --description "Label every resource with its owning team"
 
   # Refuse a Release in which a multi-replica Deployment has no PodDisruptionBudget
-  cub trigger create --space my-space pdb-covered Release Kubernetes/YAML vet-starlark "$(cat pdb.star)"
+  cub trigger create --space my-space pdb-covered Release Kubernetes/YAML vet-starlark "$(cat pdb.star)" --description "Each Deployment has a PodDisruptionBudget"
 
   # Create a trigger to set default names for cloned resources
-  cub trigger create --space my-space -o json rename PostClone Kubernetes/YAML set-default-names
+  cub trigger create --space my-space -o json rename PostClone Kubernetes/YAML set-default-names --description "Name the resources of each clone"
 
   # Create a trigger to add a "cloned=true" annotation after cloning
-  cub trigger create --space my-space -o json stamp PostClone Kubernetes/YAML set-annotation cloned true
+  cub trigger create --space my-space -o json stamp PostClone Kubernetes/YAML set-annotation cloned true --description "Mark each clone as cloned"
 
   # Using named arguments for clarity (note the "--" separator)
-  cub trigger create --space my-space -o json stamp PostClone Kubernetes/YAML -- set-annotation --annotation-key=cloned --annotation-value=true
+  cub trigger create --space my-space -o json stamp PostClone Kubernetes/YAML --description "Mark each clone as cloned" -- set-annotation --annotation-key=cloned --annotation-value=true
 ` + "```" + `
 
 Bulk Create Examples:
@@ -133,7 +133,7 @@ Bulk Create Examples:
 ` + "```" + `
 `
 
-	return getCommandHelp(baseHelp, "")
+	return baseHelp
 }
 
 var triggerCreateArgs struct {
@@ -169,9 +169,10 @@ func init() {
 	triggerCreateCmd.Flags().StringVar(&triggerCreateArgs.namePattern, "name-pattern", "", "a pattern string for name generation of clones, prefix 'template:' to use a Go template with .SourceEntitySlug to access the original Trigger and .Labels to access variant labels, example: 'template:{{.SourceEntitySlug}}-{{.Labels.env}}'")
 	triggerCreateCmd.Flags().StringSliceVar(&triggerCreateArgs.triggerSlugs, "trigger", []string{}, "target specific triggers by slug or UUID for bulk create (can be repeated or comma-separated)")
 	triggerCreateCmd.Flags().StringVar(&triggerCreateArgs.filterSpace, "filter-space", "", "filter entity containing WHERE expression to select destination spaces for bulk create (slug or UUID)")
+	groupBulkCreateFlags(triggerCreateCmd, "trigger")
 	triggerCreateCmd.Flags().StringVar(&triggerCreateArgs.invocationSlug, "invocation", "", "invocation to execute (alternative to specifying function and arguments)")
 	triggerCreateCmd.Flags().StringVar(&triggerDescription, "description", "", "description explaining the trigger's purpose and how to fix failures")
-	requireForAgents(triggerCreateCmd, "description")
+	requireForAgentsOfOne(triggerCreateCmd, "description", noPositionalArgs)
 	triggerCreateCmd.Flags().StringVar(&triggerWhereUnit, "where-unit-field", "", "filter expression to restrict which Units this trigger applies to (its WhereUnit). It takes what --where does on unit list, attributes of what a unit refers to included, as in \"Space.Labels.Environment = 'prod'\"")
 	triggerCreateCmd.Flags().StringVar(&triggerUnitFilter, "unit-filter", "", "filter entity (slug or UUID) to restrict which Units this trigger applies to")
 	triggerCreateCmd.Flags().StringVar(&triggerWhereResource, "where-resource", "", "metadata path expression to restrict which resources the trigger operates on")

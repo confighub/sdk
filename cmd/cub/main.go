@@ -174,7 +174,7 @@ func applyDebugFlag() error {
 
 func globalPreRun(cmd *cobra.Command, args []string) error {
 	runningCommandPath = cmd.CommandPath()
-	if err := checkRequiredForAgents(cmd); err != nil {
+	if err := checkRequiredForAgents(cmd, args); err != nil {
 		return err
 	}
 	if err := applyDebugFlag(); err != nil {
@@ -209,7 +209,7 @@ func main() {
 	}
 	// Add --help-overview flag
 	var helpOverview bool
-	rootCmd.Flags().BoolVar(&helpOverview, "help-overview", false, "Show detailed overview instead of standard help")
+	rootCmd.Flags().BoolVar(&helpOverview, "help-overview", false, "Print every help topic, in order; cub help topics lists them")
 
 	// Store original help function before overriding
 	originalHelpFunc := rootCmd.HelpFunc()
@@ -221,7 +221,14 @@ func main() {
 			fmt.Print(getFormattedOverview())
 			return
 		}
-		// Use the original help function
+		if group := requestedFlagGroup(cmd); group != "" {
+			fmt.Print(flagGroupHelp(cmd, group))
+			return
+		}
+		if IsAgent && !helpFull {
+			printAgentHelp(cmd, args, originalHelpFunc)
+			return
+		}
 		originalHelpFunc(cmd, args)
 	})
 
@@ -250,6 +257,7 @@ func main() {
 	installReferenceCompletions(rootCmd)
 	installCompletionCommand(rootCmd)
 
+	rootCmd.SetArgs(expandHelpFull(os.Args[1:]))
 	cmd, err := rootCmd.ExecuteC()
 	if err != nil {
 		// If the error is "unknown command" at the root level, try plugin resolution.
