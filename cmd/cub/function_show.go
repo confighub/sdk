@@ -110,8 +110,16 @@ func renderFunctionResponse(resp *[]goclientnew.FunctionInvocationsResponse, mul
 // decoded JSON per output. Default: pretty-prints using existing formatters.
 // multipleFunctions is threaded through to renderOutputByType.
 func renderFunctionOutputs(resp *[]goclientnew.FunctionInvocationsResponse, spec OutputSpec, multipleFunctions bool) {
+	displayed := 0
 	for i := range *resp {
 		r := &(*resp)[i]
+		if spec.Kind == OutputDefault {
+			// A Unit the functions returned nothing for is left out, unless they failed on it.
+			if !verbose && !invocationFailed(r) && !hasFunctionOutput(r) {
+				continue
+			}
+			displayed++
+		}
 		// If invoked on just one unit, then don't print the unit in order to make it easier to process the output.
 		if spec.Kind == OutputDefault && len(*resp) > 1 {
 			yamlOutput := false
@@ -157,7 +165,7 @@ func renderFunctionOutputs(resp *[]goclientnew.FunctionInvocationsResponse, spec
 				if len(r.Outputs) > 1 {
 					tprintRaw(fmt.Sprintf("%s:\n", outputType))
 				}
-				renderOutputByType(outputType, outputBytes, false, i, multipleFunctions)
+				renderOutputByType(outputType, outputBytes, false, displayed-1, multipleFunctions)
 			}
 		}
 	}
@@ -246,10 +254,20 @@ func renderOutputByType(outputType string, outputBytes []byte, outputRawFlag boo
 }
 
 // renderFunctionValues emits only the Value field from AttributeValueList
-// outputs. Mirrors --output-values-only.
+// outputs, and what a function returning YAML, such as get-yq, selected. Mirrors
+// --output-values-only.
 func renderFunctionValues(resp *[]goclientnew.FunctionInvocationsResponse) {
 	for i := range *resp {
 		r := &(*resp)[i]
+		if yamlOutput := r.Outputs[string(api.OutputTypeYAML)]; yamlOutput != "" {
+			outputBytes, err := base64.StdEncoding.DecodeString(yamlOutput)
+			failOnError(err)
+			var payload api.YAMLPayload
+			failOnError(json.Unmarshal(outputBytes, &payload))
+			if strings.TrimSpace(payload.Payload) != "" {
+				tprintRaw(payload.Payload)
+			}
+		}
 		attributeOutput, exists := r.Outputs[string(api.OutputTypeAttributeValueList)]
 		if !exists || len(attributeOutput) == 0 {
 			continue

@@ -5180,7 +5180,7 @@ type FunctionInvocationsRequest struct {
 	// UpdateValidationResults UpdateValidationResults indicates that the results of Trigger execution should be used to update ValidationErrors and ValidationWarnings on the affected Units, and the ValidationResults that say why each gate failed. Requires Triggers to be specified.
 	UpdateValidationResults bool `json:"UpdateValidationResults,omitempty" yaml:"UpdateValidationResults,omitempty"`
 
-	// WhereResource WhereResource restricts which resources functions operate on using ConfigHub metadata path expressions (ConfigHub.ResourceName, ConfigHub.ResourceNameWithoutScope, ConfigHub.ResourceType, ConfigHub.ResourceCategory).
+	// WhereResource WhereResource restricts which resources functions operate on, using ConfigHub metadata path expressions (ConfigHub.ResourceName, ConfigHub.ResourceNameWithoutScope, ConfigHub.ResourceType, ConfigHub.ResourceCategory) and resource paths. It also selects the Units: the functions run only on those, of the Units otherwise selected, that hold such a resource, and the response leaves out the others. A request with UpdateValidationResults, or one that promotes a ChangeOrder, runs on every Unit otherwise selected.
 	WhereResource string `json:"WhereResource,omitempty" yaml:"WhereResource,omitempty"`
 }
 

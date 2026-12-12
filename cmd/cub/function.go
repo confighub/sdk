@@ -58,10 +58,14 @@ not read them as its own flags.
 Functions are toolchain-specific (Kubernetes/YAML, AppConfig/Properties, etc.)
 and operate on the units selected by --space or --variant, --unit, --where, and
 --where-data. --where-resource narrows which resources within those units are
-operated on, and --resource names exactly one of them the way kubectl does, as
-<kind>/<name>, finding the unit that holds it:
+operated on, and leaves out the units that contain none. --resource names
+exactly one resource the way kubectl does, as <kind>/<name>, finding the unit
+that holds it:
 
   cub function set --variant web/base --resource Deployment/backend set-replicas 3
+
+The units a function returns no output for, and does not change, are named together
+on one line at the end. --verbose reports on each of them.
 
 The verbs check a function's kind in the signatures 'cub function list' caches, so an unknown
 function name is reported as one rather than failing at the server.

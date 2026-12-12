@@ -96,7 +96,7 @@ func init() {
 	enableDisplayMutationsFlag(functionExecCmd)
 	functionExecCmd.Flags().StringVar(&resourceType, "resource-type", "", invokeResourceTypeFlagUsage)
 	functionExecCmd.Flags().StringVar(&whereData, "where-data", "", "where data filter")
-	functionExecCmd.Flags().StringVar(&whereResource, "where-resource", "", "filter which resources the function operates on")
+	functionExecCmd.Flags().StringVar(&whereResource, "where-resource", "", invokeWhereResourceFlagUsage)
 	addResourceFlag(functionExecCmd)
 	functionExecCmd.Flags().StringVar(&outputJQ, "output-jq", "", "apply jq to output JSON")
 	_ = functionExecCmd.Flags().MarkDeprecated("output-jq", "use --show output -o jq=<expr>")

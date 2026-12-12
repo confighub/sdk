@@ -184,7 +184,7 @@ func init() {
 	enableDisplayMutationsFlag(functionDoCmd)
 	functionDoCmd.Flags().StringVar(&resourceType, "resource-type", "", invokeResourceTypeFlagUsage)
 	functionDoCmd.Flags().StringVar(&whereData, "where-data", "", "where data filter")
-	functionDoCmd.Flags().StringVar(&whereResource, "where-resource", "", "filter which resources the function operates on")
+	functionDoCmd.Flags().StringVar(&whereResource, "where-resource", "", invokeWhereResourceFlagUsage)
 	addResourceFlag(functionDoCmd)
 	functionDoCmd.Flags().StringVar(&functionToolchainType, "toolchain", "Kubernetes/YAML", "Toolchain type for the function invocations")
 	addFunctionOtherDataFlags(functionDoCmd.Flags())
@@ -208,6 +208,10 @@ const channelFlagUsage = "channel whose client executes the function, as a run o
 // functions, where it selects units, like --where-data, and does not narrow what the function
 // operates on within them.
 const invokeResourceTypeFlagUsage = "select only the units that contain a resource of this type, such as apps/v1/Deployment (with --where-data, one that matches it); it does not narrow which resources the function operates on, so a function such as set-label still changes every resource of each unit selected: use --where-resource for that"
+
+// invokeWhereResourceFlagUsage is the help for --where-resource on the commands that invoke
+// functions on units, where it selects both the resources and the units that hold one.
+const invokeWhereResourceFlagUsage = "filter which resources the function operates on, such as \"ConfigHub.ResourceType = 'apps/v1/Deployment'\"; the function runs only on the units that contain such a resource"
 
 func newFunctionInvocationsRequest() *goclientnew.FunctionInvocationsRequest {
 	req := &goclientnew.FunctionInvocationsRequest{}
@@ -775,6 +779,10 @@ func runFunctionInvocations(cmd *cobra.Command, args []string, mode FunctionKind
 	// if server 200 empty-response
 	if resp == nil {
 		resp = &[]goclientnew.FunctionInvocationsResponse{}
+	}
+
+	if len(*resp) == 0 && whereResource != "" && !quiet {
+		tprintErr("No selected unit contains a resource that --where-resource matches")
 	}
 
 	// Dispatch through the unified --show / -o rendering helper. If it didn't

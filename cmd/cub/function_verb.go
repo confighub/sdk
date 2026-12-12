@@ -277,7 +277,7 @@ func registerFunctionVerbFlags(cmd *cobra.Command) {
 	enableDisplayMutationsFlag(cmd)
 	cmd.Flags().StringVar(&resourceType, "resource-type", "", invokeResourceTypeFlagUsage)
 	cmd.Flags().StringVar(&whereData, "where-data", "", "where data filter")
-	cmd.Flags().StringVar(&whereResource, "where-resource", "", "filter which resources the function operates on")
+	cmd.Flags().StringVar(&whereResource, "where-resource", "", invokeWhereResourceFlagUsage)
 	addResourceFlag(cmd)
 	cmd.Flags().StringVar(&functionToolchainType, "toolchain", "Kubernetes/YAML", "Toolchain type for the function invocations")
 	addFunctionOtherDataFlags(cmd.Flags())

@@ -54,13 +54,20 @@ func responseConfigData(respMsg *goclientnew.FunctionInvocationsResponse) (strin
 // unitDisplayName returns the unit slug with ID in parentheses if available, otherwise just the UUID.
 func unitDisplayName(respMsg *goclientnew.FunctionInvocationsResponse) string {
 	if respMsg.UnitSlug != "" {
-		slug := respMsg.UnitSlug
-		if respMsg.SpaceSlug != "" {
-			slug = respMsg.SpaceSlug + "/" + slug
-		}
-		return fmt.Sprintf("%s (%s)", slug, respMsg.UnitID.String())
+		return fmt.Sprintf("%s (%s)", unitDisplaySlug(respMsg), respMsg.UnitID.String())
 	}
 	return respMsg.UnitID.String()
+}
+
+// unitDisplaySlug returns <space>/<unit>, or as much of it as the response has, or the UUID.
+func unitDisplaySlug(respMsg *goclientnew.FunctionInvocationsResponse) string {
+	switch {
+	case respMsg.UnitSlug == "":
+		return respMsg.UnitID.String()
+	case respMsg.SpaceSlug == "":
+		return respMsg.UnitSlug
+	}
+	return respMsg.SpaceSlug + "/" + respMsg.UnitSlug
 }
 
 // functionDisplayName returns the function name if available, otherwise the index.
@@ -196,7 +203,75 @@ func failedInvocationsError(respMsgs *[]goclientnew.FunctionInvocationsResponse)
 	return partialFailure(len(*respMsgs)-failed, failed, "function invocation failed on %d of %d units", failed, len(*respMsgs))
 }
 
+// hasFunctionOutput reports whether the functions returned anything for the Unit or Revision one
+// response is for: a function can return an empty list, or YAML holding nothing, where it found
+// nothing to report, as get-yq does where its expression selects nothing.
+func hasFunctionOutput(respMsg *goclientnew.FunctionInvocationsResponse) bool {
+	for outputType, outputData := range respMsg.Outputs {
+		outputBytes, err := base64.StdEncoding.DecodeString(outputData)
+		if err != nil {
+			return true
+		}
+		output := strings.TrimSpace(string(outputBytes))
+		if outputType == string(api.OutputTypeYAML) {
+			var payload api.YAMLPayload
+			if err := json.Unmarshal(outputBytes, &payload); err == nil {
+				output = strings.TrimSpace(payload.Payload)
+				if output == "null" {
+					// The value at a path the resource does not have, which is an answer.
+					return true
+				}
+			}
+		}
+		if output != "" && output != "null" && output != "[]" {
+			return true
+		}
+	}
+	return false
+}
+
+// nothingToReport reports whether an invocation succeeded on a Unit and left nothing to say about
+// it: no output, no change to its configuration data, and no change withheld. --verbose says it.
+func nothingToReport(respMsg *goclientnew.FunctionInvocationsResponse) bool {
+	return !verbose && respMsg.RevisionID == uuid.Nil && !invocationFailed(respMsg) &&
+		!invocationChangedData(respMsg) && !hasFunctionOutput(respMsg) &&
+		(respMsg.Conflicts == nil || len(*respMsg.Conflicts) == 0)
+}
+
+// maxUnreportedUnits is how many of the Units with nothing to report are named.
+const maxUnreportedUnits = 10
+
+// displayUnreportedUnits says which Units the functions ran on with nothing to report, in one line
+// rather than an entry for each.
+func displayUnreportedUnits(names []string) {
+	if len(names) == 0 {
+		return
+	}
+	units, more := "unit", ""
+	if len(names) > 1 {
+		units = fmt.Sprintf("%d units:", len(names))
+	}
+	if len(names) > maxUnreportedUnits {
+		more = fmt.Sprintf(", and %d more (--verbose lists each)", len(names)-maxUnreportedUnits)
+		names = names[:maxUnreportedUnits]
+	}
+	tprint("No output or change from %s %s%s", units, strings.Join(names, ", "), more)
+}
+
 func outputFunctionInvocationResponse(respMsgs *[]goclientnew.FunctionInvocationsResponse) {
+	if !quiet && effectiveShow() == ShowDefault {
+		var unreported []string
+		defer func() { displayUnreportedUnits(unreported) }()
+		var reported []goclientnew.FunctionInvocationsResponse
+		for i := range *respMsgs {
+			if respMsg := &(*respMsgs)[i]; nothingToReport(respMsg) {
+				unreported = append(unreported, unitDisplaySlug(respMsg))
+			} else {
+				reported = append(reported, *respMsg)
+			}
+		}
+		respMsgs = &reported
+	}
 	for i := range *respMsgs {
 		respMsg := &(*respMsgs)[i]
 		failed := invocationFailed(respMsg)
