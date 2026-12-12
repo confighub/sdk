@@ -498,7 +498,7 @@ func runSingleUnitCreate(args []string) error {
 	}
 	displayCreateResults(unitDetails, "unit", args[0], unitDetails.UnitID.String(), displayUnitDetails)
 	if !dryRun {
-		displayUnitDelivery(unitDetails.UnitID, spaceID)
+		displayUnitDelivery(unitDetails.UnitID, spaceID, selectedSpaceSlug)
 	}
 	space := selectedSpaceSlug
 	if space == "" || space == "*" {
@@ -715,19 +715,30 @@ func checkConfigData(toolchain, data string) error {
 // displayUnitDelivery says where the Space's releases deliver a Unit just created. A Unit takes its
 // Space's release Target rather than one of its own, which nothing else in the output says, so a
 // caller used to naming a Unit's Target sets out to do it with a flag or command there is none of.
-// The Target may be in another Space, so it is named with its Space.
-func displayUnitDelivery(unitID, spaceID uuid.UUID) {
+// Creating a Unit releases nothing, so the message leads with that, as edits' messages do: a
+// reader who sees only a Target named would take the Unit to be on it. A Unit created inside a
+// ChangeSet has no configuration from before it, so a release leaves the Unit out until the
+// ChangeSet is closed. The Target and the ChangeSet may be in another Space, so each is named with
+// its Space.
+func displayUnitDelivery(unitID, spaceID uuid.UUID, spaceSlug string) {
 	if quiet || isAlternativeOutput() {
 		return
 	}
 	unit, err := cubapi.ResolveUnit(ctx, cubClient, cubapi.ParseRef(unitID.String()),
-		cubapi.ResolveOpts{Space: spaceID, Select: "UnitID,SpaceID,TargetID,Unreleasable", Include: "TargetID"})
+		cubapi.ResolveOpts{Space: spaceID, Select: "UnitID,SpaceID,TargetID,ChangeSetID,Unreleasable", Include: "TargetID,ChangeSetID"})
 	if err != nil || unit.Unit == nil || unit.Unit.Unreleasable {
 		return
 	}
 	if unit.Target == nil {
-		tprint("Released nowhere yet: its Space has no release Target")
+		tprint("Not released: its Space has no release Target to release it to")
 		return
 	}
-	tprint("Released to Target %s, its Space's release Target", prefixedSlug(unit.Target.SpaceSlug, unit.Target.Slug))
+	target := prefixedSlug(unit.Target.SpaceSlug, unit.Target.Slug)
+	if unit.ChangeSet != nil {
+		tprint("Not released: releases leave it out until ChangeSet %s is closed; then 'cub release publish %s' releases it to Target %s, its Space's release Target",
+			prefixedSlug(unit.ChangeSet.SpaceSlug, unit.ChangeSet.Slug), spaceSlug, target)
+		return
+	}
+	tprint("Not released: 'cub release publish %s' releases it to Target %s, its Space's release Target",
+		spaceSlug, target)
 }
