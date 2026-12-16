@@ -509,6 +509,35 @@ paused: false
 `,
 		},
 		{
+			name: "line comments on flow and empty collections",
+			input: `spec:
+  flowmap: {a: 1} # line on flow map
+  flowseq: [1, 2] # line on flow sequence
+  emptymap: {} # line on empty map
+  emptyseq: [] # line on empty sequence
+  x: 1
+`,
+		},
+		{
+			name: "line comments on block collections and scalars",
+			input: `spec: # line on block map
+  seq: # line on block sequence
+  - 1
+  text: | # line on block scalar
+    hello
+  quoted: "q" # line on quoted scalar
+  null: # line on null
+`,
+		},
+		{
+			name: "foot comment",
+			input: `a: 1
+# below a
+
+b: 2
+`,
+		},
+		{
 			name: "multi-line head comment with a bare marker line",
 			input: `# First line
 #

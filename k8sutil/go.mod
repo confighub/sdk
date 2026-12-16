@@ -3,8 +3,8 @@ module github.com/confighub/sdk/k8sutil
 go 1.26.0
 
 require (
-	github.com/confighub/sdk/configkit/k8skit v0.11.41
-	github.com/confighub/sdk/core v0.11.41
+	github.com/confighub/sdk/configkit/k8skit v0.0.0
+	github.com/confighub/sdk/core v0.0.0
 	github.com/stretchr/testify v1.11.1
 	k8s.io/apimachinery v0.35.1
 	k8s.io/client-go v0.35.1
@@ -55,7 +55,7 @@ require (
 	github.com/x448/float16 v0.8.4 // indirect
 	github.com/xlab/treeprint v1.2.0 // indirect
 	go.yaml.in/yaml/v2 v2.4.3 // indirect
-	go.yaml.in/yaml/v3 v3.0.4 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/net v0.60.0 // indirect
 	golang.org/x/oauth2 v0.30.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
@@ -76,6 +76,9 @@ require (
 )
 
 replace (
+	github.com/confighub/sdk/configkit/k8skit => ../configkit/k8skit
+	github.com/confighub/sdk/configkit/yqkit => ../configkit/yqkit
+	github.com/confighub/sdk/core => ../core
 
 	// Fix CVE-2022-28948
 	gopkg.in/yaml.v3 => gopkg.in/yaml.v3 v3.0.1
@@ -84,3 +87,8 @@ replace (
 	sigs.k8s.io/kustomize/api => sigs.k8s.io/kustomize/api v0.20.1
 	sigs.k8s.io/kustomize/kyaml => sigs.k8s.io/kustomize/kyaml v0.20.1
 )
+
+// go.yaml.in/yaml/v3 with two emitter fixes that v3 does not take: a folded block scalar no longer
+// gains a blank line before a more-indented line each time it is written, and the event queue no
+// longer grows to hold the whole stream. See https://github.com/confighub/go-yaml/tree/confighub-v3.
+replace go.yaml.in/yaml/v3 => github.com/confighub/go-yaml/v3 v3.0.6-confighub.2

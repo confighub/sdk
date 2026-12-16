@@ -4,6 +4,8 @@
 package configkit
 
 import (
+	"bytes"
+
 	"github.com/confighub/sdk/core/function/api"
 	"github.com/confighub/sdk/core/third_party/gaby"
 )
@@ -14,16 +16,36 @@ type ConfigConverter interface {
 	DataType() api.DataType
 }
 
-// TreeConverter is implemented by converters whose native form is YAML, so that converting is a
-// change to the parsed documents -- moving comments between $comment$ keys and YAML's comment fields
-// -- rather than a different syntax. TreeToNative renders parsed documents in the native form
-// directly, where YAMLToNative serializes them, parses them again and then converts.
+// NativeParser is implemented by converters that read their native form as documents without
+// rendering it as YAML text and parsing that. ParseNative returns the documents that parsing
+// NativeToYAML's output gives -- the same kinds, tags and values, rendering the same text -- but as
+// the converter builds them before rendering them: without the styles rendering chose, which are
+// left for rendering to choose again, and without line numbers.
 //
-// There is deliberately no method for the other direction yet. Parsing native data and moving its
-// comments in place yields documents that render the same as converting the text and parsing the
-// result, but not the same documents: serializing restyles some scalars (a plain nginx:2 in a flow
-// mapping comes back single-quoted, non-ASCII text double-quoted, and comment values take the style
-// the encoder chooses), and mutation records and getters render values from those styles.
+// A NativeParser that is also a TreeConverter has functions' changes rendered with TreeToNative,
+// and the text read back with ParseNative, rather than rendered as YAML. Its TreeToNative must
+// leave the documents unchanged, and write what YAMLToNative writes for their YAML wherever that
+// YAML reads back as the same documents.
+type NativeParser interface {
+	ParseNative(data []byte) (gaby.Container, error)
+}
+
+// ParseNative reads data in a converter's native form as the documents functions are given:
+// directly when the converter can, and otherwise by converting it to YAML and parsing that.
+func ParseNative(converter ConfigConverter, data []byte) (gaby.Container, error) {
+	if parser, ok := converter.(NativeParser); ok {
+		return parser.ParseNative(data)
+	}
+	yamlData, err := converter.NativeToYAML(data)
+	if err != nil {
+		return nil, err
+	}
+	return gaby.ParseAll(yamlData)
+}
+
+// TreeConverter is implemented by converters that render parsed documents in the native form
+// directly, where YAMLToNative is given them serialized: those whose native form is YAML, and
+// JSON's.
 type TreeConverter interface {
 	// TreeToNative renders documents in the native form. It may change the documents it is given.
 	// For documents parsed from YAML this converter produced, it returns exactly what YAMLToNative
@@ -40,8 +62,9 @@ func RenderNative(converter ConfigConverter, docs gaby.Container) ([]byte, error
 	return converter.YAMLToNative(docs.Bytes())
 }
 
-// YAMLTreeToNative is TreeToNative for a toolchain whose native form is YAML: it turns $comment$
-// keys back into YAML comments, in place, and renders the documents.
+// YAMLTreeToNative is TreeToNative for a toolchain whose native form is YAML: it turns any $comment$
+// keys into YAML comments, in place, and renders the documents. Documents read from YAML hold their
+// comments on the nodes; a document recorded when they were converted to keys may still hold keys.
 func YAMLTreeToNative(docs gaby.Container) ([]byte, error) {
 	for _, doc := range docs {
 		if err := doc.InjectCommentsFromKeys(); err != nil {
@@ -51,33 +74,22 @@ func YAMLTreeToNative(docs gaby.Container) ([]byte, error) {
 	return docs.Bytes(), nil
 }
 
-// YAMLNativeToYAML is NativeToYAML for a toolchain whose native form is YAML: it turns comments into
-// $comment$ keys, so that comments read the same in every format. Data that does not parse is
-// returned as it is, for the parse that follows to report.
+// YAMLNativeToYAML is NativeToYAML for a toolchain whose native form is YAML: the data is returned
+// as it is. Its comments stay where the parser puts them, on the nodes, and are read and written by
+// the $comment$ path that names each (see gaby.YamlDoc.ChildrenWithComments), as the comment keys
+// other toolchains' converters write are.
 func YAMLNativeToYAML(data []byte) ([]byte, error) {
-	if len(data) == 0 {
-		return data, nil
-	}
-	docs, err := gaby.ParseAll(data)
-	if err != nil {
-		return data, nil //nolint:nilerr // the parse that follows reports it, as callers expect
-	}
-	// Data that is only comments parses to no documents, which would render as nothing.
-	if len(docs) == 0 {
-		return data, nil
-	}
-	for _, doc := range docs {
-		if err := doc.ExtractCommentsToKeys(); err != nil {
-			return nil, err
-		}
-	}
-	return docs.Bytes(), nil
+	return data, nil
 }
 
-// YAMLYAMLToNative is YAMLToNative for a toolchain whose native form is YAML. Data that does not
+// commentKeyPrefix is how YAMLYAMLToNative recognizes text that may hold comment keys.
+var commentKeyPrefix = []byte("$comment$")
+
+// YAMLYAMLToNative is YAMLToNative for a toolchain whose native form is YAML: the data is returned
+// as it is, unless it holds $comment$ keys, which are turned into YAML comments. Data that does not
 // parse is returned as it is.
 func YAMLYAMLToNative(yamlData []byte) ([]byte, error) {
-	if len(yamlData) == 0 {
+	if len(yamlData) == 0 || !bytes.Contains(yamlData, commentKeyPrefix) {
 		return yamlData, nil
 	}
 	docs, err := gaby.ParseAll(yamlData)

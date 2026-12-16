@@ -189,3 +189,20 @@ func orderedKeys(om *orderedmap.OrderedMap[string, interface{}]) []string {
 	}
 	return keys
 }
+
+// A folded block scalar keeps a line break before a more-indented line as written: such breaks are
+// not folded, so writing the value must not add a blank line before the line. The emitter of
+// go.yaml.in/yaml/v3 up to v3.0.6 added one every time, so the value grew a line break each time a
+// document holding it was rendered, as every change to a Unit renders it.
+func TestFoldedScalarKeepsItsValueWhenRendered(t *testing.T) {
+	const value = "(!has(object.spec.containers) || object.spec.containers.all(c,\n  !has(c.securityContext))) &&\ntrue"
+	src := "data:\n  expression: >-\n    (!has(object.spec.containers) || object.spec.containers.all(c,\n      !has(c.securityContext))) &&\n    true\n"
+	text := []byte(src)
+	for round := 0; round < 3; round++ {
+		docs, err := ParseAll(text)
+		require.NoError(t, err)
+		require.Equal(t, value, docs[0].Path("data.expression").Data(), "the value after %d renderings", round)
+		text = docs.Bytes()
+		require.Equal(t, src, string(text), "rendering %d", round+1)
+	}
+}

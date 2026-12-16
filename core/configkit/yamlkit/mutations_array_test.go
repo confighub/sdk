@@ -369,3 +369,66 @@ func TestMergePositionalArrayLargeFallback(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, append(append([]string{}, elements...), "--extra"), arrayElements(t, merged, "spec.args"))
 }
+
+// TestMergeRepeatedPositionalElement: an array without a merge key holds two identical
+// elements, upstream changes one of them, and downstream has inserted an element, so the
+// index the patch recorded no longer holds either copy. The neighbors the anchor recorded
+// say which copy the patch meant.
+func TestMergeRepeatedPositionalElement(t *testing.T) {
+	base := routesDoc("up-a|100", "up-b|50", "up-a|100")
+	cases := []mergeArrayCase{
+		{
+			name:       "change the second copy, insert at the front",
+			arrayPath:  "spec.routes",
+			base:       base,
+			upstream:   routesDoc("up-a|100", "up-b|50", "up-a|10"),
+			downstream: routesDoc("down-new|1", "up-a|100", "up-b|50", "up-a|100"),
+			wantPatch:  map[string]api.MutationType{"spec.routes.2.priority": api.MutationTypeUpdate},
+			want: []string{"match: down-new priority: 1", "match: up-a priority: 100", "match: up-b priority: 50",
+				"match: up-a priority: 10"},
+		},
+		{
+			// The insertions move the first copy onto the index the second was recorded at.
+			name:       "change the second copy, two insertions at the front",
+			arrayPath:  "spec.routes",
+			base:       base,
+			upstream:   routesDoc("up-a|100", "up-b|50", "up-a|10"),
+			downstream: routesDoc("down-new|1", "down-new2|2", "up-a|100", "up-b|50", "up-a|100"),
+			wantPatch:  map[string]api.MutationType{"spec.routes.2.priority": api.MutationTypeUpdate},
+			want: []string{"match: down-new priority: 1", "match: down-new2 priority: 2", "match: up-a priority: 100",
+				"match: up-b priority: 50", "match: up-a priority: 10"},
+		},
+		{
+			name:       "change the second copy, insert before it",
+			arrayPath:  "spec.routes",
+			base:       base,
+			upstream:   routesDoc("up-a|100", "up-b|50", "up-a|10"),
+			downstream: routesDoc("up-a|100", "up-b|50", "down-new|1", "up-a|100"),
+			wantPatch:  map[string]api.MutationType{"spec.routes.2.priority": api.MutationTypeUpdate},
+			want: []string{"match: up-a priority: 100", "match: up-b priority: 50", "match: down-new priority: 1",
+				"match: up-a priority: 10"},
+		},
+		{
+			name:       "change the first copy, insert at the front",
+			arrayPath:  "spec.routes",
+			base:       base,
+			upstream:   routesDoc("up-a|10", "up-b|50", "up-a|100"),
+			downstream: routesDoc("down-new|1", "up-a|100", "up-b|50", "up-a|100"),
+			wantPatch:  map[string]api.MutationType{"spec.routes.0.priority": api.MutationTypeUpdate},
+			want: []string{"match: down-new priority: 1", "match: up-a priority: 10", "match: up-b priority: 50",
+				"match: up-a priority: 100"},
+		},
+		{
+			name:       "remove the second copy, insert at the front",
+			arrayPath:  "spec.routes",
+			base:       base,
+			upstream:   routesDoc("up-a|100", "up-b|50"),
+			downstream: routesDoc("down-new|1", "up-a|100", "up-b|50", "up-a|100"),
+			wantPatch:  map[string]api.MutationType{"spec.routes.2": api.MutationTypeDelete},
+			want:       []string{"match: down-new priority: 1", "match: up-a priority: 100", "match: up-b priority: 50"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) { runMergeArrayCase(t, c) })
+	}
+}

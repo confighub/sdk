@@ -101,12 +101,6 @@ func (fh *FunctionHandler) Invoke(c echo.Context) error {
 }
 
 func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *api.FunctionInvocationRequest) (*api.FunctionInvocationResponse, error) {
-	// TODO: Find a better place to initialize this.
-	computeMutations, computeMutationsExists := fh.functionMap["compute-mutations"]
-	if !computeMutationsExists {
-		return nil, errors.New("the compute-mutations function does not exist")
-	}
-
 	functionContext := functionInvocation.FunctionContext
 	logger := loggerFrom(ctx)
 
@@ -116,22 +110,57 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 		functionContext.PreviousDataHash = api.HashConfigDataSHA256(functionInvocation.ConfigData)
 	}
 
-	// Convert to YAML
-	yamlData, err := fh.GetConverter().NativeToYAML([]byte(functionInvocation.ConfigData))
-	if err != nil {
-		return nil, err
-	}
-	serializedData := yamlData
+	// serializedData is the data functions are given, as text that parse reads. YAML is the data as
+	// sent, and functions read its comments on the nodes. A converter that reads its native form
+	// directly, as JSON's does, is given the data as sent too, which saves rendering it as YAML and
+	// parsing that. The others' data is converted to YAML. After a change it is the text render
+	// rendered the documents to: the native form, for a converter that reads it directly and
+	// renders documents in it directly too, and otherwise YAML.
+	var serializedData []byte
+	parse := gaby.ParseAll
+	render := func(docs gaby.Container) ([]byte, error) { return docs.Bytes(), nil }
+	renderedParse := gaby.ParseAll
+	// native is whether serializedData is in the native form after a change as well as before it,
+	// so that it is what the caller is sent without converting it.
+	native := false
+	// rendering is serializedData's documents rendered, once it is known. Text a mutating function's
+	// documents were rendered to is its own rendering; the data as sent need not be, since text
+	// that renders differently from how it is written -- another indentation, plain text that
+	// rendering quotes, JSON -- reads as the same documents.
+	var rendering []byte
 	// parsedData is serializedData parsed, as each function is given it. It is parsed when the
 	// first function needs it and then reused: a function that does not mutate is given a copy,
 	// which costs a fraction of a parse, so the next function finds the documents as they were.
 	// The last function, and every mutating one, is given the documents themselves, after which
-	// they are stale and are parsed again from serializedData if anything needs them. Every
+	// they are stale and are parsed again from serializedData if anything needs them, unless a
+	// mutating function changed nothing and the copy made before it is used instead. Every
 	// function therefore sees exactly what parsing serializedData before it would give: the same
 	// documents, node styles included, which a copy preserves and parsing them in some other way
 	// would not.
 	var parsedData gaby.Container
 	stale := true
+	if parser, ok := fh.GetConverter().(configkit.NativeParser); ok {
+		serializedData = []byte(functionInvocation.ConfigData)
+		parse = parser.ParseNative
+		if treeConverter, ok := fh.GetConverter().(configkit.TreeConverter); ok {
+			render = treeConverter.TreeToNative
+			renderedParse = parser.ParseNative
+			native = true
+		}
+		// Read now, so that data that does not read is reported as converting it was.
+		var err error
+		parsedData, err = parse(serializedData)
+		if err != nil {
+			return nil, err
+		}
+		stale = false
+	} else {
+		var err error
+		serializedData, err = fh.GetConverter().NativeToYAML([]byte(functionInvocation.ConfigData))
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	// Parse and validate the request-level WhereResource filter. Per-invocation
 	// WhereResource is parsed lazily inside the loop and AND-combined with
@@ -161,18 +190,19 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 	if needsOtherData && len(functionInvocation.OtherData) > 0 {
 		parsedOtherData = make(map[api.OtherDataSource]gaby.Container, len(functionInvocation.OtherData))
 		for source, data := range functionInvocation.OtherData {
-			otherYAML := []byte(data)
 			// Data from a Unit of another toolchain has been converted to YAML by the sender,
-			// since this handler can convert only its own toolchain's.
-			if _, converted := functionInvocation.OtherDataToolchainTypes[source]; !converted {
-				otherYAML, err = fh.GetConverter().NativeToYAML(otherYAML)
+			// since this handler can read only its own toolchain's.
+			if _, converted := functionInvocation.OtherDataToolchainTypes[source]; converted {
+				parsed, err := gaby.ParseAll([]byte(data))
 				if err != nil {
-					return nil, errors.Wrapf(err, "failed to convert OtherData[%s] to YAML", source)
+					return nil, errors.Wrapf(err, "failed to parse OtherData[%s]", source)
 				}
+				parsedOtherData[source] = parsed
+				continue
 			}
-			parsed, err := gaby.ParseAll(otherYAML)
+			parsed, err := configkit.ParseNative(fh.GetConverter(), []byte(data))
 			if err != nil {
-				return nil, errors.Wrapf(err, "failed to parse OtherData[%s]", source)
+				return nil, errors.Wrapf(err, "failed to read OtherData[%s]", source)
 			}
 			parsedOtherData[source] = parsed
 		}
@@ -266,7 +296,7 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 		var functionOutput any
 		var err error
 		if stale {
-			parsedData, err = gaby.ParseAll(serializedData)
+			parsedData, err = parse(serializedData)
 			if err != nil {
 				return nil, errors.Wrap(err, "configuration data parsing error")
 			}
@@ -313,6 +343,12 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 			// It is given the documents themselves and may change them.
 			stale = true
 		}
+		// A mutating function's changes are computed against the documents it was given, which
+		// a copy keeps for a fraction of the cost of parsing them again.
+		var previousData gaby.Container
+		if f.Mutating {
+			previousData = functionData.DeepCopy()
+		}
 		newParsedData, functionOutput, err = f.Function(FunctionImplementationArguments{
 			FunctionContext:  &functionContext,
 			Options:          invocationFunctionOptions,
@@ -323,6 +359,15 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 			Rows:             functionInvocation.Rows,
 			GroupKey:         functionInvocation.GroupKey,
 		})
+		if err == nil && f.Mutating && len(newParsedData) > 1 && len(newParsedData) > inputDocuments &&
+			!workerapi.ToolchainHoldsSeveralDocuments(fh.resourceProvider.GetToolchainType()) {
+			// A Unit of this toolchain holds one document, so such a result fails the function and
+			// the documents it was given are kept: converted back, the others would be lost. Data
+			// that holds several already is left to functions that add none.
+			err = fmt.Errorf("the result has %d documents, but %s data holds one",
+				len(newParsedData), fh.resourceProvider.GetToolchainType())
+			newParsedData = previousData
+		}
 		if err == nil && isFilter {
 			validationResult, ok := functionOutput.(api.ValidationResult)
 			if !ok {
@@ -348,36 +393,42 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 
 		// Data with no documents, such as a Unit that is only comments, renders as nothing.
 		// Rendering it would delete the comments when the function found nothing to change.
-		if f.Mutating && !(inputDocuments == 0 && len(newParsedData) == 0) {
-			newSerializedDataString := newParsedData.String()
-			newSerializedData := []byte(newSerializedDataString)
-			if !bytes.Equal(serializedData, newSerializedData) {
-				computeMutationArguments := []api.FunctionArgument{
-					{Value: string(serializedData)},
-					{Value: functionIndex},
-					{Value: true}, // already converted to YAML
+		if f.Mutating && !(inputDocuments == 0 && len(newParsedData) == 0) && previousData.Same(newParsedData) {
+			// Documents the same as before in every field rendering reads render the same text,
+			// so nothing changed, and neither side has to be rendered to tell. The copy kept
+			// before the function is then what the next function is given, without parsing again.
+			parsedData = previousData
+			stale = false
+		} else if f.Mutating && !(inputDocuments == 0 && len(newParsedData) == 0) {
+			newSerializedData, err := render(newParsedData)
+			if err != nil {
+				return nil, err
+			}
+			changed := !bytes.Equal(serializedData, newSerializedData)
+			if changed && !bytes.Equal(serializedData, rendering) {
+				// Text that is not its own rendering differs from any rendering, so the documents
+				// are compared by their renderings, the previous one rendered once.
+				if rendering == nil {
+					if rendering, err = render(previousData); err != nil {
+						return nil, err
+					}
 				}
-				_, newMutationsOutput, err := computeMutations.Function(FunctionImplementationArguments{
-					FunctionContext: &functionContext,
-					Options:         nil, // mutations should see all resources
-					ParsedData:      newParsedData,
-					Arguments:       computeMutationArguments,
-				})
+				changed = !bytes.Equal(rendering, newSerializedData)
+			}
+			if changed {
+				// Mutations see all resources, whatever the function was limited to.
+				newMutations, err := yamlkit.ComputeMutations(previousData, newParsedData, int64(functionIndex), fh.resourceProvider)
 				if err != nil {
 					// TODO: It would be helpful to return the current configuration.
 					return nil, errors.Wrap(err, "unable to compute mutations")
 				}
-				newMutations, ok := newMutationsOutput.(api.ResourceMutationList)
-				if !ok {
-					// log.Errorf("newMutations: %v", newMutationsOutput)
-					return nil, errors.New("compute mutations returned invalid output")
-				}
-				// log.Debugf("%v", newMutations)
 				var hasNewMutations bool
 				mutations, hasNewMutations = yamlkit.AddMutations(fh.resourceProvider, mutations, newMutations)
 				hasMutations = hasMutations || hasNewMutations
 				mutators = append(mutators, functionIndex)
 				serializedData = newSerializedData
+				parse = renderedParse
+				rendering = newSerializedData
 			}
 		}
 
@@ -425,13 +476,15 @@ func (fh *FunctionHandler) InvokeCore(ctx context.Context, functionInvocation *a
 	if len(mutators) == 0 {
 		resp.DataHash = sentHash
 	} else {
-		// Rendered from text, not from the documents: the last mutating function's documents have
-		// not been serialized and parsed again, and TreeToNative matches YAMLToNative only for
-		// documents that have.
-		nativeData, err := fh.GetConverter().YAMLToNative(serializedData)
-		// TODO: Handle this better
-		if err != nil {
-			return nil, err
+		// The text the last change was rendered to, converted unless it is in the native form.
+		nativeData := serializedData
+		if !native {
+			var err error
+			nativeData, err = fh.GetConverter().YAMLToNative(serializedData)
+			// TODO: Handle this better
+			if err != nil {
+				return nil, err
+			}
 		}
 		resp.DataHash = api.HashConfigDataSHA256(string(nativeData))
 		// A mutation that lands on the bytes already there -- a fleet-wide set-replicas

@@ -167,12 +167,13 @@ func TestUnparseableDataIsReportedWhenAFunctionRuns(t *testing.T) {
 	assert.True(t, strings.Contains(err.Error(), "configuration data parsing error"), err.Error())
 }
 
-// Every function is given exactly the documents that parsing the converted data before it would
-// give, node styles included: after a mutating function, after a copy, and when it is the last.
-// The flow mapping is where that matters: converting the data writes nginx:2 single-quoted, so
-// parsing it gives a quoted scalar where parsing the original would give a plain one, and a value
-// rendered on its own -- as mutation records and getters render them -- differs between the two.
-func TestFunctionsSeeTheConvertedDataAsParsed(t *testing.T) {
+// Every function is given exactly the documents that parsing the data before it would give, node
+// styles included: after a mutating function, after a copy, and when it is the last. The flow
+// mapping is where that matters: the data as written holds a plain nginx:2, which rendering writes
+// single-quoted, so a function after one that changed the data is given a quoted scalar, and a
+// value rendered on its own -- as mutation records and getters render them -- differs between the
+// two.
+func TestFunctionsSeeTheDataAsParsed(t *testing.T) {
 	const flowData = `apiVersion: confighub.com/v1
 kind: Space
 metadata:
@@ -212,12 +213,10 @@ spec:
 		},
 	}))
 
-	converted, err := fh.GetConverter().NativeToYAML([]byte(flowData))
-	require.NoError(t, err)
-	parsed, err := gaby.ParseAll(converted)
+	parsed, err := gaby.ParseAll([]byte(flowData))
 	require.NoError(t, err)
 	want := parsed[0].Path("spec.labels.Image").String()
-	require.Contains(t, want, "'", "the converted data quotes the scalar, which is what this test is about")
+	require.NotContains(t, want, "'", "the data as written has the scalar plain")
 	setPlain(parsed)
 	require.NotContains(t, parsed[0].Path("spec.labels.Image").String(), "'", "the new scalar is plain until parsed")
 	reparsed, err := gaby.ParseAll([]byte(parsed.String()))
@@ -239,4 +238,61 @@ spec:
 	require.NoError(t, err)
 	require.True(t, resp.Success, resp.ErrorMessages)
 	assert.Equal(t, []string{want, want, wantAfter, wantAfter}, seen)
+}
+
+// YAML is given to functions as it is written, which need not be how it renders: here the
+// indentation and the plain nginx:2 in a flow mapping, which rendering quotes. A mutating function
+// that changes nothing changes nothing, and one that does changes only what it changed, recorded
+// against the documents as written.
+func TestMutatingFunctionsOnDataNotWrittenAsRendered(t *testing.T) {
+	const data = `apiVersion: confighub.com/v1
+kind: Space
+metadata:
+    name: staging   # the staging Space
+spec:
+    labels: {Image: nginx:2}
+`
+	fh := parseOnceHandler(t)
+	require.NoError(t, fh.RegisterFunction("leave-alone", &FunctionRegistration{
+		FunctionSignature: api.FunctionSignature{
+			FunctionName:          "leave-alone",
+			Mutating:              true,
+			AffectedResourceTypes: []api.ResourceType{api.ResourceTypeAny},
+		},
+		Function: func(args FunctionImplementationArguments) (gaby.Container, any, error) {
+			return args.ParsedData, nil, nil
+		},
+	}))
+	invoke := func(invocation api.FunctionInvocation) *api.FunctionInvocationResponse {
+		t.Helper()
+		resp, err := fh.InvokeCore(context.Background(), &api.FunctionInvocationRequest{
+			FunctionInvocationOptions: api.FunctionInvocationOptions{StopOnError: true},
+			ConfigData:                data,
+			FunctionInvocations:       []api.FunctionInvocation{invocation},
+		})
+		require.NoError(t, err)
+		require.True(t, resp.Success, resp.ErrorMessages)
+		return resp
+	}
+
+	unchanged := invoke(api.FunctionInvocation{FunctionName: "leave-alone"})
+	assert.Empty(t, unchanged.Mutators)
+	assert.Empty(t, unchanged.ConfigData)
+	assert.Equal(t, api.HashConfigDataSHA256(data), unchanged.DataHash)
+
+	changed := invoke(api.FunctionInvocation{FunctionName: "set-test-label", Arguments: []api.FunctionArgument{{Value: "yes"}}})
+	assert.Equal(t, []int{0}, changed.Mutators)
+	require.Len(t, changed.Mutations, 1)
+	paths := []string{}
+	for path := range changed.Mutations[0].PathMutationMap {
+		paths = append(paths, string(path))
+	}
+	assert.Equal(t, []string{"spec.labels.Test"}, paths)
+	assert.Equal(t, `apiVersion: confighub.com/v1
+kind: Space
+metadata:
+  name: staging # the staging Space
+spec:
+  labels: {Image: 'nginx:2', Test: "yes"}
+`, changed.ConfigData)
 }

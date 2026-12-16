@@ -3,7 +3,7 @@ module github.com/confighub/sdk/cmd/fctl
 go 1.26.0
 
 require (
-	github.com/confighub/sdk/core v0.11.41
+	github.com/confighub/sdk/core v0.0.0
 	github.com/fatih/color v1.18.0
 	github.com/google/uuid v1.6.0
 	github.com/olekukonko/tablewriter v0.0.5
@@ -33,3 +33,9 @@ require (
 	golang.org/x/text v0.42.0 // indirect
 )
 
+replace github.com/confighub/sdk/core => ../../core
+
+// go.yaml.in/yaml/v3 with two emitter fixes that v3 does not take: a folded block scalar no longer
+// gains a blank line before a more-indented line each time it is written, and the event queue no
+// longer grows to hold the whole stream. See https://github.com/confighub/go-yaml/tree/confighub-v3.
+replace go.yaml.in/yaml/v3 => github.com/confighub/go-yaml/v3 v3.0.6-confighub.2

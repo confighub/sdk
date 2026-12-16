@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/confighub/sdk/configkit/appyamlkit"
 	"github.com/confighub/sdk/configkit/envkit"
 	"github.com/confighub/sdk/configkit/jsonkit"
 	"github.com/confighub/sdk/configkit/propkit"
@@ -271,4 +272,18 @@ func TestRenderConfigMap_JSONUsesConfigName(t *testing.T) {
 	require.NotEmpty(t, body, "expected app.json (configName + extension) as data key")
 	assert.Contains(t, body, `"foo"`)
 	assert.NotContains(t, body, `configName`)
+}
+
+// The ConfigMap holds the data as one file under the document's name, so an AppConfig/YAML Unit of
+// several documents is refused rather than rendered as one file or cut to its first.
+func TestRenderConfigMap_SeveralDocumentsFail(t *testing.T) {
+	rp := appyamlkit.NewAppConfigYAMLResourceProvider()
+	native := "configHub:\n  configName: one\nport: 1\n---\nconfigHub:\n  configName: two\nport: 2\n"
+	parsed := parseNative(t, rp, native)
+	require.Len(t, parsed, 2)
+	fc := newFunctionContext(workerapi.ToolchainAppConfigYAML, "two-docs", 1)
+
+	_, output, err := fnRenderConfigMap(rp, rp, fc, parsed, nil)
+	require.EqualError(t, err, "render-configmap: the data has 2 documents, but a ConfigMap holds one file of them")
+	assert.Nil(t, output)
 }

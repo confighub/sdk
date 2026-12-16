@@ -16,7 +16,7 @@ import (
 	"github.com/confighub/sdk/core/workerapi"
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Shared query machinery for `cub k8s get` and `cub k8s types`. Both read the

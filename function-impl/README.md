@@ -510,18 +510,20 @@ type ConfigConverter interface {
 
 https://github.com/confighub/sdk/tree/main/function-impl/generic
 
-For non-YAML formats (TOML, INI, Properties, Env, JSON, HCL), `NativeToYAML` parses the native format and produces YAML. For YAML-native formats (AppConfig/YAML, ConfigHub/YAML, Kubernetes/YAML), the data is already YAML, but `NativeToYAML` / `YAMLToNative` still perform comment conversion (see below).
+For non-YAML formats (TOML, INI, Properties, Env, JSON, HCL), `NativeToYAML` parses the native format and produces YAML. For YAML-native formats (AppConfig/YAML, ConfigHub/YAML, Kubernetes/YAML), the data is already YAML, and `NativeToYAML` returns it as it is (see the comments below).
+
+A converter that can read its native form as documents without producing YAML text implements `configkit.NativeParser` as well, and is read that way by the function handler and by `configkit.ParseNative`, which every reader of a Unit's data in its own toolchain uses. A Unit passed as OtherData to a function of another toolchain is still sent converted to YAML text, which that function's handler parses. JSON's does: `ParseNative` gives the nodes `NativeToYAML` would have rendered, without rendering them as YAML text and parsing that, which for a large JSON document is most of what reading it costs. Its strings are left without a style, so rendering quotes those YAML would read as another type, as `NativeToYAML`'s rendering does.
 
 ### Comment preservation
 
-Comments from native configuration formats are preserved across the conversion round-trip using special `$comment$` map keys. This allows comments to survive conversion through formats like JSON that don't natively support comments, and provides a uniform representation across all formats.
+Comments are preserved across a function's changes. Functions are given them as YAML comments, on the nodes: YAML's where the parser puts them, and the other formats' where their converters put them. A comment is named by a `$comment$` path, which mutations, patches and blame use, and which the query form, and JSON, which has no comments, hold as special `$comment$` map keys.
 
 #### Comment key syntax
 
-Comments are stored as sibling map entries alongside the data key they are associated with. The key format is `$comment$TYPE:TARGET` where:
+A comment key is a sibling map entry beside the data key it is associated with. The key format is `$comment$TYPE$TARGET` where:
 
 - `TYPE` is `head` (comment lines above), `line` (inline comment on same line), or `foot` (comment lines below)
-- `TARGET` is the name of the data key the comment is attached to (empty string for the containing object/document itself)
+- `TARGET` is the name of the data key the comment is attached to (empty for the containing object/document itself)
 
 For example, given this TOML:
 
@@ -546,13 +548,15 @@ The `$comment$` prefix is defined in `yamlkit.CommentKeyPrefix`. Utility functio
 
 #### How each format handles comments
 
-**Non-YAML formats** (TOML, INI, Properties, Env): `NativeToYAML` extracts comments from the raw source (using format-specific parsers), strips them from parsed values where necessary (e.g., inline comments in Env and Properties files), and merges them into the data structure as `$comment$` keys. `YAMLToNative` extracts the `$comment$` keys from the data, encodes the clean data in the native format, and then post-processes the output to re-insert comments at the correct positions with matching indentation. The format-specific comment logic lives in `comments.go` files within each configkit package (e.g., `public/configkit/tomlkit/comments.go`).
+**Non-YAML formats** (TOML, INI, Properties, Env): `NativeToYAML` extracts comments from the raw source (using format-specific parsers), strips them from parsed values where necessary (e.g., inline comments in Env and Properties files), and merges them into the data structure as `$comment$` keys, which it then turns into the YAML comments they name (`gaby.YamlDoc.InjectCommentsFromKeys()`), so functions see the comments as they would in YAML. A file of comments alone keeps them as keys: as comments, they would leave an empty document, which is no document, and a function could not add a value to it. `YAMLToNative` turns the comments back into `$comment$` keys (`gaby.YamlDoc.ExtractCommentsToQueryKeys()`, which also gives a sequence element's own comments, and the document's foot comment, a key), encodes the clean data in the native format, and then post-processes the output to re-insert comments at the correct positions with matching indentation. A `$comment$` key it is given, as a value recorded before the comments were given as YAML comments may hold, is written as the comment it names too. The format-specific comment logic lives in `comments.go` files within each configkit package (e.g., `public/configkit/tomlkit/comments.go`).
 
-**YAML-native formats** (AppConfig/YAML, ConfigHub/YAML, Kubernetes/YAML): Native YAML stores comments on `yaml.Node` objects as `HeadComment`, `LineComment`, and `FootComment` fields (via the kyaml library). `NativeToYAML` calls `gaby.YamlDoc.ExtractCommentsToKeys()` to convert these node-level comments into `$comment$` sibling keys. `YAMLToNative` calls `gaby.YamlDoc.InjectCommentsFromKeys()` to convert `$comment$` keys back into native YAML node comments. This ensures that internally, all formats use `$comment$` keys uniformly.
+**YAML-native formats** (AppConfig/YAML, ConfigHub/YAML, Kubernetes/YAML): `NativeToYAML` returns the data as it is, and functions read comments where the parser puts them, on `yaml.Node` objects as `HeadComment`, `LineComment`, and `FootComment` fields (via the kyaml library). A comment's path still names it as a comment key would, and reads and writes the node: a mapping entry's comments are `<parent>.$comment$TYPE$KEY`, and a sequence element's own comments, which have no key to sit beside, are `<element>.$comment$TYPE$`. `gaby.YamlDoc.ChildrenWithComments` lists a mapping's node comments as the comment keys that name them, so documents of either form are compared alike. The comment lines above a document's leading `---` are the document's own comment, kept beside the document (`gaby.YamlDoc.GetDocComment`) and named `$comment$head$` at its root. A comment after all of a document's content, set apart from its last entry by a blank line, is the document's foot comment, named `$comment$foot$` at its root; one right after the last entry is that entry's foot comment. `YAMLToNative` turns any `$comment$` keys it is given, as values recorded when YAML was converted to keys may hold, into node comments (`gaby.YamlDoc.InjectCommentsFromKeys()`).
+
+The query form of a document, the JSON that `where` filters search, holds comments as `$comment$` keys whatever the format: `gaby.YamlDoc.ExtractCommentsToQueryKeys()` converts YAML's node comments to keys, including an element mapping's own comments, as `$comment$TYPE$` keys inside it.
 
 #### Impact on functions
 
-Functions that read comments use `gaby.YamlDoc.GetCommentKeys(path)` to look up `$comment$` sibling keys for a given data path. Functions that write comments use `gaby.YamlDoc.SetCommentKey(path, type, text)`. `delete-path` automatically deletes associated `$comment$` keys when deleting a data path (via `gaby.YamlDoc.DeleteCommentKeysForPath`).
+Functions that read comments use `gaby.YamlDoc.GetCommentKeys(path)` to read the comments of a given data path, from `$comment$` sibling keys or from the nodes. Functions that write comments use `gaby.YamlDoc.SetCommentKey(path, type, text)`, which writes a comment key where the document holds one and the node comment otherwise. `delete-path` automatically deletes a data path's comments (via `gaby.YamlDoc.DeleteCommentKeysForPath`).
 
 Schema validation functions (`vet-jsonschema`, `vet-schemas`) strip `$comment$` keys before validation using `gaby.YamlDoc.MarshalJSONWithoutCommentKeys()` or `gaby.YamlDoc.BytesWithoutCommentKeys()`, so that comment keys don't cause spurious validation failures.
 

@@ -369,21 +369,10 @@ func diffValueDataType(doc *gaby.YamlDoc) api.DataType {
 	return api.DataTypeOfValue(doc.Data())
 }
 
-// orderedMapKeys returns a map's scalar keys in document order.
+// orderedMapKeys returns a map's scalar keys in document order, with the comment keys that name
+// its node comments before the keys they annotate (see gaby.YamlDoc.ChildrenWithComments).
 func orderedMapKeys(doc *gaby.YamlDoc) []string {
-	if doc == nil {
-		return nil
-	}
-	node := doc.YNode()
-	if node == nil || node.Kind != yaml.MappingNode {
-		return nil
-	}
-	keys := make([]string, 0, len(node.Content)/2)
-	for i := 0; i+1 < len(node.Content); i += 2 {
-		if node.Content[i].Kind == yaml.ScalarNode {
-			keys = append(keys, node.Content[i].Value)
-		}
-	}
+	keys, _ := doc.ChildrenWithComments()
 	return keys
 }
 

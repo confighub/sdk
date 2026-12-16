@@ -12,7 +12,7 @@ import (
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 	"github.com/google/uuid"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // setPermissions applies --permission to permissions, creating them if the flag names any.

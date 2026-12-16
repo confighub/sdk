@@ -99,11 +99,13 @@ func UnescapeDotsInPathSegment(segment string) string {
 	return r2.Replace(segment)
 }
 
+// dotPathSegment matches a quoted segment or a normal one. It is compiled once because every
+// lookup of a path splits it, and compiling allocates far more than matching.
+var dotPathSegment = regexp.MustCompile(`"([^"]+)"|[^.]+`)
+
 // DotPathToSlice returns a slice of path segments parsed out of a dot path.
 func DotPathToSlice(path string) []string {
-	// Regular expression to match quoted segments or normal segments
-	re := regexp.MustCompile(`"([^"]+)"|[^.]+`)
-	matches := re.FindAllString(path, -1)
+	matches := dotPathSegment.FindAllString(path, -1)
 
 	// Optional: Process each match if needed (similar to r2.Replace(v))
 	for i, v := range matches {
@@ -119,7 +121,12 @@ func DotPathToSlice(path string) []string {
 type YamlDoc struct {
 	// an empty document is a doc that contains only comments
 	isEmptyDoc bool
-	node       *yaml.RNode
+	// hasDocComment records that the document was preceded by a "---" separator, and docComment
+	// the comment lines above that separator, if any (see SetDocComment). Only a document of a
+	// Container has them.
+	hasDocComment bool
+	docComment    string
+	node          *yaml.RNode
 }
 
 // DeepCopy returns a copy of the document that shares no nodes with it, so that editing one
@@ -128,7 +135,7 @@ func (c *YamlDoc) DeepCopy() *YamlDoc {
 	if c == nil {
 		return nil
 	}
-	return &YamlDoc{isEmptyDoc: c.isEmptyDoc, node: c.node.Copy()}
+	return &YamlDoc{isEmptyDoc: c.isEmptyDoc, hasDocComment: c.hasDocComment, docComment: c.docComment, node: c.node.Copy()}
 }
 
 // DeepCopy returns a copy of every document in the container. See YamlDoc.DeepCopy.
@@ -141,6 +148,55 @@ func (m Container) DeepCopy() Container {
 		docs[i] = doc.DeepCopy()
 	}
 	return docs
+}
+
+// Same reports whether two containers hold the same documents in every field rendering reads, so
+// that they render to the same text, without rendering either. It costs a walk of both. Documents
+// that differ in some field can still render alike, so false says only that they may differ.
+func (m Container) Same(other Container) bool {
+	if len(m) != len(other) {
+		return false
+	}
+	for i := range m {
+		if !m[i].Same(other[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Same reports whether two documents are the same in every field rendering reads. See
+// Container.Same.
+func (c *YamlDoc) Same(other *YamlDoc) bool {
+	if c == nil || other == nil {
+		return c == other
+	}
+	if c.isEmptyDoc != other.isEmptyDoc || c.hasDocComment != other.hasDocComment || c.docComment != other.docComment {
+		return false
+	}
+	if c.node == nil || other.node == nil {
+		return c.node == other.node
+	}
+	return sameNode(c.node.YNode(), other.node.YNode())
+}
+
+// sameNode compares every field of two nodes that rendering reads, and their children. An alias is
+// rendered by the name of its anchor, its Value, so what it points to is not compared.
+func sameNode(a, b *yaml.Node) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Kind != b.Kind || a.Style != b.Style || a.Tag != b.Tag || a.Value != b.Value || a.Anchor != b.Anchor ||
+		a.HeadComment != b.HeadComment || a.LineComment != b.LineComment || a.FootComment != b.FootComment ||
+		len(a.Content) != len(b.Content) {
+		return false
+	}
+	for i := range a.Content {
+		if !sameNode(a.Content[i], b.Content[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // Data returns the underlying node of the target element in the YAML structure.
@@ -1109,78 +1165,95 @@ func (c *YamlDoc) MarshalJSONWithoutCommentKeys() ([]byte, error) {
 	return c.StripCommentKeys().MarshalJSON()
 }
 
-// GetCommentKeys returns all $comment$ keys and their values from the parent
-// map of the specified path. The path identifies a data key; this method
-// returns any $comment$head$KEY, $comment$line$KEY, $comment$foot$KEY siblings.
+// GetCommentKeys returns the comments of the key or sequence element a path names, as comment keys
+// hold them. Each is read from its comment key beside the key when the document holds one, and from
+// the nodes otherwise (see ChildrenWithComments), so a document of either form gives the same
+// result.
 func (c *YamlDoc) GetCommentKeys(path string) (head, line, foot string) {
-	segments := DotPathToSlice(path)
-	if len(segments) == 0 {
+	holder, commentKeys, ok := c.commentHolder(path)
+	if !ok {
 		return
 	}
-	lastSeg := segments[len(segments)-1]
-
-	// Find the parent node
-	var parentNode *YamlDoc
-	if len(segments) == 1 {
-		parentNode = c
-	} else {
-		parentNode = c.Search(segments[:len(segments)-1]...)
-	}
-	if parentNode == nil || parentNode.node == nil || parentNode.node.YNode().Kind != yaml.MappingNode {
-		return
-	}
-
-	content := parentNode.node.YNode().Content
-	for i := 0; i < len(content)-1; i += 2 {
-		keyNode := content[i]
-		if keyNode.Kind != yaml.ScalarNode {
-			continue
-		}
-		switch keyNode.Value {
-		case commentKeyPrefix + "head$" + lastSeg:
-			head = content[i+1].Value
-		case commentKeyPrefix + "line$" + lastSeg:
-			line = content[i+1].Value
-		case commentKeyPrefix + "foot$" + lastSeg:
-			foot = content[i+1].Value
+	var texts [3]string
+	for i, commentKey := range commentKeys {
+		if j := mappingKeyIndex(holder.node.YNode(), commentKey); j >= 0 {
+			texts[i] = contentNode(holder.node.YNode()).Content[j+1].Value
+		} else {
+			texts[i], _ = holder.commentAt(commentKey)
 		}
 	}
-	return
+	return texts[0], texts[1], texts[2]
 }
 
-// SetCommentKey sets a $comment$ sibling key for the specified data path.
-// commentType should be "head", "line", or "foot".
+// SetCommentKey sets the comment of the given type ("head", "line" or "foot") of the key or
+// sequence element a path names; empty text removes it. A comment the document holds as a key is
+// set as the key, and any other on the node, unless its target is not there, in which case the key
+// is set.
 func (c *YamlDoc) SetCommentKey(path string, commentType string, text string) error {
+	if i := commentTypeIndex(commentType); i >= 0 {
+		holder, commentKeys, ok := c.commentHolder(path)
+		if ok && mappingKeyIndex(holder.node.YNode(), commentKeys[i]) < 0 && holder.SetCommentAt(commentKeys[i], text) {
+			return nil
+		}
+	}
 	segments := DotPathToSlice(path)
 	if len(segments) == 0 {
 		return ErrInvalidPath
 	}
 	lastSeg := segments[len(segments)-1]
-	commentKey := commentKeyPrefix + commentType + "$" + lastSeg
-
-	// Build the path to the comment key in the parent
-	parentSegments := segments[:len(segments)-1]
-	commentPath := append(parentSegments, commentKey)
-	_, err := c.Set(text, commentPath...)
+	_, err := c.Set(text, append(segments[:len(segments)-1:len(segments)-1], commentKeyFor(commentType, lastSeg))...)
 	return err
 }
 
-// DeleteCommentKeysForPath removes all $comment$ sibling keys associated with
-// the specified data path.
+// DeleteCommentKeysForPath removes the comments of the key or sequence element a path names,
+// whether held as keys or on the nodes.
 func (c *YamlDoc) DeleteCommentKeysForPath(path string) error {
-	segments := DotPathToSlice(path)
-	if len(segments) == 0 {
+	holder, commentKeys, ok := c.commentHolder(path)
+	if !ok {
 		return nil
 	}
-	lastSeg := segments[len(segments)-1]
-	parentSegments := segments[:len(segments)-1]
-
-	for _, ct := range []string{"head", "line", "foot"} {
-		commentKey := commentKeyPrefix + ct + "$" + lastSeg
-		commentPath := append(parentSegments, commentKey)
-		_ = c.Delete(commentPath...) // Ignore errors if key doesn't exist
+	for _, commentKey := range commentKeys {
+		// The first removes a comment key, if there is one, and the second the node comment.
+		holder.SetCommentAt(commentKey, "")
+		holder.SetCommentAt(commentKey, "")
 	}
 	return nil
+}
+
+// commentHolder returns the document that holds, or would hold, the comment keys of the key or
+// sequence element a path names, and those keys in the order of commentTypes: the mapping that
+// holds the key, with keys naming it, or the element, with keys of an empty target.
+func (c *YamlDoc) commentHolder(path string) (*YamlDoc, [3]string, bool) {
+	var commentKeys [3]string
+	segments := DotPathToSlice(path)
+	if len(segments) == 0 {
+		return nil, commentKeys, false
+	}
+	parent := c.Search(segments[:len(segments)-1]...)
+	if parent == nil || parent.node == nil {
+		return nil, commentKeys, false
+	}
+	holder, target := parent, segments[len(segments)-1]
+	if parent.node.YNode().Kind == yaml.SequenceNode {
+		holder, target = parent.Search(target), ""
+		if holder == nil || holder.node == nil {
+			return nil, commentKeys, false
+		}
+	}
+	for i, commentType := range commentTypes {
+		commentKeys[i] = commentKeyFor(commentType, target)
+	}
+	return holder, commentKeys, true
+}
+
+// commentTypeIndex returns the index of a comment type in commentTypes, or -1.
+func commentTypeIndex(commentType string) int {
+	for i, t := range commentTypes {
+		if t == commentType {
+			return i
+		}
+	}
+	return -1
 }
 
 // ExtractCommentsToKeys walks the YAML document tree and converts native
@@ -1219,39 +1292,14 @@ func extractCommentsFromMapping(node *yaml.Node) error {
 
 		key := keyNode.Value
 
-		// Extract comments from the key node (HeadComment is attached to the key)
-		if keyNode.HeadComment != "" {
-			entries = append(entries, commentEntry{
-				commentKey: commentKeyPrefix + "head$" + key,
-				text:       commentKeyText(keyNode.HeadComment),
-			})
-			keyNode.HeadComment = ""
-		}
-		if keyNode.LineComment != "" {
-			entries = append(entries, commentEntry{
-				commentKey: commentKeyPrefix + "line$" + key,
-				text:       commentKeyText(keyNode.LineComment),
-			})
-			keyNode.LineComment = ""
-		}
-
-		// Also check the value node for comments
-		if valueNode.LineComment != "" {
-			// Value-level line comments are more common (e.g., "key: value # comment")
-			if !hasCommentEntry(entries, commentKeyPrefix+"line$"+key) {
+		for _, commentType := range commentTypes {
+			if comment := entryComment(keyNode, valueNode, commentType); comment != "" {
 				entries = append(entries, commentEntry{
-					commentKey: commentKeyPrefix + "line$" + key,
-					text:       commentKeyText(valueNode.LineComment),
+					commentKey: commentKeyFor(commentType, key),
+					text:       commentKeyText(comment),
 				})
+				setEntryComment(keyNode, valueNode, commentType, "")
 			}
-			valueNode.LineComment = ""
-		}
-		if valueNode.FootComment != "" {
-			entries = append(entries, commentEntry{
-				commentKey: commentKeyPrefix + "foot$" + key,
-				text:       commentKeyText(valueNode.FootComment),
-			})
-			valueNode.FootComment = ""
 		}
 
 		// Recurse into child mappings and sequence elements
@@ -1351,36 +1399,55 @@ func markedAfterFirstLine(lines []string) bool {
 	return marked
 }
 
+// HoldsOnlyCommentKeys reports whether the document is a mapping that holds comment keys and
+// nothing else. Its comments turned into the comments they name would leave an empty mapping, and
+// an empty document is no document (see ParseAll).
+func (c *YamlDoc) HoldsOnlyCommentKeys() bool {
+	if c == nil || c.node == nil {
+		return false
+	}
+	node := contentNode(c.node.YNode())
+	if node == nil || node.Kind != yaml.MappingNode || len(node.Content) == 0 {
+		return false
+	}
+	for i := 0; i < len(node.Content); i += 2 {
+		if !IsCommentKey(node.Content[i].Value) {
+			return false
+		}
+	}
+	return true
+}
+
 // commentEntry is used during ExtractCommentsToKeys to collect comment key-value pairs.
 type commentEntry struct {
 	commentKey string
 	text       string
 }
 
-func hasCommentEntry(entries []commentEntry, key string) bool {
-	for _, e := range entries {
-		if e.commentKey == key {
-			return true
-		}
-	}
-	return false
-}
-
 // InjectCommentsFromKeys walks the YAML document and converts $comment$ sibling keys
 // back into HeadComment/LineComment/FootComment on the corresponding data nodes.
 // Removes the $comment$ keys from the document.
+//
+// A document comment key ($comment$head$ at the root), which documents held before the document
+// comment was kept beside them, becomes the document's comment (see SetDocComment).
 func (c *YamlDoc) InjectCommentsFromKeys() error {
 	if c == nil || c.node == nil {
 		return nil
 	}
-	node := c.node.YNode()
-	if node.Kind == yaml.DocumentNode && len(node.Content) > 0 {
-		return injectCommentsIntoMapping(node.Content[0])
+	if err := injectCommentsIntoMapping(contentNode(c.node.YNode()), true, false); err != nil {
+		return err
 	}
-	return injectCommentsIntoMapping(node)
+	c.takeDocCommentKey()
+	c.takeDocFootKey()
+	return nil
 }
 
-func injectCommentsIntoMapping(node *yaml.Node) error {
+// injectCommentsIntoMapping turns the comment keys of a mapping, and of the mappings under it, into
+// the comments they name. A key with an empty target names the comment of the node that holds it:
+// at the root, the document's own comments, which InjectCommentsFromKeys takes from the keys left
+// in place, and in a sequence element, the element's own comments. A mapping that is neither has
+// no comment of its own a path names, so such a key is left as a key.
+func injectCommentsIntoMapping(node *yaml.Node, root, element bool) error {
 	if node == nil || node.Kind != yaml.MappingNode {
 		return nil
 	}
@@ -1418,8 +1485,8 @@ func injectCommentsIntoMapping(node *yaml.Node) error {
 		keyNode := node.Content[i]
 		valueNode := node.Content[i+1]
 		if keyNode.Kind == yaml.ScalarNode && IsCommentKey(keyNode.Value) {
-			// Preserve the doc comment key ($comment$head$) — it's handled by Container.String()
-			if keyNode.Value == docCommentKey {
+			if _, target, _ := parseCommentKey(keyNode.Value); target == "" && !element &&
+				(!root || keyNode.Value == docCommentKey || keyNode.Value == docFootKey) {
 				filtered = append(filtered, keyNode, valueNode)
 			}
 			continue // Skip other comment keys — they'll be applied to target nodes
@@ -1428,14 +1495,7 @@ func injectCommentsIntoMapping(node *yaml.Node) error {
 		if keyNode.Kind == yaml.ScalarNode {
 			for _, ci := range commentInfos {
 				if ci.targetKey == keyNode.Value {
-					switch ci.commentType {
-					case "head":
-						keyNode.HeadComment = yamlComment(ci.text)
-					case "line":
-						keyNode.LineComment = yamlComment(ci.text)
-					case "foot":
-						valueNode.FootComment = yamlComment(ci.text)
-					}
+					setEntryComment(keyNode, valueNode, ci.commentType, yamlComment(ci.text))
 				}
 			}
 		}
@@ -1443,16 +1503,23 @@ func injectCommentsIntoMapping(node *yaml.Node) error {
 
 		// Recurse into child mappings and sequence elements
 		if valueNode.Kind == yaml.MappingNode {
-			injectCommentsIntoMapping(valueNode)
+			injectCommentsIntoMapping(valueNode, false, false)
 		} else if valueNode.Kind == yaml.SequenceNode {
 			for _, elem := range valueNode.Content {
 				if elem.Kind == yaml.MappingNode {
-					injectCommentsIntoMapping(elem)
+					injectCommentsIntoMapping(elem, false, true)
 				}
 			}
 		}
 	}
 	node.Content = filtered
+	if element {
+		for _, ci := range commentInfos {
+			if ci.targetKey == "" {
+				setNodeComment(node, ci.commentType, yamlComment(ci.text))
+			}
+		}
+	}
 
 	return nil
 }

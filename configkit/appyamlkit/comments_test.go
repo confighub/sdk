@@ -12,10 +12,9 @@ import (
 
 // Comment handling for the AppConfig/YAML converter.
 //
-// NativeToYAML and YAMLToNative move comments between native YAML head/line/foot comments and
-// the $comment$TYPE$TARGET map keys that carry them through formats with no comments of their
-// own. envkit, inikit, propkit, and tomlkit each cover this for their own format; this module
-// had no tests at all.
+// AppConfig/YAML is YAML, so NativeToYAML returns it as it is, comments where the parser puts
+// them, and YAMLToNative turns any $comment$TYPE$TARGET map keys it is given -- as documents held
+// their comments before functions read them on the nodes -- into YAML comments.
 //
 // Three properties, in order of how much depends on them: comments survive the round trip, the
 // round trip is idempotent so any normalisation it applies happens at most once, and
@@ -31,29 +30,15 @@ logging:
   level: info
 `
 
-// TestNativeToYAMLEncodesCommentsAsKeys pins the encoding, because everything else depends on
-// it: a comment that is not turned into a key is a comment a JSON projection cannot carry. The
-// leading block is keyed with an empty target, which is how a comment belonging to the document
-// rather than to any of its fields is represented.
-func TestNativeToYAMLEncodesCommentsAsKeys(t *testing.T) {
+// TestNativeToYAMLKeepsTheData pins that functions are given the configuration as it is written,
+// comments where the parser puts them. The query form converts them to keys itself.
+func TestNativeToYAMLKeepsTheData(t *testing.T) {
 	converted, err := NewAppConfigYAMLResourceProvider().NativeToYAML([]byte(commentedAppConfig))
 	if err != nil {
 		t.Fatalf("NativeToYAML: %v", err)
 	}
-	yaml := string(converted)
-	t.Logf("YAML:\n%s", yaml)
-
-	for _, want := range []string{
-		yamlkit.CommentKey(yamlkit.CommentHead, ""),
-		yamlkit.CommentKey(yamlkit.CommentHead, "port"),
-		yamlkit.CommentKey(yamlkit.CommentLine, "host"),
-	} {
-		if !strings.Contains(yaml, want) {
-			t.Errorf("NativeToYAML did not emit the comment key %q", want)
-		}
-	}
-	if !strings.Contains(yaml, "leading comment block") {
-		t.Errorf("NativeToYAML dropped the leading comment block")
+	if string(converted) != commentedAppConfig {
+		t.Errorf("NativeToYAML changed the data:\n%s", converted)
 	}
 }
 

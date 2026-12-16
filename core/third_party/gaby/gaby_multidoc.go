@@ -83,11 +83,15 @@ func YamlIsEmpty(y string) bool {
 	return y == "" || y == "null" || y == "{}" || y == "[]"
 }
 
-// docCommentKey is the $comment$head$ key used to store document-level header comments.
-// When present in a document's top-level map, it indicates that the document was preceded
-// by a "---" separator, and the value is the comment text that appeared above that separator.
-// An empty value means there was a separator but no comment.
+// docCommentKey is the path, at a document's root, of the document's own comment (see
+// SetDocComment). Documents once held that comment as a key of their top-level map, and a value
+// recorded from one may still hold it; InjectCommentsFromKeys moves it to the document.
 const docCommentKey = commentKeyPrefix + "head$"
+
+// docFootKey is the path, at a document's root, of the document's foot comment: the comment after
+// all of its content, set apart from the last entry by a blank line, which YAML holds on the
+// document node.
+const docFootKey = commentKeyPrefix + "foot$"
 
 func ParseAll(y []byte) (Container, error) {
 	normalized := NormalizeYAML(string(y))
@@ -215,59 +219,66 @@ func prependHeadComment(doc *YamlDoc, comment string) {
 	}
 }
 
-// SetDocComment sets the document-level header comment key ($comment$head$) on a document.
+// SetDocComment sets a document's own comment: it records that the document is preceded by a
+// "---" separator, and comment is the comment lines written above the separator, or empty for none.
+// Container.String renders them before the document. Only a document whose content is a mapping
+// has one. The comment is kept beside the document's nodes, so its data does not include it, and
+// the path $comment$head$ at the document's root names it.
 func (c *YamlDoc) SetDocComment(comment string) {
-	// Insert at the beginning of the mapping
-	ynode := c.node.YNode()
-	var mappingNode *yaml.Node
-	if ynode.Kind == yaml.DocumentNode && len(ynode.Content) > 0 {
-		mappingNode = ynode.Content[0]
-	} else if ynode.Kind == yaml.MappingNode {
-		mappingNode = ynode
-	}
-	if mappingNode == nil || mappingNode.Kind != yaml.MappingNode {
+	if c == nil || c.node == nil {
 		return
 	}
-
-	// Remove existing doc comment key if present
-	var filtered []*yaml.Node
-	for i := 0; i < len(mappingNode.Content)-1; i += 2 {
-		if mappingNode.Content[i].Kind == yaml.ScalarNode && mappingNode.Content[i].Value == docCommentKey {
-			continue
-		}
-		filtered = append(filtered, mappingNode.Content[i], mappingNode.Content[i+1])
+	node := contentNode(c.node.YNode())
+	if node == nil || node.Kind != yaml.MappingNode {
+		return
 	}
-
-	// Prepend the doc comment key
-	newContent := []*yaml.Node{
-		{Kind: yaml.ScalarNode, Value: docCommentKey, Tag: "!!str"},
-		{Kind: yaml.ScalarNode, Value: comment, Tag: "!!str"},
+	if i := mappingKeyIndex(node, docCommentKey); i >= 0 {
+		node.Content = append(node.Content[:i:i], node.Content[i+2:]...)
 	}
-	mappingNode.Content = append(newContent, filtered...)
+	c.hasDocComment, c.docComment = true, comment
 }
 
-// GetDocComment returns the document-level header comment and whether it exists.
+// DeleteDocComment removes the document's own comment, and with it the separator it records.
+func (c *YamlDoc) DeleteDocComment() {
+	if c == nil || c.node == nil {
+		return
+	}
+	c.hasDocComment, c.docComment = false, ""
+	node := contentNode(c.node.YNode())
+	if i := mappingKeyIndex(node, docCommentKey); i >= 0 {
+		node.Content = append(node.Content[:i:i], node.Content[i+2:]...)
+	}
+}
+
+// GetDocComment returns the document's own comment (see SetDocComment) and whether it has one.
 func (c *YamlDoc) GetDocComment() (string, bool) {
 	if c == nil || c.node == nil {
 		return "", false
 	}
-	ynode := c.node.YNode()
-	var mappingNode *yaml.Node
-	if ynode.Kind == yaml.DocumentNode && len(ynode.Content) > 0 {
-		mappingNode = ynode.Content[0]
-	} else if ynode.Kind == yaml.MappingNode {
-		mappingNode = ynode
+	if c.hasDocComment {
+		return c.docComment, true
 	}
-	if mappingNode == nil || mappingNode.Kind != yaml.MappingNode {
-		return "", false
-	}
-	for i := 0; i < len(mappingNode.Content)-1; i += 2 {
-		keyNode := mappingNode.Content[i]
-		if keyNode.Kind == yaml.ScalarNode && keyNode.Value == docCommentKey {
-			return mappingNode.Content[i+1].Value, true
-		}
+	if i := mappingKeyIndex(c.node.YNode(), docCommentKey); i >= 0 {
+		return contentNode(c.node.YNode()).Content[i+1].Value, true
 	}
 	return "", false
+}
+
+// takeDocCommentKey makes a document comment key at the document's root the document's comment.
+func (c *YamlDoc) takeDocCommentKey() {
+	if i := mappingKeyIndex(c.node.YNode(), docCommentKey); i >= 0 {
+		c.SetDocComment(contentNode(c.node.YNode()).Content[i+1].Value)
+	}
+}
+
+// takeDocFootKey moves a document foot comment key at the root to the document's foot comment.
+func (c *YamlDoc) takeDocFootKey() {
+	node := contentNode(c.node.YNode())
+	if i := mappingKeyIndex(node, docFootKey); i >= 0 {
+		text := node.Content[i+1].Value
+		node.Content = append(node.Content[:i:i], node.Content[i+2:]...)
+		c.setDocFoot(yamlComment(text))
+	}
 }
 
 // extractCommentLines extracts comment lines (starting with #) from a chunk
@@ -283,21 +294,20 @@ func extractCommentLines(chunk string) string {
 	return strings.Join(comments, "\n")
 }
 
-// stringWithoutDocComment serializes a doc, stripping only the doc-level
-// $comment$head$ key while preserving all other $comment$ keys.
+// stringWithoutDocComment renders a document without a document comment key at its root, which
+// Container.String renders above the separator instead.
 func (c *YamlDoc) stringWithoutDocComment() string {
 	if c == nil || c.node == nil {
 		return ""
 	}
-	// Deep copy via round-trip to avoid mutating the original
-	data := c.Bytes()
-	copy, err := ParseYAML(data)
-	if err != nil {
+	node := contentNode(c.node.YNode())
+	i := mappingKeyIndex(node, docCommentKey)
+	if i < 0 {
 		return c.String()
 	}
-	// Remove the $comment$head$ key from the copy
-	_ = copy.DeleteP(docCommentKey)
-	return copy.String()
+	without := *node
+	without.Content = append(node.Content[:i:i], node.Content[i+2:]...)
+	return (&YamlDoc{node: yaml.NewRNode(&without)}).String()
 }
 
 func (m Container) Search(path ...string) Container {

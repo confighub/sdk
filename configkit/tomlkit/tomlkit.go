@@ -147,7 +147,7 @@ func (*TOMLResourceProviderType) GetToolchainType() workerapi.ToolchainType {
 }
 
 // NativeToYAML converts TOML data to YAML format.
-// Comments from the TOML source are preserved as $comment$ map keys in the output.
+// Comments from the TOML source are preserved as YAML comments, placed as the comment paths name them.
 // Key order from the TOML source is preserved, and numbers and date-times
 // keep the text they are written as (see tomlToYAML).
 func (*TOMLResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
@@ -157,6 +157,14 @@ func (*TOMLResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
 	doc, err := tomlToYAML(data)
 	if err != nil {
 		return nil, err
+	}
+	// The comments are given to functions on the nodes, where YAML's own are (see configkit.YAMLNativeToYAML).
+	// A file of comments alone keeps them as keys, so that it is still a document a function can add
+	// to: as comments, they would leave an empty one, which is no document.
+	if !doc.HoldsOnlyCommentKeys() {
+		if err := doc.InjectCommentsFromKeys(); err != nil {
+			return nil, err
+		}
 	}
 	return doc.Bytes(), nil
 }
@@ -173,7 +181,7 @@ func splitPath(dotPath string) []string {
 }
 
 // YAMLToNative converts YAML data to TOML format.
-// If the YAML contains $comment$ map keys, they are converted back to TOML comments.
+// Its comments, and any $comment$ map keys, are converted back to TOML comments.
 // Key order from the YAML source is preserved, apart from the keys with
 // plain values of each table coming before its sub-tables (see yamlToTOML).
 func (*TOMLResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
@@ -183,6 +191,11 @@ func (*TOMLResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 	doc, err := gaby.ParseYAML(yamlData)
 	if err != nil {
 		return nil, fmt.Errorf("error parsing YAML: %w", err)
+	}
+	// Comments arrive on the nodes, and are written from comment keys, which the query form holds
+	// for each one, the document's and a sequence element's own included.
+	if err := doc.ExtractCommentsToQueryKeys(); err != nil {
+		return nil, err
 	}
 	return yamlToTOML(doc)
 }

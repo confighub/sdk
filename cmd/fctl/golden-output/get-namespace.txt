@@ -11,6 +11,7 @@ OUTPUT
     "AttributeName": "resource-name",
     "DataType": "string",
     "Value": "example",
+    "Comment": "Foot comment",
     "Index": 0,
     "FunctionName": "get-namespace"
   }

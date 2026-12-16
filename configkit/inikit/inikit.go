@@ -157,7 +157,7 @@ func (*INIResourceProviderType) GetToolchainType() workerapi.ToolchainType {
 }
 
 // NativeToYAML converts INI data to YAML format using native libraries.
-// Comments from the INI source are preserved as $comment$ map keys in the output.
+// Comments from the INI source are preserved as YAML comments, placed as the comment paths name them.
 // Every value is a string, since INI has no types (see
 // yamlkit.TextValuedResourceProvider).
 // Key order from the INI source is preserved by building a gaby YamlDoc directly.
@@ -242,6 +242,14 @@ func (*INIResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
 		}
 	}
 
+	// The comments are given to functions on the nodes, where YAML's own are (see configkit.YAMLNativeToYAML).
+	// A file of comments alone keeps them as keys, so that it is still a document a function can add
+	// to: as comments, they would leave an empty one, which is no document.
+	if !doc.HoldsOnlyCommentKeys() {
+		if err := doc.InjectCommentsFromKeys(); err != nil {
+			return nil, err
+		}
+	}
 	return doc.Bytes(), nil
 }
 
@@ -307,7 +315,7 @@ func addINISection(cfg *ini.File, sectionName string, node *yaml.Node) error {
 }
 
 // YAMLToNative converts YAML data to INI format using native libraries.
-// If the YAML contains $comment$ map keys, they are converted back to INI comments.
+// Its comments, and any $comment$ map keys, are converted back to INI comments.
 // Key order from the YAML source is preserved, and each value is written as
 // its YAML text, or as nothing for null (see yamlkit.ScalarText).
 func (*INIResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
@@ -318,6 +326,11 @@ func (*INIResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 	doc, err := gaby.ParseYAML(yamlData)
 	if err != nil {
 		return nil, fmt.Errorf("error parsing YAML: %w", err)
+	}
+	// Comments arrive on the nodes, and are written from comment keys, which the query form holds
+	// for each one, the document's and a sequence element's own included.
+	if err := doc.ExtractCommentsToQueryKeys(); err != nil {
+		return nil, err
 	}
 
 	_, comments := yamlkit.ExtractCommentsFromData(doc.DataOrdered())

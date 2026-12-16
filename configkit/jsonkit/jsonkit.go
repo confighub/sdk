@@ -154,6 +154,20 @@ func (*JSONResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
 	return doc.Bytes(), nil
 }
 
+// ParseNative reads JSON data as the document NativeToYAML's YAML parses to, without rendering
+// it (see configkit.NativeParser). Its strings are left without a style, for rendering to quote
+// those that need it, as NativeToYAML's rendering does.
+func (*JSONResourceProviderType) ParseNative(data []byte) (gaby.Container, error) {
+	if len(bytes.TrimSpace(data)) == 0 {
+		return gaby.ParseAll(nil)
+	}
+	doc, err := gaby.ParseJSON(data)
+	if err != nil {
+		return nil, fmt.Errorf("error parsing JSON: %w", err)
+	}
+	return gaby.Container{doc}, nil
+}
+
 // YAMLToNative converts YAML data to JSON indented by two spaces. Keys keep
 // their order, and a number is written as its YAML text when that is valid
 // JSON (see gaby.NodeToJSON), so that YAMLToNative undoes NativeToYAML
@@ -167,6 +181,27 @@ func (*JSONResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 		return nil, fmt.Errorf("error parsing YAML: %w", err)
 	}
 	out, err := gaby.NodeToJSON(doc.YNode(), "  ")
+	if err != nil {
+		return nil, fmt.Errorf("error converting YAML to JSON: %w", err)
+	}
+	return append(out, '\n'), nil
+}
+
+// TreeToNative renders documents as JSON from their nodes, without rendering them as YAML and
+// parsing that, and leaves them unchanged (see configkit.TreeConverter). For a document whose YAML
+// reads back as the same nodes it returns what YAMLToNative returns for that YAML. It differs only
+// where the YAML would not read back as written: an untagged empty value in a flow collection,
+// which YAML writes quoted and reads as a string where the node is null. JSON's own documents hold
+// none. A "<<" key a function wrote without a tag is a merge key to both, as YAML reads it.
+func (rp *JSONResourceProviderType) TreeToNative(docs gaby.Container) ([]byte, error) {
+	switch {
+	case len(docs) == 0:
+		return []byte{}, nil
+	case len(docs) > 1 || docs[0].IsEmptyDoc():
+		// YAMLToNative reads only the first of several documents, and an empty one as YAML does.
+		return rp.YAMLToNative(docs.Bytes())
+	}
+	out, err := gaby.NodeToJSON(docs[0].YNode(), "  ")
 	if err != nil {
 		return nil, fmt.Errorf("error converting YAML to JSON: %w", err)
 	}

@@ -211,6 +211,7 @@ app:
 	}
 }
 
+// Comments are given to functions as YAML comments, on the key or table they annotate.
 func TestTOMLToYAMLWithComments(t *testing.T) {
 	tomlData := []byte(`# Application settings
 # Version 2.0
@@ -225,34 +226,15 @@ port = 5432
 	if err != nil {
 		t.Fatalf("Failed to convert TOML to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML output:\n%s", yamlStr)
-
-	// Head comment before [database] section should be preserved
-	if !strings.Contains(yamlStr, "$comment$head$database") {
-		t.Errorf("Expected YAML to contain head comment for database section")
-	}
-	if !strings.Contains(yamlStr, "Application settings") {
-		t.Errorf("Expected YAML to contain 'Application settings' comment text")
-	}
-	// Head comment before server key
-	if !strings.Contains(yamlStr, "$comment$head$server") {
-		t.Errorf("Expected YAML to contain head comment for server key")
-	}
-	if !strings.Contains(yamlStr, "Connection info") {
-		t.Errorf("Expected YAML to contain 'Connection info' comment text")
-	}
-	// Inline comment on server
-	if !strings.Contains(yamlStr, "$comment$line$server") {
-		t.Errorf("Expected YAML to contain line comment for server key")
-	}
-	if !strings.Contains(yamlStr, "main server") {
-		t.Errorf("Expected YAML to contain 'main server' comment text")
-	}
-	// Data should still be present
-	if !strings.Contains(yamlStr, "server:") {
-		t.Errorf("Expected YAML to contain 'server:' data key")
+	want := `# Application settings
+# Version 2.0
+database:
+  # Connection info
+  server: 192.168.1.1 # main server
+  port: 5432
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 }
 
@@ -356,37 +338,28 @@ enabled = true
 	if err != nil {
 		t.Fatalf("Failed to convert TOML to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	// Comment before [database.ssl] is stored as head comment on "ssl" inside "database" map
-	if !strings.Contains(yamlStr, "$comment$head$ssl") {
-		t.Errorf("Expected YAML to contain head comment for ssl key")
-	}
-	if !strings.Contains(yamlStr, "SSL configuration") {
-		t.Errorf("Expected YAML to contain 'SSL configuration' comment text")
-	}
-	if !strings.Contains(yamlStr, "$comment$head$enabled") {
-		t.Errorf("Expected YAML to contain head comment for enabled key")
+	// The comment before [database.ssl] is the head comment of ssl in database.
+	want := `database:
+  host: localhost
+  # SSL configuration
+  ssl:
+    # Whether SSL is enabled
+    enabled: true
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 
-	// Round-trip back to TOML
 	tomlResult, err := NewTOMLResourceProvider().YAMLToNative(yamlData)
 	if err != nil {
 		t.Fatalf("Failed YAML to TOML: %v", err)
 	}
-	tomlStr := string(tomlResult)
-	t.Logf("TOML:\n%s", tomlStr)
-
-	if !strings.Contains(tomlStr, "# SSL configuration") {
-		t.Errorf("Round trip lost SSL configuration comment")
-	}
-	if !strings.Contains(tomlStr, "# Whether SSL is enabled") {
-		t.Errorf("Round trip lost enabled comment")
+	if string(tomlResult) != string(tomlData) {
+		t.Errorf("TOML:\n%s\nwant:\n%s", tomlResult, tomlData)
 	}
 }
 
+// The comment before a later element of an array of tables is the element's own head comment.
 func TestCommentsWithTableArrays(t *testing.T) {
 	tomlData := []byte(`# Server list
 
@@ -403,30 +376,32 @@ name = "beta"
 	if err != nil {
 		t.Fatalf("Failed to convert TOML to YAML: %v", err)
 	}
+	want := `# Server list
+# First server
+servers:
+- name: alpha
+# Second server
+- name: beta
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
+	}
 
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
+	tomlResult, err := NewTOMLResourceProvider().YAMLToNative(yamlData)
+	if err != nil {
+		t.Fatalf("Failed YAML to TOML: %v", err)
+	}
+	wantTOML := `# Server list
+# First server
+[[servers]]
+name = "alpha"
 
-	// Head comment on the servers key at root level
-	if !strings.Contains(yamlStr, "$comment$head$servers") {
-		t.Errorf("Expected YAML to contain head comment for servers key")
-	}
-	if !strings.Contains(yamlStr, "Server list") {
-		t.Errorf("Expected YAML to contain 'Server list' comment text")
-	}
-	// Per-element comments inside each array element
-	if !strings.Contains(yamlStr, "First server") {
-		t.Errorf("Expected YAML to contain 'First server' comment text")
-	}
-	if !strings.Contains(yamlStr, "Second server") {
-		t.Errorf("Expected YAML to contain 'Second server' comment text")
-	}
-	// Data
-	if !strings.Contains(yamlStr, "alpha") {
-		t.Errorf("Expected YAML to contain 'alpha'")
-	}
-	if !strings.Contains(yamlStr, "beta") {
-		t.Errorf("Expected YAML to contain 'beta'")
+# Second server
+[[servers]]
+name = "beta"
+`
+	if string(tomlResult) != wantTOML {
+		t.Errorf("TOML:\n%s\nwant:\n%s", tomlResult, wantTOML)
 	}
 }
 

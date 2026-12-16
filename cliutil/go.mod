@@ -5,7 +5,7 @@ go 1.25.0
 toolchain go1.25.11
 
 require (
-	github.com/confighub/sdk/configkit/yqkit v0.11.41
+	github.com/confighub/sdk/configkit/yqkit v0.0.0
 	github.com/google/uuid v1.6.0
 	github.com/itchyny/gojq v0.12.17
 	github.com/spf13/cobra v1.10.2
@@ -49,6 +49,7 @@ require (
 )
 
 replace (
+	github.com/confighub/sdk/configkit/yqkit => ../configkit/yqkit
 
 	// Fix CVE-2022-28948
 	gopkg.in/yaml.v3 => gopkg.in/yaml.v3 v3.0.1
@@ -57,3 +58,8 @@ replace (
 	sigs.k8s.io/kustomize/api => sigs.k8s.io/kustomize/api v0.20.1
 	sigs.k8s.io/kustomize/kyaml => sigs.k8s.io/kustomize/kyaml v0.20.1
 )
+
+// go.yaml.in/yaml/v3 with two emitter fixes that v3 does not take: a folded block scalar no longer
+// gains a blank line before a more-indented line each time it is written, and the event queue no
+// longer grows to hold the whole stream. See https://github.com/confighub/go-yaml/tree/confighub-v3.
+replace go.yaml.in/yaml/v3 => github.com/confighub/go-yaml/v3 v3.0.6-confighub.2

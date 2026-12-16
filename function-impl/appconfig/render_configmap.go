@@ -87,6 +87,12 @@ func fnRenderConfigMap(
 	if len(parsedData) == 0 {
 		return parsedData, api.YAMLPayload{Payload: ""}, nil
 	}
+	// The ConfigMap holds the data as one file, named by its document, so data of several
+	// documents is not rendered.
+	if len(parsedData) > 1 {
+		return parsedData, nil, fmt.Errorf("render-configmap: the data has %d documents, but a ConfigMap holds one file of them",
+			len(parsedData))
+	}
 
 	// Look up optional args by ParameterName since either may be omitted and
 	// callers may pass them in any order.

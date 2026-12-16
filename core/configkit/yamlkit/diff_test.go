@@ -322,34 +322,44 @@ func TestComputeDiffChangeTypeDataTypes(t *testing.T) {
 }
 
 // A comment change is reported at the path of the node the comment annotates, not at the
-// comment key the parse stores it under, and a block shows its comments as comments.
+// comment key the parse stores it under, and a block shows its comments as comments. Documents
+// that hold their comments on the nodes and ones that hold them as comment keys report alike, and
+// a sequence element's own comment is reported at the element.
 func TestComputeDiffComments(t *testing.T) {
-	previous := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: demo\ndata:\n  mode: simple # the mode\n"
-	modified := "apiVersion: v1\n# what this ConfigMap is for\nkind: ConfigMap\nmetadata:\n  name: demo\ndata:\n  mode: simple # the new mode\n  extra:\n    # inner\n    x: \"1\" # line\n"
-	diff := computeTestDiffWithComments(t, previous, modified)
-	require.Len(t, diff.Resources, 1)
-	type comment struct {
-		changeType  api.DiffChangeType
-		displayPath string
-		comment     api.DiffComment
-		fromValue   string
-		toValue     string
+	previous := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: demo\ndata:\n  mode: simple # the mode\nlist:\n- a # first\n"
+	modified := "apiVersion: v1\n# what this ConfigMap is for\nkind: ConfigMap\nmetadata:\n  name: demo\ndata:\n  mode: simple # the new mode\n  extra:\n    # inner\n    x: \"1\" # line\nlist:\n- a # the first\n"
+	for name, compute := range map[string]func(*testing.T, string, string) api.ConfigDiff{
+		"node comments": computeTestDiff,
+		"comment keys":  computeTestDiffWithComments,
+	} {
+		t.Run(name, func(t *testing.T) {
+			diff := compute(t, previous, modified)
+			require.Len(t, diff.Resources, 1)
+			type comment struct {
+				changeType  api.DiffChangeType
+				displayPath string
+				comment     api.DiffComment
+				fromValue   string
+				toValue     string
+			}
+			var got []comment
+			for _, change := range diff.Resources[0].Changes {
+				got = append(got, comment{change.ChangeType, change.DisplayPath, change.Comment, change.FromValue, change.ToValue})
+				assert.NotContains(t, change.DisplayPath, CommentKeyPrefix)
+				for _, segment := range change.Segments {
+					assert.NotContains(t, segment.Field, CommentKeyPrefix)
+				}
+			}
+			assert.Equal(t, []comment{
+				{api.DiffChangeTypeAdd, "kind", api.DiffCommentHead, "", "what this ConfigMap is for"},
+				{api.DiffChangeTypeUpdate, "data.mode", api.DiffCommentLine, "the mode", "the new mode"},
+				{api.DiffChangeTypeAdd, "data.extra", "", "", "# inner\nx: \"1\" # line"},
+				{api.DiffChangeTypeUpdate, "list.0", api.DiffCommentLine, "first", "the first"},
+			}, got)
+			// The Path is still the one MutationSources records.
+			assert.Equal(t, api.ResolvedPath("$comment$head$kind"), diff.Resources[0].Changes[0].Path)
+		})
 	}
-	var got []comment
-	for _, change := range diff.Resources[0].Changes {
-		got = append(got, comment{change.ChangeType, change.DisplayPath, change.Comment, change.FromValue, change.ToValue})
-		assert.NotContains(t, change.DisplayPath, CommentKeyPrefix)
-		for _, segment := range change.Segments {
-			assert.NotContains(t, segment.Field, CommentKeyPrefix)
-		}
-	}
-	assert.Equal(t, []comment{
-		{api.DiffChangeTypeAdd, "kind", api.DiffCommentHead, "", "what this ConfigMap is for"},
-		{api.DiffChangeTypeUpdate, "data.mode", api.DiffCommentLine, "the mode", "the new mode"},
-		{api.DiffChangeTypeAdd, "data.extra", "", "", "# inner\nx: \"1\" # line"},
-	}, got)
-	// The Path is still the one MutationSources records.
-	assert.Equal(t, api.ResolvedPath("$comment$head$kind"), diff.Resources[0].Changes[0].Path)
 }
 
 func TestComputeDiffResourceDocumentComments(t *testing.T) {

@@ -46,7 +46,7 @@ import (
 // withholds a change nobody claimed. Matching on content alone is deliberate: a stored key that
 // has been kept current names its element's current content, and one that has not cannot be
 // placed by guessing.
-func storedAnchorElement(elements []*gaby.YamlDoc, segment string) int {
+func storedAnchorElement(elements []*gaby.YamlDoc, segment string, digests elementDigests) int {
 	pairs := strings.TrimPrefix(segment, "?")
 	if rest, _, found := strings.Cut(pairs, ";@"); found {
 		pairs = rest
@@ -58,7 +58,7 @@ func storedAnchorElement(elements []*gaby.YamlDoc, segment string) int {
 	contentKeys, contentValues, context := splitAnchorContext(keys, values)
 	var candidates []int
 	for index, element := range elements {
-		if elementMatchesPairs(element, contentKeys, contentValues) {
+		if elementMatchesPairs(element, contentKeys, contentValues, digests) {
 			candidates = append(candidates, index)
 		}
 	}
@@ -70,7 +70,7 @@ func storedAnchorElement(elements []*gaby.YamlDoc, segment string) int {
 	}
 	match := -1
 	for _, index := range candidates {
-		if !neighborsMatch(elements, index, context.previous, context.next) ||
+		if !neighborsMatch(elements, index, context.previous, context.next, digests) ||
 			(context.length >= 0 && context.length != len(elements)) {
 			continue
 		}
@@ -95,6 +95,12 @@ func storedAnchorElement(elements []*gaby.YamlDoc, segment string) int {
 // The bool is false when some anchored segment names no element of doc; the key is then returned
 // as it was.
 func ResolveStoredAnchors(doc *gaby.YamlDoc, path string) (string, bool) {
+	return resolveStoredAnchors(doc, path, nil)
+}
+
+// resolveStoredAnchors is ResolveStoredAnchors taking the digests of a pass that resolves many keys
+// against one document it does not change.
+func resolveStoredAnchors(doc *gaby.YamlDoc, path string, digests elementDigests) (string, bool) {
 	if doc == nil || !hasAnchorSegment(path) {
 		return path, true
 	}
@@ -104,7 +110,7 @@ func ResolveStoredAnchors(doc *gaby.YamlDoc, path string) (string, bool) {
 	for i, segment := range segments {
 		switch {
 		case segmentIsAnchor(segment):
-			index := storedAnchorElement(arrayElementsAtResolved(doc, resolved[:i]), segment)
+			index := storedAnchorElement(arrayElementsAtResolved(doc, resolved[:i]), segment, digests)
 			if index < 0 {
 				return path, false
 			}
@@ -209,6 +215,8 @@ type storedPathReanchorer struct {
 	mergeKeyLookup MergeKeyLookup
 	// alignments caches the alignment of each list, keyed by its resolved paths on both sides.
 	alignments map[[2]string]listAlignment
+	// digests holds the digests of the elements of both documents, which a reanchorer only reads.
+	digests elementDigests
 }
 
 // listAlignment is how a write moved the elements of one list: where each element before it that
@@ -220,7 +228,7 @@ type listAlignment struct {
 
 func newStoredPathReanchorer(before, after *gaby.YamlDoc, mergeKeyLookup MergeKeyLookup) *storedPathReanchorer {
 	return &storedPathReanchorer{before: before, after: after, mergeKeyLookup: mergeKeyLookup,
-		alignments: map[[2]string]listAlignment{}}
+		alignments: map[[2]string]listAlignment{}, digests: newElementDigests()}
 }
 
 // reanchor follows one stored key, of an entry recording a change of mutationType, or of none for
@@ -293,16 +301,16 @@ func (r *storedPathReanchorer) reanchor(path string, mutationType api.MutationTy
 		beforeIndex := -1
 		if last && anchored && mutationType == api.MutationTypeAdd && !anchorHasContext(segment) && beforeValid {
 			inserted := r.alignment(before, after, beforeElements, afterElements).inserted
-			afterIndex = storedAnchorElementAmong(afterElements, segment, inserted)
+			afterIndex = storedAnchorElementAmong(afterElements, segment, inserted, r.digests)
 			if afterIndex >= 0 {
-				anchor := string(CanonicalMutationPath(api.ResolvedPath(AnchoredPathSegment(afterElements, afterIndex, true))))
+				anchor := string(CanonicalMutationPath(api.ResolvedPath(anchoredPathSegment(afterElements, afterIndex, true, r.digests))))
 				out = append(out, anchor)
 				return strings.Join(out, "."), reanchorMoved
 			}
 		}
 		if beforeValid {
 			if anchored {
-				beforeIndex = storedAnchorElement(beforeElements, segment)
+				beforeIndex = storedAnchorElement(beforeElements, segment, r.digests)
 			} else if index := atoiOr(segment, -1); index >= 0 && index < len(beforeElements) {
 				beforeIndex = index
 			}
@@ -312,7 +320,7 @@ func (r *storedPathReanchorer) reanchor(path string, mutationType api.MutationTy
 				afterIndex = mapped
 			}
 		} else if anchored {
-			afterIndex = storedAnchorElement(afterElements, segment)
+			afterIndex = storedAnchorElement(afterElements, segment, r.digests)
 		} else if !beforeValid {
 			// Nothing to follow it from: the resource is new, so the index is into what the
 			// write made.
@@ -327,7 +335,7 @@ func (r *storedPathReanchorer) reanchor(path string, mutationType api.MutationTy
 			}
 			return path, reanchorKept
 		}
-		anchor := string(CanonicalMutationPath(api.ResolvedPath(AnchoredPathSegment(afterElements, afterIndex, true))))
+		anchor := string(CanonicalMutationPath(api.ResolvedPath(anchoredPathSegment(afterElements, afterIndex, true, r.digests))))
 		if anchor != segment {
 			changed = true
 		}
@@ -400,7 +408,7 @@ func anchorHasContext(segment string) bool {
 }
 
 // storedAnchorElementAmong is storedAnchorElement restricted to the elements at the given indices.
-func storedAnchorElementAmong(elements []*gaby.YamlDoc, segment string, among map[int]bool) int {
+func storedAnchorElementAmong(elements []*gaby.YamlDoc, segment string, among map[int]bool, digests elementDigests) int {
 	candidates := make([]*gaby.YamlDoc, len(elements))
 	for index := range among {
 		if index >= 0 && index < len(elements) {
@@ -418,7 +426,7 @@ func storedAnchorElementAmong(elements []*gaby.YamlDoc, segment string, among ma
 	contentKeys, contentValues, _ := splitAnchorContext(keys, values)
 	match := -1
 	for index, element := range candidates {
-		if element == nil || !elementMatchesPairs(element, contentKeys, contentValues) {
+		if element == nil || !elementMatchesPairs(element, contentKeys, contentValues, digests) {
 			continue
 		}
 		if match >= 0 {
@@ -665,8 +673,9 @@ func addPositionalKeys(doc *gaby.YamlDoc, protection api.MutationMap) {
 		}
 	}
 	slices.Sort(anchored)
+	digests := newElementDigests()
 	for _, path := range anchored {
-		positional, ok := ResolveStoredAnchors(doc, string(path))
+		positional, ok := resolveStoredAnchors(doc, string(path), digests)
 		if !ok || positional == string(path) {
 			continue
 		}
@@ -700,8 +709,9 @@ func withPositionalGuardKeys(doc *gaby.YamlDoc, guards *api.ResourcePathAnnotati
 	for path, annotations := range guards.PathAnnotationMap {
 		augmented.PathAnnotationMap[path] = annotations
 	}
+	digests := newElementDigests()
 	for _, path := range anchored {
-		positional, ok := ResolveStoredAnchors(doc, path)
+		positional, ok := resolveStoredAnchors(doc, path, digests)
 		if !ok || positional == path {
 			continue
 		}
@@ -775,11 +785,12 @@ func storedKeysByPosition(doc *gaby.YamlDoc, pathMap api.MutationMap) map[api.Re
 	if doc == nil {
 		return byPosition
 	}
+	digests := newElementDigests()
 	for _, path := range slices.Sorted(maps.Keys(pathMap)) {
 		if !hasAnchorSegment(string(path)) {
 			continue
 		}
-		if positional, ok := ResolveStoredAnchors(doc, string(path)); ok {
+		if positional, ok := resolveStoredAnchors(doc, string(path), digests); ok {
 			if _, taken := byPosition[api.ResolvedPath(positional)]; !taken {
 				byPosition[api.ResolvedPath(positional)] = path
 			}

@@ -148,3 +148,95 @@ func TestPlaceChangeAnchors(t *testing.T) {
 		}
 	}
 }
+
+// A patch that changes an element of a list with no merge key in more than one place keeps
+// finding the element after its first change, which alters the content the element's anchor
+// names it by. Here the target has also grown the list and the patch changes the element's
+// neighbor, so the element's position cannot be trusted either: only having found the element
+// once places the patch's later changes to it.
+func TestPatchChangesAnElementInSeveralPlaces(t *testing.T) {
+	parse := func(data string) gaby.Container {
+		docs, err := gaby.ParseAll([]byte(data))
+		require.NoError(t, err)
+		return docs
+	}
+	const base = `apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: app
+  namespace: default
+spec:
+  data:
+  - secretKey: user
+    remoteRef:
+      key: db-user
+  - secretKey: password
+    remoteRef:
+      key: db-password
+`
+	source := strings.NewReplacer(
+		"key: db-user", "key: db-user-v2",
+		"key: db-password", "key: db-password-v2\n      version: \"2\"\n      property: value",
+	).Replace(base)
+	const grown = "  - secretKey: host\n    remoteRef:\n      key: db-host\n"
+
+	mutations, err := ComputeMutations(parse(base), parse(source), 2, testProvider)
+	require.NoError(t, err)
+	inElement := 0
+	for path := range mutations[0].PathMutationMap {
+		if strings.HasPrefix(string(path), "spec.data.?~") && strings.Contains(string(path), ";@1.") {
+			inElement++
+		}
+	}
+	require.GreaterOrEqual(t, inElement, 2, "the second element should be changed in several places: %v",
+		mutations[0].PathMutationMap)
+
+	patched, conflicts, err := PatchMutations(parse(base+grown), nil, mutations, nil, testProvider, nil)
+	require.NoError(t, err)
+	assert.Empty(t, conflicts)
+	want := parse(source + grown)
+	assert.Equal(t, want[0].Data(), patched[0].Data())
+}
+
+// TestAnchorChoosesAmongIdenticalElements: the anchor of one of several identical elements
+// resolves, once the array has shifted, to the copy that sits beside the neighbors it recorded.
+func TestAnchorChoosesAmongIdenticalElements(t *testing.T) {
+	elementsOf := func(data string) []*gaby.YamlDoc {
+		doc, err := gaby.ParseYAML([]byte(data))
+		require.NoError(t, err)
+		return doc.Path("rules").Children()
+	}
+	resolve := func(base string, index int, target string) string {
+		doc, err := gaby.ParseYAML([]byte(target))
+		require.NoError(t, err)
+		resolved, ok := ResolveAssociativeSegments(doc, "rules."+AnchoredPathSegment(elementsOf(base), index, true))
+		require.True(t, ok)
+		return resolved
+	}
+	const get, list, watch = "- verbs: [get]\n", "- verbs: [list]\n", "- verbs: [watch]\n"
+	const rule, ruleEdited = "- apiGroups: [\"\"]\n  resources: [pods]\n", "- apiGroups: [\"\"]\n  resources: [pods, services]\n"
+	base := "rules:\n" + get + rule + get
+
+	for _, tc := range []struct {
+		name   string
+		index  int
+		target string
+		want   string
+	}{
+		{"second copy, insertion at the front", 2, "rules:\n" + list + get + rule + get, "rules.3"},
+		{"second copy, insertion after the rule", 2, "rules:\n" + get + rule + list + get, "rules.3"},
+		{"first copy, insertion at the front", 0, "rules:\n" + list + get + rule + get, "rules.1"},
+		{"first copy, at its recorded index", 0, "rules:\n" + get + rule + list + get, "rules.0"},
+		// The insertions move the first copy onto the index the second was recorded at.
+		{"second copy, two insertions at the front", 2, "rules:\n" + list + watch + get + rule + get, "rules.4"},
+	} {
+		assert.Equal(t, tc.want, resolve(base, tc.index, tc.target), tc.name)
+	}
+
+	// Each copy has one of the recorded neighbors beside it, so the recorded index decides.
+	assert.Equal(t, "rules.3", resolve("rules:\n"+list+get+rule+get+watch, 3, "rules:\n"+get+watch+rule+get+ruleEdited))
+
+	// Copies whose neighbors match equally well are not told apart, and the first is taken.
+	repeated := "rules:\n" + get + rule + get + rule
+	assert.Equal(t, "rules.1", resolve(repeated, 0, "rules:\n"+list+get+rule+get+rule))
+}

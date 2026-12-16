@@ -410,3 +410,37 @@ func TestApplyScalarPatch_JSONKeepsTheTargetsLayout(t *testing.T) {
 	assert.Equal(t, `{"debug": true, "name": "a, b: c"}`+"\n", result,
 		"a target on one line keeps the spaces after its separators, and its strings as they are")
 }
+
+// Scalars are compared by their fields before their text. Equal scalars record nothing, a change
+// to a rendered field such as the style is recorded, and a change to an element's comment is
+// recorded at the comment's own path rather than as a change to the element.
+func TestComputeMutationsForDocs_ScalarFields(t *testing.T) {
+	previousYAML := `same: x
+quoted: x
+typed: 1
+list:
+- a # one
+- b
+`
+	modifiedYAML := `same: x
+quoted: "x"
+typed: "1"
+list:
+- a # two
+- b
+`
+	previousDoc, err := gaby.ParseYAML([]byte(previousYAML))
+	require.NoError(t, err)
+	modifiedDoc, err := gaby.ParseYAML([]byte(modifiedYAML))
+	require.NoError(t, err)
+
+	pathMutationMap := make(api.MutationMap)
+	ComputeMutationsForDocs("", previousDoc, modifiedDoc, 0, pathMutationMap, nil, nil, nil)
+
+	var paths []string
+	for path, mutation := range pathMutationMap {
+		assert.Equal(t, api.MutationTypeUpdate, mutation.MutationType, path)
+		paths = append(paths, wildcardAnchors(string(path)))
+	}
+	assert.ElementsMatch(t, []string{"quoted", "typed", "list.*.$comment$line$"}, paths)
+}

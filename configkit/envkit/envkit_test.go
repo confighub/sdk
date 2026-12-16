@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+// Comments are given to functions as YAML comments, on the key they annotate.
 func TestEnvToYAMLWithComments(t *testing.T) {
 	envData := []byte(`# Database connection
 DB_HOST=localhost
@@ -20,21 +21,14 @@ APP_SECRET=mysecret
 	if err != nil {
 		t.Fatalf("Failed to convert env to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	if !strings.Contains(yamlStr, "$comment$head$DB_HOST") {
-		t.Errorf("Expected head comment for DB_HOST key")
-	}
-	if !strings.Contains(yamlStr, "Database connection") {
-		t.Errorf("Expected 'Database connection' comment text")
-	}
-	if !strings.Contains(yamlStr, "$comment$head$APP_SECRET") {
-		t.Errorf("Expected head comment for APP_SECRET key")
-	}
-	if !strings.Contains(yamlStr, "Application secret") {
-		t.Errorf("Expected 'Application secret' comment text")
+	want := `# Database connection
+DB_HOST: localhost
+DB_PORT: "5432"
+# Application secret
+APP_SECRET: mysecret
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 }
 
@@ -100,39 +94,20 @@ DATABASE_HOST=localhost
 	if err != nil {
 		t.Fatalf("Failed to convert env to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	// Value should NOT contain the inline comment text
-	if strings.Contains(yamlStr, "5432 #") {
-		t.Errorf("Value should not contain inline comment: %s", yamlStr)
-	}
-	// Value should be a clean string
-	if !strings.Contains(yamlStr, "DATABASE_PORT: \"5432\"") {
-		t.Errorf("Expected 'DATABASE_PORT: \"5432\"' as clean string value, got: %s", yamlStr)
-	}
-	// Inline comment should be extracted as a comment key
-	if !strings.Contains(yamlStr, "$comment$line$DATABASE_PORT") {
-		t.Errorf("Expected inline comment key for DATABASE_PORT")
-	}
-	if !strings.Contains(yamlStr, "Two comment") {
-		t.Errorf("Expected 'Two comment' as inline comment text")
+	// The value does not hold the inline comment, which is the value's line comment.
+	want := `DATABASE_PORT: "5432" # Two comment
+DATABASE_HOST: localhost
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 
-	// Round-trip: inline comment should be re-injected
 	envOut, err := NewEnvResourceProvider().YAMLToNative(yamlData)
 	if err != nil {
 		t.Fatalf("Failed YAML to env: %v", err)
 	}
-	envStr := string(envOut)
-	t.Logf("Env:\n%s", envStr)
-
-	if !strings.Contains(envStr, "# Two comment") {
-		t.Errorf("Round trip lost inline comment 'Two comment'")
-	}
-	if strings.Contains(envStr, "$comment") {
-		t.Errorf("Env output should not contain $comment keys")
+	if string(envOut) != string(envData) {
+		t.Errorf("Env:\n%s\nwant:\n%s", envOut, envData)
 	}
 }
 

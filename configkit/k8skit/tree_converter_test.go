@@ -71,9 +71,9 @@ func TestTreeToNativeMatchesYAMLToNative(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, string(want), string(got), "input %d", i)
 
-		// get-resources renders each document on its own.
+		// get-resources renders each document on its own, with the comment above its separator.
 		for j, doc := range tree {
-			want, err := p.YAMLToNative([]byte(doc.String()))
+			want, err := p.YAMLToNative([]byte(gaby.Container{doc}.String()))
 			require.NoError(t, err)
 			got, err := configkit.RenderNative(p, gaby.Container{doc.DeepCopy()})
 			require.NoError(t, err)

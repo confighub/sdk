@@ -68,3 +68,10 @@ func FileExtensionForToolchain(toolchain ToolchainType) string {
 	}
 	return "." + configFormat
 }
+
+// ToolchainHoldsSeveralDocuments reports whether a Unit of the toolchain may hold more than one
+// document. Kubernetes/YAML and AppConfig/YAML Units may. A Unit of any other toolchain holds one:
+// a ConfigHub/YAML Unit describes one entity, and the other formats have no documents to separate.
+func ToolchainHoldsSeveralDocuments(toolchain ToolchainType) bool {
+	return toolchain == ToolchainKubernetesYAML || toolchain == ToolchainAppConfigYAML
+}

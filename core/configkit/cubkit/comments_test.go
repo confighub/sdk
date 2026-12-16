@@ -12,10 +12,9 @@ import (
 
 // Comment handling for the ConfigHub/YAML converter.
 //
-// NativeToYAML and YAMLToNative move comments between native YAML head/line/foot comments and
-// the $comment$TYPE$TARGET map keys that carry them through formats with no comments of their
-// own. yamlkit's comments_test.go covers the key encoding itself; this covers the converter that
-// applies it to ConfigHub's own entity documents, which had no tests of its own.
+// ConfigHub/YAML is YAML, so NativeToYAML returns it as it is, comments where the parser puts them,
+// and YAMLToNative turns any $comment$TYPE$TARGET map keys it is given -- as documents held their
+// comments before functions read them on the nodes -- into YAML comments.
 //
 // Three properties, in order of how much depends on them: comments survive the round trip, the
 // round trip is idempotent so any normalisation it applies happens at most once, and
@@ -33,25 +32,28 @@ spec:
     Environment: staging
 `
 
-// TestNativeToYAMLEncodesCommentsAsKeys pins the encoding, because everything else depends on
-// it. The leading block is keyed with an empty target, which is how a comment belonging to the
-// document rather than to any of its fields is represented.
-func TestNativeToYAMLEncodesCommentsAsKeys(t *testing.T) {
+// TestNativeToYAMLKeepsTheData pins that functions are given the data as it is written.
+func TestNativeToYAMLKeepsTheData(t *testing.T) {
 	converted, err := NewConfigHubResourceProvider().NativeToYAML([]byte(commentedEntities))
 	if err != nil {
 		t.Fatalf("NativeToYAML: %v", err)
 	}
-	yaml := string(converted)
-	t.Logf("YAML:\n%s", yaml)
+	if string(converted) != commentedEntities {
+		t.Errorf("NativeToYAML changed the data:\n%s", converted)
+	}
+}
 
-	for _, want := range []string{
-		yamlkit.CommentKey(yamlkit.CommentHead, ""),
-		yamlkit.CommentKey(yamlkit.CommentHead, "labels"),
-		yamlkit.CommentKey(yamlkit.CommentLine, "name"),
-	} {
-		if !strings.Contains(yaml, want) {
-			t.Errorf("NativeToYAML did not emit the comment key %q", want)
-		}
+// TestYAMLToNativeTurnsCommentKeysIntoComments covers documents that hold their comments as keys.
+func TestYAMLToNativeTurnsCommentKeysIntoComments(t *testing.T) {
+	withKeys := "apiVersion: confighub.com/v1\nkind: Space\nmetadata:\n  " +
+		yamlkit.CommentKey(yamlkit.CommentLine, "name") + ": inline comment on name\n  name: staging\n"
+	native, err := NewConfigHubResourceProvider().YAMLToNative([]byte(withKeys))
+	if err != nil {
+		t.Fatalf("YAMLToNative: %v", err)
+	}
+	want := "apiVersion: confighub.com/v1\nkind: Space\nmetadata:\n  name: staging # inline comment on name\n"
+	if string(native) != want {
+		t.Errorf("YAMLToNative gave\n%s\nwant\n%s", native, want)
 	}
 }
 

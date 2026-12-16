@@ -18,7 +18,7 @@ import (
 
 	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/third_party/gaby"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // YAMLToPropertiesConverter handles conversion from YAML to Properties
@@ -262,13 +262,18 @@ func (c *YAMLToPropertiesConverter) GetProperties() map[string]string {
 }
 
 // YAMLToNative converts YAML data to Java Properties format.
-// If the YAML contains $comment$ map keys, they are converted back to # comments.
+// Its comments, and any $comment$ map keys, are converted back to # comments.
 // Key order from the YAML source is preserved, and each value is written as
 // its YAML text, or as nothing for null (see yamlkit.ScalarText).
 func (*PropertiesResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 	doc, err := gaby.ParseYAML(yamlData)
 	if err != nil {
 		return nil, fmt.Errorf("error parsing YAML: %w", err)
+	}
+	// Comments arrive on the nodes, and are written from comment keys, which the query form holds
+	// for each one, the document's and a sequence element's own included.
+	if err := doc.ExtractCommentsToQueryKeys(); err != nil {
+		return nil, err
 	}
 
 	_, comments := yamlkit.ExtractCommentsFromData(doc.DataOrdered())

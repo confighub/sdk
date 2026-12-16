@@ -15,10 +15,9 @@ import (
 
 // Comment handling for the Kubernetes/YAML converter.
 //
-// NativeToYAML and YAMLToNative move comments between native YAML head/line/foot comments and
-// the $comment$TYPE$TARGET map keys that carry them through formats with no comments of their
-// own. The AppConfig toolchains each cover this for their own format; this covers the one that
-// holds nearly all real configuration, and it was the only converter without such a test.
+// Kubernetes/YAML is YAML, so NativeToYAML returns it as it is, comments where the parser puts
+// them, and YAMLToNative turns any $comment$TYPE$TARGET map keys it is given -- as documents held
+// their comments before functions read them on the nodes -- into YAML comments.
 //
 // The property the tests below establish, in order of how much depends on it: comments survive
 // the round trip, the round trip is *idempotent* so any normalisation it applies is a one-time
@@ -41,25 +40,22 @@ metadata:
   name: second
 `
 
-// TestNativeToYAMLEncodesCommentsAsKeys pins the encoding itself, because everything else
-// depends on it: a comment that is not turned into a key is a comment that a JSON projection
-// cannot carry. The leading block is keyed with an empty target, which is how a comment
-// belonging to the document rather than to any of its fields is represented.
-func TestNativeToYAMLEncodesCommentsAsKeys(t *testing.T) {
+// TestNativeToYAMLKeepsTheData pins that functions are given the configuration as it is written,
+// comments where the parser puts them. The query form converts them to keys itself.
+func TestNativeToYAMLKeepsTheData(t *testing.T) {
 	converted, err := NewK8sResourceProvider().NativeToYAML([]byte(commentedManifest))
 	require.NoError(t, err)
-	yaml := string(converted)
-	t.Logf("YAML:\n%s", yaml)
+	assert.Equal(t, commentedManifest, string(converted))
+}
 
-	assert.Contains(t, yaml, yamlkit.CommentKey(yamlkit.CommentHead, ""),
-		"the leading comment block should be keyed to the document itself")
-	assert.Contains(t, yaml, yamlkit.CommentKey(yamlkit.CommentHead, "key"),
-		"a head comment on a field should be keyed to that field")
-	assert.Contains(t, yaml, yamlkit.CommentKey(yamlkit.CommentLine, "name"),
-		"an inline comment should be keyed to the field it follows")
-
-	assert.Contains(t, yaml, "leading comment block")
-	assert.Contains(t, yaml, "head comment of the second document")
+// TestYAMLToNativeTurnsCommentKeysIntoComments covers documents that hold their comments as keys,
+// as a value recorded before functions read comments on the nodes can.
+func TestYAMLToNativeTurnsCommentKeysIntoComments(t *testing.T) {
+	withKeys := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  " +
+		yamlkit.CommentKey(yamlkit.CommentLine, "name") + ": inline comment on name\n  name: first\n"
+	native, err := NewK8sResourceProvider().YAMLToNative([]byte(withKeys))
+	require.NoError(t, err)
+	assert.Equal(t, "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: first # inline comment on name\n", string(native))
 }
 
 // TestRoundTripPreservesComments is the behaviour §15 of the large-field-access design depends

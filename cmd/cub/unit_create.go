@@ -13,9 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"github.com/confighub/sdk/core/configkit"
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
-	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/confighub/sdk/core/workerapi"
 	funcimpl "github.com/confighub/sdk/function-impl"
 )
@@ -704,11 +704,7 @@ func checkConfigData(toolchain, data string) error {
 	if !ok || data == "" {
 		return nil
 	}
-	yamlData, err := converter.NativeToYAML([]byte(data))
-	if err != nil {
-		return err
-	}
-	_, err = gaby.ParseAll(yamlData)
+	_, err := configkit.ParseNative(converter, []byte(data))
 	return err
 }
 

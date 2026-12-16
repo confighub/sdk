@@ -285,6 +285,14 @@ func (*EnvResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
 		}
 	}
 
+	// The comments are given to functions on the nodes, where YAML's own are (see configkit.YAMLNativeToYAML).
+	// A file of comments alone keeps them as keys, so that it is still a document a function can add
+	// to: as comments, they would leave an empty one, which is no document.
+	if !doc.HoldsOnlyCommentKeys() {
+		if err := doc.InjectCommentsFromKeys(); err != nil {
+			return nil, err
+		}
+	}
 	return doc.Bytes(), nil
 }
 
@@ -300,7 +308,7 @@ func splitPath(dotPath string) []string {
 }
 
 // YAMLToNative converts YAML data to env file format (KEY=value lines).
-// If the YAML contains $comment$ map keys, they are converted back to # comments.
+// Its comments, and any $comment$ map keys, are converted back to # comments.
 // Key order from the YAML source is preserved, and each value is written as
 // its YAML text, or as nothing for null (see yamlkit.ScalarText).
 func (*EnvResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
@@ -311,6 +319,11 @@ func (*EnvResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 	doc, err := gaby.ParseYAML(yamlData)
 	if err != nil {
 		return nil, fmt.Errorf("error parsing YAML: %w", err)
+	}
+	// Comments arrive on the nodes, and are written from comment keys, which the query form holds
+	// for each one, the document's and a sequence element's own included.
+	if err := doc.ExtractCommentsToQueryKeys(); err != nil {
+		return nil, err
 	}
 
 	_, comments := yamlkit.ExtractCommentsFromData(doc.DataOrdered())

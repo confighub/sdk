@@ -91,15 +91,13 @@ func computeMutations(converter configkit.ConfigConverter, resourceProvider yaml
 		}
 	}
 
+	var previousParsedData gaby.Container
 	var err error
-	yamlData := []byte(configStringData)
-	if !alreadyConverted {
-		yamlData, err = converter.NativeToYAML(yamlData)
-		if err != nil {
-			return modifiedParsedData, nil, err
-		}
+	if alreadyConverted {
+		previousParsedData, err = gaby.ParseAll([]byte(configStringData))
+	} else {
+		previousParsedData, err = configkit.ParseNative(converter, []byte(configStringData))
 	}
-	previousParsedData, err := gaby.ParseAll(yamlData)
 	if err != nil {
 		return modifiedParsedData, nil, err
 	}

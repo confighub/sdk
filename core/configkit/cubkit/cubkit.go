@@ -192,18 +192,18 @@ func (*ConfigHubResourceProviderType) ResourceTypesAreSimilar(resourceTypeA, res
 	return resourceTypeA == resourceTypeB
 }
 
-// NativeToYAML converts native YAML comments (HeadComment, LineComment, FootComment)
-// into $comment$ map keys so they have a uniform representation across all formats.
+// NativeToYAML returns the data as it is: it is YAML already, and its comments are read where the
+// parser puts them (see configkit.YAMLNativeToYAML).
 func (*ConfigHubResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
 	return configkit.YAMLNativeToYAML(data)
 }
 
-// YAMLToNative converts $comment$ map keys back into native YAML comments.
+// YAMLToNative returns YAML as it is, with any $comment$ map keys it holds turned into YAML comments.
 func (*ConfigHubResourceProviderType) YAMLToNative(yamlData []byte) ([]byte, error) {
 	return configkit.YAMLYAMLToNative(yamlData)
 }
 
-// TreeToNative converts $comment$ map keys back into comments on the documents it is given, and
+// TreeToNative turns any $comment$ map keys of the documents it is given into YAML comments, and
 // renders them.
 func (*ConfigHubResourceProviderType) TreeToNative(docs gaby.Container) ([]byte, error) {
 	return configkit.YAMLTreeToNative(docs)

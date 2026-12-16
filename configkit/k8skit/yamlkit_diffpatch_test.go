@@ -728,14 +728,15 @@ spec:
         resources: {}
 `)
 
-		// Modified version changes replicas to 5
+		// Modified version changes replicas to 5. A comment the modified text dropped would be
+		// recorded as removed, so it keeps the comment, as a function changing the value does.
 		modified := []byte(`apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mydep
   namespace: example
 spec:
-  replicas: 5
+  replicas: 5 # Line comment on replicas
   template:
     spec:
       containers:
@@ -781,7 +782,7 @@ kind: ConfigMap
 metadata:
   name: test-config
 data:
-  key1: value1
+  key1: value1 # Important key
   key2: value2 # New key
 `)
 
@@ -826,7 +827,7 @@ spec:
       containers:
       - name: nginx
         image: nginx:latest
-        resources:
+        resources: # Resource limits
           limits:
             cpu: 250m
             memory: 256Mi

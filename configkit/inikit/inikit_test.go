@@ -345,6 +345,7 @@ database:
 	}
 }
 
+// Comments are given to functions as YAML comments, on the key or section they annotate.
 func TestINIToYAMLWithComments(t *testing.T) {
 	iniData := []byte(`; Global settings
 # Application config
@@ -359,21 +360,15 @@ port = 5432
 	if err != nil {
 		t.Fatalf("Failed to convert INI to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	if !strings.Contains(yamlStr, "$comment$head$database") {
-		t.Errorf("Expected head comment for database section")
-	}
-	if !strings.Contains(yamlStr, "Global settings") {
-		t.Errorf("Expected 'Global settings' comment text")
-	}
-	if !strings.Contains(yamlStr, "$comment$head$server") {
-		t.Errorf("Expected head comment for server key")
-	}
-	if !strings.Contains(yamlStr, "Primary connection") {
-		t.Errorf("Expected 'Primary connection' comment text")
+	want := `# Global settings
+# Application config
+database:
+  # Primary connection
+  server: 192.168.1.1
+  port: "5432"
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 }
 

@@ -233,7 +233,8 @@ func (p *PropertiesParser) GetProperties() map[string]string {
 }
 
 // NativeToYAML converts Properties data to YAML format.
-// Comments are preserved as $comment$ keys. Key order from the source is preserved.
+// Comments are preserved as YAML comments, placed as the comment paths name them. Key order from
+// the source is preserved.
 // Every value is a string, since properties have no types (see
 // yamlkit.TextValuedResourceProvider).
 func (*PropertiesResourceProviderType) NativeToYAML(data []byte) ([]byte, error) {
@@ -303,6 +304,14 @@ func (*PropertiesResourceProviderType) NativeToYAML(data []byte) ([]byte, error)
 	// Properties encodes arrays as key.0=val, key.1=val, etc.
 	convertNumericMapsToSequences(doc.YNode())
 
+	// The comments are given to functions on the nodes, where YAML's own are (see configkit.YAMLNativeToYAML).
+	// A file of comments alone keeps them as keys, so that it is still a document a function can add
+	// to: as comments, they would leave an empty one, which is no document.
+	if !doc.HoldsOnlyCommentKeys() {
+		if err := doc.InjectCommentsFromKeys(); err != nil {
+			return []byte{}, err
+		}
+	}
 	return doc.Bytes(), nil
 }
 

@@ -111,6 +111,7 @@ database.ssl.enabled=true
 	}
 }
 
+// Comments are given to functions as YAML comments, on the key they annotate.
 func TestPropertiesToYAMLWithComments(t *testing.T) {
 	propData := []byte(`# Database settings
 database.host=localhost
@@ -123,21 +124,16 @@ app.name=MyApp
 	if err != nil {
 		t.Fatalf("Failed to convert Properties to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	if !strings.Contains(yamlStr, "$comment$head$host") {
-		t.Errorf("Expected head comment for host key")
-	}
-	if !strings.Contains(yamlStr, "Database settings") {
-		t.Errorf("Expected 'Database settings' comment text")
-	}
-	if !strings.Contains(yamlStr, "$comment$head$name") {
-		t.Errorf("Expected head comment for name key")
-	}
-	if !strings.Contains(yamlStr, "Application name") {
-		t.Errorf("Expected 'Application name' comment text")
+	want := `database:
+  # Database settings
+  host: localhost
+  port: "5432"
+app:
+  # Application name
+  name: MyApp
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 }
 
@@ -185,38 +181,21 @@ database.host=localhost
 	if err != nil {
 		t.Fatalf("Failed to convert Properties to YAML: %v", err)
 	}
-
-	yamlStr := string(yamlData)
-	t.Logf("YAML:\n%s", yamlStr)
-
-	// Value should NOT contain the inline comment text
-	if strings.Contains(yamlStr, "5432 #") {
-		t.Errorf("Value should not contain inline comment: %s", yamlStr)
-	}
-	if !strings.Contains(yamlStr, `port: "5432"`) {
-		t.Errorf("Expected 'port: \"5432\"' as clean string value")
-	}
-	// Inline comment should be extracted as a comment key
-	if !strings.Contains(yamlStr, "$comment$line$port") {
-		t.Errorf("Expected inline comment key for port")
-	}
-	if !strings.Contains(yamlStr, "Two comment") {
-		t.Errorf("Expected 'Two comment' as inline comment text")
+	// The value does not hold the inline comment, which is the value's line comment.
+	want := `database:
+  port: "5432" # Two comment
+  host: localhost
+`
+	if string(yamlData) != want {
+		t.Errorf("YAML:\n%s\nwant:\n%s", yamlData, want)
 	}
 
-	// Round-trip: inline comment should be re-injected
 	propsOut, err := NewPropertiesResourceProvider().YAMLToNative(yamlData)
 	if err != nil {
 		t.Fatalf("Failed YAML to Properties: %v", err)
 	}
-	propsStr := string(propsOut)
-	t.Logf("Properties:\n%s", propsStr)
-
-	if !strings.Contains(propsStr, "# Two comment") {
-		t.Errorf("Round trip lost inline comment 'Two comment'")
-	}
-	if strings.Contains(propsStr, "$comment") {
-		t.Errorf("Properties output should not contain $comment keys")
+	if string(propsOut) != string(propData) {
+		t.Errorf("Properties:\n%s\nwant:\n%s", propsOut, propData)
 	}
 }
 

@@ -67,20 +67,25 @@ func IsCommentKey(key string) bool {
 // Works recursively on map[string]any and []any.
 // Non-map, non-slice values are returned as-is.
 func StripCommentKeys(data any) any {
+	return stripKeys(data, IsCommentKey)
+}
+
+// stripKeys returns data, recursively, without the map keys drop reports.
+func stripKeys(data any, drop func(key string) bool) any {
 	switch v := data.(type) {
 	case map[string]any:
 		result := make(map[string]any, len(v))
 		for key, val := range v {
-			if IsCommentKey(key) {
+			if drop(key) {
 				continue
 			}
-			result[key] = StripCommentKeys(val)
+			result[key] = stripKeys(val, drop)
 		}
 		return result
 	case []any:
 		result := make([]any, len(v))
 		for i, val := range v {
-			result[i] = StripCommentKeys(val)
+			result[i] = stripKeys(val, drop)
 		}
 		return result
 	default:

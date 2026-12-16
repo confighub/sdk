@@ -19,7 +19,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // ManifestFileName is the name of the manifest file that lives beside a
