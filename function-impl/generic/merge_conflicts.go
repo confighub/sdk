@@ -25,6 +25,11 @@ import (
 // property of the merge, so it belongs in a Trigger a Space opts into rather than in the
 // merge itself.
 //
+// By default it does not fail on the conflicts a guard caused (Guarded, GuardWithheld). A guard
+// records why a value is what it is, and withholding the change that would overwrite it is the
+// guard doing its job, not a merge that went wrong; a Space that wants to stop on them names
+// them.
+//
 // The conflicts arrive in the FunctionContext, which the server fills only for the functions
 // whose signatures include Conflicts.
 func registerVetNoMergeConflicts(fh handler.FunctionRegistry, _ configkit.ConfigConverter, resourceProvider yamlkit.ResourceProvider) {
@@ -35,11 +40,12 @@ func registerVetNoMergeConflicts(fh handler.FunctionRegistry, _ configkit.Config
 				{
 					ParameterName: "reasons",
 					Required:      false,
-					Description: "Comma-separated conflict reasons to fail on: Subtracted, DeleteShadowed, " +
-						"ProtectedPath, UnresolvedPath, ExclusiveWithheld, ExclusiveCleared. " +
-						"Empty fails on any outstanding conflict.",
-					DataType: api.DataTypeCSV,
-					Example:  "UnresolvedPath,DeleteShadowed",
+					Description: "Comma-separated conflict reasons to fail on: " + conflictReasonList(", ") + ". " +
+						"Empty fails on every reason but " + guardConflictReasonList() + ", which a guard causes " +
+						"by withholding a change to the value it guards.",
+					DataType:         api.DataTypeCSV,
+					Example:          "UnresolvedPath,DeleteShadowed",
+					ValueConstraints: api.ValueConstraints{Regexp: conflictReasonsRegexp()},
 				},
 			},
 			OutputInfo: &api.FunctionOutput{
@@ -53,7 +59,7 @@ func registerVetNoMergeConflicts(fh handler.FunctionRegistry, _ configkit.Config
 			Include:               []api.FunctionContextPart{api.FunctionContextConflicts},
 			Hermetic:              true,
 			Idempotent:            true,
-			Description:           "Fails a Unit with outstanding merge conflicts: upstream changes that could not be applied over its own. Fix: resolve or dismiss each conflict.",
+			Description:           "Fails a Unit with outstanding merge conflicts: upstream changes that could not be applied over its own. Conflicts a guard caused fail only when named. Fix: resolve or dismiss each conflict.",
 			FunctionType:          api.FunctionTypeCustom,
 			AffectedResourceTypes: []api.ResourceType{api.ResourceTypeAny},
 		},
@@ -65,8 +71,38 @@ func registerVetNoMergeConflicts(fh handler.FunctionRegistry, _ configkit.Config
 	}
 }
 
+// conflictReasonList is every reason a merge reports, joined by a separator.
+func conflictReasonList(separator string) string {
+	reasons := api.KnownConflictReasons()
+	names := make([]string, len(reasons))
+	for i := range reasons {
+		names[i] = string(reasons[i])
+	}
+	return strings.Join(names, separator)
+}
+
+// guardConflictReasonList names the reasons a guard causes, which the function does not fail on
+// unless they are named.
+func guardConflictReasonList() string {
+	var names []string
+	for _, reason := range api.KnownConflictReasons() {
+		if api.ConflictReasonHasGuards(reason) {
+			names = append(names, string(reason))
+		}
+	}
+	return strings.Join(names, " and ")
+}
+
+// conflictReasonsRegexp matches a comma-separated list of known reasons, spaces allowed around
+// each, so that a misspelled reason fails the invocation rather than selecting nothing and
+// passing every Unit.
+func conflictReasonsRegexp() string {
+	reason := " *(" + conflictReasonList("|") + ") *"
+	return "^(" + reason + "(," + reason + ")*)?$"
+}
+
 // parseConflictReasons turns the comma-separated argument into a set. An empty argument
-// means every reason.
+// means the default: every reason a guard does not cause.
 func parseConflictReasons(arg string) map[api.ConflictReason]struct{} {
 	arg = strings.TrimSpace(arg)
 	if arg == "" {
@@ -92,10 +128,12 @@ func genericFnVetNoMergeConflicts(_ yamlkit.ResourceProvider, functionContext *a
 
 	result := api.ValidationResult{Passed: true}
 	for _, conflict := range functionContext.Conflicts {
-		if reasons != nil {
-			if _, selected := reasons[conflict.Reason]; !selected {
+		if reasons == nil {
+			if api.ConflictReasonHasGuards(conflict.Reason) {
 				continue
 			}
+		} else if _, selected := reasons[conflict.Reason]; !selected {
+			continue
 		}
 		result.Passed = false
 		result.Issues = append(result.Issues, api.Issue{

@@ -114,7 +114,7 @@ func TestCreateVariantMakesTheCallsVariantCreateMakes(t *testing.T) {
 	}
 	var spacePatch struct{ Labels, Annotations map[string]string }
 	_ = json.Unmarshal([]byte(spaceCreate.body), &spacePatch)
-	if spacePatch.Labels["PR"] != "7" || spacePatch.Annotations["team"] != "a" || spacePatch.Annotations[AnnotationUpstreamSpaceID] != testBaseID {
+	if spacePatch.Labels["PR"] != "7" || spacePatch.Annotations["team"] != "a" || len(spacePatch.Annotations) != 1 {
 		t.Errorf("space patch = %s", spaceCreate.body)
 	}
 

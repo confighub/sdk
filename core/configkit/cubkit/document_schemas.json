@@ -64,7 +64,7 @@
           "type": "string"
         },
         "Key": {
-          "description": "Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+          "description": "Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and path the binding writes (NeededResource and NeededPath). Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
           "type": "string"
         },
         "NeededPath": {
@@ -580,7 +580,7 @@
           "description": "Mutating function invocation to run on the downstream Unit. Functions served on a Channel are not supported."
         },
         "Key": {
-          "description": "Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+          "description": "Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the function's name. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
           "type": "string"
         },
         "Parameters": {
@@ -608,7 +608,7 @@
           "type": "string"
         },
         "Key": {
-          "description": "Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+          "description": "Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and Path the entry writes. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
           "type": "string"
         },
         "Parameters": {
@@ -1729,7 +1729,7 @@
           "additionalProperties": {
             "$ref": "#/definitions/OtherUnitSelection"
           },
-          "description": "Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A key is in either OtherUnitIDs or OtherUnitSelections.",
+          "description": "Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A Release trigger evaluates its selections when a Release is checked instead, for the Space publishing it and, if the Release's Target selects the trigger, for the Target: a Unit already recorded is read whoever publishes, a Unit newly picked is read if the publisher has Use permission on it and is otherwise left out, with a note on the trigger's failures saying how many were, and each is read as it was last released, or as the Release bundles it; a Unit never released is left out, as are the Units the trigger checks in the Release. A key is in either OtherUnitIDs or OtherUnitSelections.",
           "type": "object"
         },
         "OtherUnits": {

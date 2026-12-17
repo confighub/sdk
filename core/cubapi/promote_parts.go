@@ -232,12 +232,6 @@ func OrderSpacesByUpstream(spaces []*goclientnew.ExtendedSpace) []*goclientnew.E
 		if space.Space.UpstreamSpaceID != nil {
 			return *space.Space.UpstreamSpaceID, among[*space.Space.UpstreamSpaceID]
 		}
-		if raw := space.Space.Annotations[AnnotationUpstreamSpaceID]; raw != "" {
-			var id goclientnew.UUID
-			if err := id.UnmarshalText([]byte(raw)); err == nil {
-				return id, among[id]
-			}
-		}
 		return goclientnew.UUID{}, false
 	}
 

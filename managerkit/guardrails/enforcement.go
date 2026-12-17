@@ -69,12 +69,21 @@ type EnforcementRow struct {
 	EnforcedAt string `json:"enforcedAt,omitempty"`
 	// Controls are the control numbers of the checks the rule runs.
 	Controls []string `json:"controls,omitempty"`
+	// Event is when the rule runs, EventMutation or EventRelease.
+	Event string `json:"event"`
 	// Spaces and Targets count what selects the rule.
 	Spaces  int `json:"spaces"`
 	Targets int `json:"targets"`
 	// Passed, Warnings and Errors count the Units by the rule's last verdict
 	// on their head Revision. A Unit holding none of the resources the rule's
 	// WhereResource selects is not checked by it, and is not counted.
+	//
+	// A Release rule's verdicts are on Releases, not Units, so for one they count the Units of
+	// the latest published Release of each Space selecting it, published since the rule last
+	// changed: the Units its failures name as warnings, and the rest as passed. A Release records
+	// no Unit the rule had nothing to check in, so Passed counts those too. A Release that an
+	// enforced rule refuses is not published, and its failures are recorded nowhere, so Errors
+	// counts none for a Release rule.
 	Passed   int `json:"passed"`
 	Warnings int `json:"warnings"`
 	Errors   int `json:"errors"`
@@ -85,7 +94,7 @@ type EnforcementRow struct {
 func Enforcement(ctx context.Context, client *cubapi.Client, policySpace string, rules []string) ([]EnforcementRow, error) {
 	triggers, err := cubapi.ListTriggers(ctx, client,
 		cubapi.Where{}.Eq("Space.Slug", policySpace).And("Validating = true"),
-		cubapi.ListOpts{Select: "TriggerID,SpaceID,Slug,ToolchainType,Labels,Annotations,Warn,Disabled"})
+		cubapi.ListOpts{Select: "TriggerID,SpaceID,Slug,Event,ToolchainType,Labels,Annotations,Warn,Disabled,UpdatedAt"})
 	if err != nil {
 		return nil, fmt.Errorf("list triggers in %s: %w", policySpace, err)
 	}
@@ -133,6 +142,7 @@ func Enforcement(ctx context.Context, client *cubapi.Client, policySpace string,
 			EnforcedBy: t.Annotations[constants.TriggerEnforcedByAnnotation],
 			EnforcedAt: t.Annotations[constants.TriggerEnforcedAtAnnotation],
 			Controls:   controlsOf(t),
+			Event:      Rule{Event: t.Event}.event(),
 		}
 	}
 	for _, es := range spaces {
@@ -163,7 +173,9 @@ func Enforcement(ctx context.Context, client *cubapi.Client, policySpace string,
 		}
 		for id, verdict := range unitVerdicts(eu.Unit) {
 			r := rows[id]
-			if r == nil {
+			// A Release rule's verdicts are on Releases. A Revision checked before the rule moved
+			// to Release still records its verdict there, which is not the rule's now.
+			if r == nil || r.Event == EventRelease {
 				continue
 			}
 			switch verdict {
@@ -175,6 +187,10 @@ func Enforcement(ctx context.Context, client *cubapi.Client, policySpace string,
 				r.Passed++
 			}
 		}
+	}
+
+	if err := countReleaseVerdicts(ctx, client, policySpace, rows, triggerByID, spaces, targets); err != nil {
+		return nil, err
 	}
 
 	out := make([]EnforcementRow, 0, len(rows))
@@ -194,6 +210,97 @@ func Enforcement(ctx context.Context, client *cubapi.Client, policySpace string,
 		return out[i].Rule < out[j].Rule
 	})
 	return out, nil
+}
+
+// countReleaseVerdicts counts the verdicts of the Release rules among rows from the latest Release
+// of each Space selecting them, itself or through the Target the Release was published to. A
+// Release published before the rule last changed was not checked by the rule as it is, and is not
+// counted.
+func countReleaseVerdicts(ctx context.Context, client *cubapi.Client, policySpace string, rows map[goclientnew.UUID]*EnforcementRow,
+	triggerByID map[goclientnew.UUID]*goclientnew.Trigger, spaces []*goclientnew.ExtendedSpace, targets []*goclientnew.ExtendedTarget) error {
+	var releaseRules []*goclientnew.Trigger
+	for id, t := range triggerByID {
+		if rows[id].Event == EventRelease {
+			releaseRules = append(releaseRules, t)
+		}
+	}
+	if len(releaseRules) == 0 {
+		return nil
+	}
+	releases, err := servedReleases(ctx, client, "ReleaseID,SpaceID,TargetID,CreatedAt,UnitCount,ValidationWarnings,ValidationFailedUnitIDs")
+	if err != nil {
+		return err
+	}
+	selectedBy := func(triggerIDs []goclientnew.UUID) map[goclientnew.UUID]bool {
+		out := map[goclientnew.UUID]bool{}
+		for _, id := range triggerIDs {
+			out[id] = true
+		}
+		return out
+	}
+	spaceSelects := map[goclientnew.UUID]map[goclientnew.UUID]bool{}
+	for _, es := range spaces {
+		if es.Space != nil {
+			spaceSelects[es.Space.SpaceID] = selectedBy(es.Space.TriggerIDs)
+		}
+	}
+	targetSelects := map[goclientnew.UUID]map[goclientnew.UUID]bool{}
+	for _, et := range targets {
+		if et.Target != nil {
+			targetSelects[et.Target.TargetID] = selectedBy(et.Target.TriggerIDs)
+		}
+	}
+	for _, er := range releases {
+		release := er.Release
+		if release == nil {
+			continue
+		}
+		for _, t := range releaseRules {
+			selected := spaceSelects[release.SpaceID][t.TriggerID] ||
+				(release.TargetID != nil && targetSelects[*release.TargetID][t.TriggerID])
+			if !selected || release.CreatedAt.Before(t.UpdatedAt) {
+				continue
+			}
+			failing := releaseFailingUnits(release, releaseGatePrefix(policySpace, t.Slug))
+			r := rows[t.TriggerID]
+			r.Warnings += len(failing)
+			r.Passed += max(int(release.UnitCount)-len(failing), 0)
+		}
+	}
+	return nil
+}
+
+// servedReleases are the Releases the Spaces' Targets are served, with the fields named by
+// fields: each Space's latest published Release. The org-wide Release list keeps each Space's
+// highest-numbered Release its where matches, and a withdrawn Release is kept, unpublished,
+// until it is deleted, while its Target is served the one before.
+func servedReleases(ctx context.Context, client *cubapi.Client, fields string) ([]*goclientnew.ExtendedRelease, error) {
+	releases, err := cubapi.ListReleases(ctx, client, cubapi.Where{}.And("Published = true"), cubapi.ListOpts{Select: fields})
+	if err != nil {
+		return nil, fmt.Errorf("list releases: %w", err)
+	}
+	return releases, nil
+}
+
+// releaseGatePrefix starts the names of the gates of the Trigger slug in the Space policySpace:
+// <space>/<trigger>/<function>.
+func releaseGatePrefix(policySpace, slug string) string {
+	return policySpace + "/" + slug + "/"
+}
+
+// releaseFailingUnits are the Units of release holding resources that the warning gates named
+// by prefix fail.
+func releaseFailingUnits(release *goclientnew.Release, prefix string) map[goclientnew.UUID][]string {
+	out := map[goclientnew.UUID][]string{}
+	for gate, warned := range release.ValidationWarnings {
+		if !warned || !strings.HasPrefix(gate, prefix) {
+			continue
+		}
+		for _, id := range release.ValidationFailedUnitIDs[gate] {
+			out[id] = append(out[id], gate)
+		}
+	}
+	return out
 }
 
 func priorityOf(annotations map[string]string) string {
@@ -249,12 +356,18 @@ func PrintEnforcement(cmd *cobra.Command, rows []EnforcementRow) {
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "RULE\tGROUP\tSTAGE\tPRIORITY\tENFORCED-BY\tENFORCED-AT\tSPACES\tTARGETS\tPASSED\tWARNINGS\tERRORS")
+	fmt.Fprintln(tw, "RULE\tGROUP\tEVENT\tSTAGE\tPRIORITY\tENFORCED-BY\tENFORCED-AT\tSPACES\tTARGETS\tPASSED\tWARNINGS\tERRORS")
 	for _, r := range rows {
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n", r.Rule, r.Group, r.Stage, r.Priority,
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\n", r.Rule, r.Group, r.Event, r.Stage, r.Priority,
 			dateOf(r.EnforcedBy), dateOf(r.EnforcedAt), r.Spaces, r.Targets, r.Passed, r.Warnings, r.Errors)
 	}
 	_ = tw.Flush()
+	if slices.ContainsFunc(rows, func(r EnforcementRow) bool { return r.Event == EventRelease }) {
+		cliutil.Fprintln(out, "\nA Release rule's counts are of the Units of each Space's latest published Release, if published\n"+
+			"since the rule last changed. PASSED is every Unit of the Release its warnings do not name, those\n"+
+			"holding nothing the rule checks included. A Release it refuses is not published and records\n"+
+			"nothing, so it counts no errors.")
+	}
 }
 
 // dateOf shortens an RFC 3339 time to its date for a table, and leaves anything

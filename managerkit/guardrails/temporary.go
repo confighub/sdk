@@ -86,6 +86,57 @@ func failedResourcesOf(results []goclientnew.ValidationResult) []failedResource 
 	return out
 }
 
+// heldBy says whether a resource among all is the failed one.
+func heldBy(f failedResource, all []unitResource) bool {
+	return slices.ContainsFunc(all, func(r unitResource) bool {
+		return sameName(r.resourceName, f.resourceName) && (f.resourceType == "" || r.resourceType == f.resourceType)
+	})
+}
+
+// releaseFailures are the results of the warning gates starting with one of prefixes in the
+// latest Release of each Space, by the Unit holding resources they fail, for the Units base
+// selects.
+func releaseFailures(ctx context.Context, client *cubapi.Client, base cubapi.Where, prefixes []string) (map[goclientnew.UUID][]goclientnew.ValidationResult, error) {
+	if len(prefixes) == 0 {
+		return nil, nil
+	}
+	releases, err := servedReleases(ctx, client, "ReleaseID,SpaceID,ValidationWarnings,ValidationFailedUnitIDs,ValidationResults")
+	if err != nil {
+		return nil, err
+	}
+	found := map[goclientnew.UUID][]goclientnew.ValidationResult{}
+	var ids []goclientnew.UUID
+	for _, er := range releases {
+		if er.Release == nil {
+			continue
+		}
+		for _, prefix := range prefixes {
+			for id, gates := range releaseFailingUnits(er.Release, prefix) {
+				if _, ok := found[id]; !ok {
+					ids = append(ids, id)
+				}
+				for _, gate := range gates {
+					found[id] = append(found[id], er.Release.ValidationResults[gate]...)
+				}
+			}
+		}
+	}
+	out := map[goclientnew.UUID][]goclientnew.ValidationResult{}
+	for start := 0; start < len(ids); start += unitsChunk {
+		chunk := ids[start:min(start+unitsChunk, len(ids))]
+		units, err := cubapi.ListUnits(ctx, client, base.In("UnitID", chunk), cubapi.ListOpts{Select: "UnitID"})
+		if err != nil {
+			return nil, fmt.Errorf("list the Units the latest Releases warn about: %w", err)
+		}
+		for _, eu := range units {
+			if eu.Unit != nil {
+				out[eu.Unit.UnitID] = found[eu.Unit.UnitID]
+			}
+		}
+	}
+	return out, nil
+}
+
 // sameName compares resource names as functions and the resource list write
 // them: a cluster-scoped resource's may or may not start with a slash.
 func sameName(a, b string) bool {
@@ -207,18 +258,24 @@ const unitsChunk = 100
 
 // PlanTemporaryExceptions finds the resources failing rule -- in ValidationErrors
 // or ValidationWarnings, from any of its Triggers -- in the Units where selects,
-// every Unit the caller can view when it is empty.
+// every Unit the caller can view when it is empty. A Release rule marks no Unit: the resources
+// it fails are those its warnings in the latest Release of each Space name. One enforced refuses
+// a Release it fails, which records nothing, so its failures are not found.
 func PlanTemporaryExceptions(ctx context.Context, client *cubapi.Client, rule string, groups []string, where string) (*TemporaryPlan, error) {
 	triggers, err := cubapi.ListTriggers(ctx, client,
 		cubapi.Where{}.Eq("Slug", rule).InStrings("Labels."+GroupLabel, groups).And("Validating = true"),
-		cubapi.ListOpts{Select: "TriggerID,Slug"})
+		cubapi.ListOpts{Include: "SpaceID", Select: "TriggerID,Slug,SpaceID,Event"})
 	if err != nil {
 		return nil, fmt.Errorf("list the Triggers of %s: %w", rule, err)
 	}
 	ruleTriggers := map[goclientnew.UUID]bool{}
+	var releaseGates []string
 	for _, t := range triggers {
 		if t.Trigger != nil {
 			ruleTriggers[t.Trigger.TriggerID] = true
+			if t.Trigger.Event == EventRelease && t.Space != nil {
+				releaseGates = append(releaseGates, releaseGatePrefix(t.Space.Slug, t.Trigger.Slug))
+			}
 		}
 	}
 	if len(ruleTriggers) == 0 {
@@ -255,6 +312,16 @@ func PlanTemporaryExceptions(ctx context.Context, client *cubapi.Client, rule st
 		}
 	}
 
+	releaseResults, err := releaseFailures(ctx, client, base, releaseGates)
+	if err != nil {
+		return nil, err
+	}
+	for id := range releaseResults {
+		if failingGates[id] == nil {
+			failingIDs = append(failingIDs, id)
+		}
+	}
+
 	key := ExceptionAnnotation(rule)
 	byKey := map[string]*temporaryGroup{}
 	for start := 0; start < len(failingIDs); start += unitsChunk {
@@ -287,7 +354,23 @@ func PlanTemporaryExceptions(ctx context.Context, client *cubapi.Client, rule st
 			for _, gate := range failingGates[u.UnitID] {
 				results = append(results, u.ValidationResults[gate]...)
 			}
-			chosen, skip := resourcesToExcept(failedResourcesOf(results), byUnit[u.UnitID], key)
+			failed := failedResourcesOf(results)
+			// A Release's results name the resources of every Unit it bundles: this Unit's are
+			// those it holds.
+			for _, f := range failedResourcesOf(releaseResults[u.UnitID]) {
+				if heldBy(f, byUnit[u.UnitID]) && !slices.Contains(failed, f) {
+					failed = append(failed, f)
+				}
+			}
+			var chosen []unitResource
+			var skip *notExcepted
+			if len(failed) == 0 && failingGates[u.UnitID] == nil {
+				// Only a Release named it, and for resources of other Units: nothing places its
+				// failure here.
+				skip = &notExcepted{NotExceptedNotHeld, "its latest Release names it, but none of the resources the Release's results name"}
+			} else {
+				chosen, skip = resourcesToExcept(failed, byUnit[u.UnitID], key)
+			}
 			if skip != nil {
 				plan.NotExcepted = append(plan.NotExcepted, NotExcepted{Space: space, Unit: u.Slug, Kind: skip.kind, Why: skip.why})
 				continue

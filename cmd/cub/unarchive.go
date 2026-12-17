@@ -52,7 +52,7 @@ func newUnarchiveCmd(u unarchiveCommand) *cobra.Command {
 				return err
 			}
 			if !quiet && !isAlternativeOutput() {
-				tprint("Successfully unarchived %s %s (%s)%s", u.entity, args[0], id, keptSlugNote(*response))
+				tprint("Successfully unarchived %s %s (%s)%s", u.entity, args[0], id, unarchiveNote(*response))
 			}
 			renderPayload(response)
 			return nil

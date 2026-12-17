@@ -142,3 +142,12 @@ func TestClusterK8sbotPackageRepository(t *testing.T) {
 		}
 	}
 }
+
+// The image carries one v whichever way the package it comes from is tagged.
+func TestClusterK8sbotPackageImage(t *testing.T) {
+	for _, version := range []string{"v0.2.18", "0.2.18"} {
+		if got, want := clusterK8sbotPackageImage("registry.example.com/mirror/k8sbot", version), "registry.example.com/mirror/k8sbot:v0.2.18"; got != want {
+			t.Errorf("clusterK8sbotPackageImage(%q) = %q, want %q", version, got, want)
+		}
+	}
+}

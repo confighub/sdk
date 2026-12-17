@@ -19,6 +19,11 @@ made from its ID, and can be renamed. Its backing unit is unarchived with it, an
 values through it again. It is refused while either of its units is archived, and for a link
 archived with its unit, which comes back when the unit is unarchived.
 
+A link that promotion archived because the link it was copied from was archived or deleted no
+longer names that link once unarchived. It becomes its space's own link, so the next promotion
+leaves it in place rather than archive it again. If the link it was copied from is unarchived,
+promotion pairs the two again.
+
 Examples:
 ` + "```" + `
   # Unarchive one link

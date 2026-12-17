@@ -619,6 +619,13 @@ func clusterK8sbotPackageComponent(controller string) string {
 	return controller
 }
 
+// clusterK8sbotPackageImage is the image the installer package tagged
+// packageVersion runs, in repository: the k8sbot release of the same version.
+// Images are tagged vX.Y.Z; packages are too, and the older ones X.Y.Z.
+func clusterK8sbotPackageImage(repository, packageVersion string) string {
+	return repository + ":v" + strings.TrimPrefix(packageVersion, "v")
+}
+
 // clusterK8sbotInstallBase installs k8sbot's shared base Space with the
 // installer, from the newest release of k8sbot's installer package: no
 // Channel, Target or URL, which each cluster's variant sets. Setup is given the
@@ -661,8 +668,7 @@ func clusterK8sbotInstallBase(out io.Writer, controller, repository string) erro
 		Upload: installer.UploadOptions{Variant: baseVariant},
 	}
 	if repository != clusterK8sbotGHCR {
-		// The package runs the k8sbot release of its own version.
-		opts.Setup.SetImage = map[string]string{clusterK8sbotGHCR: repository + ":v" + version}
+		opts.Setup.SetImage = map[string]string{clusterK8sbotGHCR: clusterK8sbotPackageImage(repository, version)}
 	}
 	fmt.Fprintf(out, "Installing k8sbot base component from %s with the installer...\n", ref)
 	// Install prints what the upload did to out.

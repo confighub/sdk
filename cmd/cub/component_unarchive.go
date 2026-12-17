@@ -79,7 +79,7 @@ func componentUnarchiveCmdRun(_ *cobra.Command, args []string) error {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}
 	if !quiet && !isAlternativeOutput() {
-		tprint("Successfully unarchived component %s (%s)%s", args[0], componentID, keptSlugNote(*res.JSON200))
+		tprint("Successfully unarchived component %s (%s)%s", args[0], componentID, unarchiveNote(*res.JSON200))
 	}
 	renderPayload(res.JSON200)
 	if !componentUnarchiveRecursive {

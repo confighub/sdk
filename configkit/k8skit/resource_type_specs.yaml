@@ -139,8 +139,12 @@ shapes:
     mergeKeys:
       - {path: "*.env", key: name}
       - {path: "*.ports", key: containerPort, extraKeys: [protocol]}
+      - {path: "*.resources.claims", key: name}
       - {path: "*.volumeDevices", key: devicePath}
       - {path: "*.volumeMounts", key: mountPath}
+    mapKeyPaths:
+      - "*.resources.limits.*"
+      - "*.resources.requests.*"
     exclusiveFields:
       # The fields that say *how* to probe, as opposed to the timing fields beside them.
       - {path: "*.livenessProbe", members: [exec, grpc, httpGet, tcpSocket]}
@@ -207,9 +211,35 @@ shapes:
       - {path: imagePullSecrets, key: name}
       - {path: initContainers, key: name}
       - {path: resourceClaims, key: name}
+      - {path: resources.claims, key: name}
       - {path: schedulingGates, key: name}
       - {path: topologySpreadConstraints, key: topologyKey, extraKeys: [whenUnsatisfiable]}
       - {path: volumes, key: name}
+    # Every map in io.k8s.api.core.v1.PodSpec, outside the containers, which the Containers
+    # shape declares.
+    mapKeyPaths:
+      - affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - nodeSelector.*
+      - overhead.*
+      - resources.limits.*
+      - resources.requests.*
+      - topologySpreadConstraints.*.labelSelector.matchLabels.*
+      - volumes.*.csi.volumeAttributes.*
+      - volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+      - volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+      - volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+      - volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+      - volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+      - volumes.*.flexVolume.options.*
+      - volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+      - volumes.*.projected.sources.*.podCertificate.userAnnotations.*
     exclusiveFields:
       # The inline members of a Volume's source union, from io.k8s.api.core.v1.Volume: every
       # property but `name`. There is no discriminator -- the member that is present is what
@@ -600,6 +630,155 @@ resourceTypes:
     embeds:
       - {shape: PodTemplate, path: spec.template}
 
+  # The Prometheus operator's servers. Each one's spec is a pod spec with the operator's own
+  # fields beside the pod's, so the PodSpec shape is embedded at spec itself, and the type's
+  # own keys and maps are declared beside it. Its containers are not the pod's whole list:
+  # the operator generates its own containers and merges these into them by name, so an
+  # entry may carry a name and nothing else. The labels the operator puts on the pods it runs
+  # are spec.podMetadata.labels, beside its own. ThanosRuler has no
+  # automountServiceAccountToken, which the shape declares.
+  - type: monitoring.coreos.com/v1/Alertmanager
+    scope: Namespaced
+    embeds:
+      - {shape: PodSpec, path: spec}
+    mergeKeys:
+      - {path: spec.dnsConfig.options, key: name}
+    mapKeyPaths:
+      - spec.alertmanagerConfigNamespaceSelector.matchLabels.*
+      - spec.alertmanagerConfigSelector.matchLabels.*
+      - spec.alertmanagerConfiguration.global.httpConfig.oauth2.endpointParams.*
+      - spec.alertmanagerConfiguration.global.httpConfig.oauth2.proxyConnectHeader.*
+      - spec.alertmanagerConfiguration.global.httpConfig.proxyConnectHeader.*
+      - spec.podMetadata.annotations.*
+      - spec.podMetadata.labels.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.storage.volumeClaimTemplate.metadata.annotations.*
+      - spec.storage.volumeClaimTemplate.metadata.labels.*
+      - spec.storage.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+    attributes:
+      pod-template-labels:
+        - {path: spec.podMetadata.labels}
+      resource-name:
+        - {path: spec.configSecret, target: v1/Secret}
+
+  - type: monitoring.coreos.com/v1/Prometheus
+    scope: Namespaced
+    embeds:
+      - {shape: PodSpec, path: spec}
+    mergeKeys:
+      - {path: spec.dnsConfig.options, key: name}
+      - {path: spec.scrapeClasses, key: name}
+      - {path: spec.thanos.resources.claims, key: name}
+    mapKeyPaths:
+      - spec.alerting.alertmanagers.*.proxyConnectHeader.*
+      - spec.externalLabels.*
+      - spec.podMetadata.annotations.*
+      - spec.podMetadata.labels.*
+      - spec.podMonitorNamespaceSelector.matchLabels.*
+      - spec.podMonitorSelector.matchLabels.*
+      - spec.probeNamespaceSelector.matchLabels.*
+      - spec.probeSelector.matchLabels.*
+      - spec.remoteRead.*.headers.*
+      - spec.remoteRead.*.oauth2.endpointParams.*
+      - spec.remoteRead.*.oauth2.proxyConnectHeader.*
+      - spec.remoteRead.*.proxyConnectHeader.*
+      - spec.remoteRead.*.requiredMatchers.*
+      - spec.remoteWrite.*.headers.*
+      - spec.remoteWrite.*.oauth2.endpointParams.*
+      - spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+      - spec.remoteWrite.*.proxyConnectHeader.*
+      - spec.ruleNamespaceSelector.matchLabels.*
+      - spec.ruleSelector.matchLabels.*
+      - spec.scrapeConfigNamespaceSelector.matchLabels.*
+      - spec.scrapeConfigSelector.matchLabels.*
+      - spec.serviceMonitorNamespaceSelector.matchLabels.*
+      - spec.serviceMonitorSelector.matchLabels.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.storage.volumeClaimTemplate.metadata.annotations.*
+      - spec.storage.volumeClaimTemplate.metadata.labels.*
+      - spec.storage.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.thanos.resources.limits.*
+      - spec.thanos.resources.requests.*
+      - spec.tracingConfig.headers.*
+    attributes:
+      pod-template-labels:
+        - {path: spec.podMetadata.labels}
+      resource-name:
+        - {path: spec.alerting.alertmanagers.*.name, target: v1/Service}
+        - {path: spec.serviceName, target: v1/Service}
+
+  - type: monitoring.coreos.com/v1alpha1/PrometheusAgent
+    scope: Namespaced
+    embeds:
+      - {shape: PodSpec, path: spec}
+    mergeKeys:
+      - {path: spec.dnsConfig.options, key: name}
+      - {path: spec.scrapeClasses, key: name}
+    mapKeyPaths:
+      - spec.externalLabels.*
+      - spec.podMetadata.annotations.*
+      - spec.podMetadata.labels.*
+      - spec.podMonitorNamespaceSelector.matchLabels.*
+      - spec.podMonitorSelector.matchLabels.*
+      - spec.probeNamespaceSelector.matchLabels.*
+      - spec.probeSelector.matchLabels.*
+      - spec.remoteWrite.*.headers.*
+      - spec.remoteWrite.*.oauth2.endpointParams.*
+      - spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+      - spec.remoteWrite.*.proxyConnectHeader.*
+      - spec.scrapeConfigNamespaceSelector.matchLabels.*
+      - spec.scrapeConfigSelector.matchLabels.*
+      - spec.serviceMonitorNamespaceSelector.matchLabels.*
+      - spec.serviceMonitorSelector.matchLabels.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.storage.volumeClaimTemplate.metadata.annotations.*
+      - spec.storage.volumeClaimTemplate.metadata.labels.*
+      - spec.storage.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.tracingConfig.headers.*
+    attributes:
+      pod-template-labels:
+        - {path: spec.podMetadata.labels}
+
+  - type: monitoring.coreos.com/v1/ThanosRuler
+    scope: Namespaced
+    embeds:
+      - {shape: PodSpec, path: spec}
+    mergeKeys:
+      - {path: spec.dnsConfig.options, key: name}
+    mapKeyPaths:
+      - spec.labels.*
+      - spec.podMetadata.annotations.*
+      - spec.podMetadata.labels.*
+      - spec.remoteWrite.*.headers.*
+      - spec.remoteWrite.*.oauth2.endpointParams.*
+      - spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+      - spec.remoteWrite.*.proxyConnectHeader.*
+      - spec.ruleNamespaceSelector.matchLabels.*
+      - spec.ruleSelector.matchLabels.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+      - spec.storage.volumeClaimTemplate.metadata.annotations.*
+      - spec.storage.volumeClaimTemplate.metadata.labels.*
+      - spec.storage.volumeClaimTemplate.spec.resources.limits.*
+      - spec.storage.volumeClaimTemplate.spec.resources.requests.*
+      - spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+    attributes:
+      pod-template-labels:
+        - {path: spec.podMetadata.labels}
+
   # ---------------------------------------------------------------------------------------
   # Admission registration
   # ---------------------------------------------------------------------------------------
@@ -746,6 +925,23 @@ resourceTypes:
     scope: Cluster
     mergeKeys:
       - {path: spec.drivers, key: name}
+
+  # ---------------------------------------------------------------------------------------
+  # Monitoring
+  # ---------------------------------------------------------------------------------------
+  # Prometheus requires a group's name to be unique within a rule file. The rules in a group
+  # are deliberately not keyed: a rule is named by alert or by record, and charts repeat both
+  # -- one alert at warning and at critical severity, one recorded series with different
+  # labels. A merge key that repeats merges the elements sharing it, and vet-merge-keys would
+  # fail them, so the rules are aligned by position and content instead.
+  - type: monitoring.coreos.com/v1/PrometheusRule
+    scope: Namespaced
+    mergeKeys:
+      - {path: spec.groups, key: name}
+    mapKeyPaths:
+      - spec.groups.*.labels.*
+      - spec.groups.*.rules.*.annotations.*
+      - spec.groups.*.rules.*.labels.*
 
   # ---------------------------------------------------------------------------------------
   # Types whose only declared fact is which of their fields are immutable after creation.
@@ -1587,6 +1783,172 @@ resourceTypes:
         - {path: spec.forProvider.roleSelector}
 
   # ---------------------------------------------------------------------------------------
+  # The Tailscale Kubernetes operator's types, from the CRDs of its 1.106.4 Helm chart.
+  #
+  # cub k8s crd-spec wrote the scope, the map-key paths, the merge keys the CRDs mark, and
+  # tailnet's immutability, which each CRD enforces with a self == oldSelf rule. The rest is by
+  # hand:
+  #
+  # - tags is immutable too. The CRDs do not enforce it, but each says the tags cannot change
+  #   once the device exists.
+  # - A ProxyClass, DNSConfig or Recorder pod is a subset of a PodSpec, copied by the operator
+  #   into the one it creates, so its arrays take the PodSpec's and Containers' merge keys and
+  #   its imagePullSecrets and priorityClassName are the same references. The CRDs leave those
+  #   arrays unkeyed.
+  # - Every type naming a ProxyClass, Tailnet, ProxyGroup or Secret declares the reference. The
+  #   Secrets are in the operator's namespace, which a cluster-scoped type cannot say.
+  # - replicas is the number of devices, each a pod of a StatefulSet the operator creates.
+  # ---------------------------------------------------------------------------------------
+  - type: tailscale.com/v1alpha1/Connector
+    scope: Cluster
+    exclusiveFields:
+      # hostname names a single device; hostnamePrefix names each of several. The CRD also
+      # forbids appConnector beside subnetRouter, but a path holds one group, and this one is
+      # a plain union.
+      - {path: spec, members: [hostname, hostnamePrefix]}
+    attributes:
+      replicas:
+        - {path: spec.replicas}
+      immutable:
+        - {path: spec.tags}
+        - {path: spec.tailnet}
+      resource-name:
+        - {path: spec.proxyClass, target: tailscale.com/v1alpha1/ProxyClass}
+        - {path: spec.tailnet, target: tailscale.com/v1alpha1/Tailnet}
+
+  - type: tailscale.com/v1alpha1/DNSConfig
+    scope: Cluster
+    mergeKeys:
+      - {path: spec.nameserver.pod.imagePullSecrets, key: name}
+    mapKeyPaths:
+      - spec.nameserver.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.nameserver.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.nameserver.pod.nodeSelector.*
+    attributes:
+      replicas:
+        - {path: spec.nameserver.replicas}
+      resource-name:
+        - {path: spec.nameserver.pod.imagePullSecrets.*.name, target: v1/Secret}
+
+  - type: tailscale.com/v1alpha1/PeerRelay
+    scope: Cluster
+    mapKeyPaths:
+      - spec.service.annotations.*
+    attributes:
+      replicas:
+        - {path: spec.replicas}
+      immutable:
+        - {path: spec.tags}
+        - {path: spec.tailnet}
+      resource-name:
+        - {path: spec.proxyClass, target: tailscale.com/v1alpha1/ProxyClass}
+        - {path: spec.tailnet, target: tailscale.com/v1alpha1/Tailnet}
+
+  - type: tailscale.com/v1alpha1/ProxyClass
+    scope: Cluster
+    mergeKeys:
+      - {path: spec.statefulSet.pod.imagePullSecrets, key: name}
+      - {path: spec.statefulSet.pod.tailscaleContainer.env, key: name}
+      - {path: spec.statefulSet.pod.tailscaleContainer.resources.claims, key: name}
+      - {path: spec.statefulSet.pod.tailscaleInitContainer.env, key: name}
+      - {path: spec.statefulSet.pod.tailscaleInitContainer.resources.claims, key: name}
+      - {path: spec.statefulSet.pod.topologySpreadConstraints, key: topologyKey, extraKeys: [whenUnsatisfiable]}
+    mapKeyPaths:
+      - spec.metrics.serviceMonitor.labels.*
+      - spec.statefulSet.annotations.*
+      - spec.statefulSet.labels.*
+      - spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.annotations.*
+      - spec.statefulSet.pod.labels.*
+      - spec.statefulSet.pod.nodeSelector.*
+      - spec.statefulSet.pod.tailscaleContainer.resources.limits.*
+      - spec.statefulSet.pod.tailscaleContainer.resources.requests.*
+      - spec.statefulSet.pod.tailscaleInitContainer.resources.limits.*
+      - spec.statefulSet.pod.tailscaleInitContainer.resources.requests.*
+      - spec.statefulSet.pod.topologySpreadConstraints.*.labelSelector.matchLabels.*
+      - spec.staticEndpoints.nodePort.selector.*
+    attributes:
+      resource-name:
+        - {path: spec.statefulSet.pod.imagePullSecrets.*.name, target: v1/Secret}
+        - {path: spec.statefulSet.pod.priorityClassName, target: scheduling.k8s.io/v1/PriorityClass}
+
+  - type: tailscale.com/v1alpha1/ProxyGroup
+    scope: Cluster
+    attributes:
+      replicas:
+        - {path: spec.replicas}
+      immutable:
+        - {path: spec.tags}
+        - {path: spec.tailnet}
+        - {path: spec.type}
+      resource-name:
+        - {path: spec.proxyClass, target: tailscale.com/v1alpha1/ProxyClass}
+        - {path: spec.tailnet, target: tailscale.com/v1alpha1/Tailnet}
+
+  # Which ProxyGroups the Services and Ingresses in its namespace may use.
+  - type: tailscale.com/v1alpha1/ProxyGroupPolicy
+    scope: Namespaced
+    attributes:
+      resource-name:
+        - {path: spec.egress.*, target: tailscale.com/v1alpha1/ProxyGroup}
+        - {path: spec.ingress.*, target: tailscale.com/v1alpha1/ProxyGroup}
+
+  - type: tailscale.com/v1alpha1/Recorder
+    scope: Cluster
+    mergeKeys:
+      - {path: spec.statefulSet.pod.container.env, key: name}
+      - {path: spec.statefulSet.pod.container.resources.claims, key: name}
+      - {path: spec.statefulSet.pod.imagePullSecrets, key: name}
+    mapKeyPaths:
+      - spec.statefulSet.annotations.*
+      - spec.statefulSet.labels.*
+      - spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+      - spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+      - spec.statefulSet.pod.annotations.*
+      - spec.statefulSet.pod.container.resources.limits.*
+      - spec.statefulSet.pod.container.resources.requests.*
+      - spec.statefulSet.pod.labels.*
+      - spec.statefulSet.pod.nodeSelector.*
+      - spec.statefulSet.pod.serviceAccount.annotations.*
+    attributes:
+      replicas:
+        - {path: spec.replicas}
+      immutable:
+        - {path: spec.tags}
+        - {path: spec.tailnet}
+      resource-name:
+        - {path: spec.statefulSet.pod.imagePullSecrets.*.name, target: v1/Secret}
+        - {path: spec.storage.s3.credentials.secret.name, target: v1/Secret}
+        - {path: spec.tailnet, target: tailscale.com/v1alpha1/Tailnet}
+
+  # A tailnet the other types can join by name, and the Secret holding the credentials the
+  # operator authenticates to it with.
+  - type: tailscale.com/v1alpha1/Tailnet
+    scope: Cluster
+    attributes:
+      resource-name:
+        - {path: spec.credentials.secretName, target: v1/Secret}
+
+  # ---------------------------------------------------------------------------------------
   # Types whose only declared fact is where the labels that select their pods live.
   # ---------------------------------------------------------------------------------------
   - type: monitoring.coreos.com/v1/PodMonitor
@@ -2004,21 +2366,6 @@ resourceTypes:
         - {path: spec.kubeConfig.secretRef.name, target: v1/Secret}
         - {path: spec.serviceAccountName, target: v1/ServiceAccount}
         - {path: spec.sourceRef.name, target: source.toolkit.fluxcd.io/v1/GitRepository}
-
-  - type: monitoring.coreos.com/v1/Alertmanager
-    scope: Namespaced
-    attributes:
-      resource-name:
-        - {path: spec.configSecret, target: v1/Secret}
-        - {path: spec.serviceAccountName, target: v1/ServiceAccount}
-
-  - type: monitoring.coreos.com/v1/Prometheus
-    scope: Namespaced
-    attributes:
-      resource-name:
-        - {path: spec.alerting.alertmanagers.*.name, target: v1/Service}
-        - {path: spec.serviceAccountName, target: v1/ServiceAccount}
-        - {path: spec.serviceName, target: v1/Service}
 
   - type: networking.istio.io/v1/DestinationRule
     scope: Namespaced

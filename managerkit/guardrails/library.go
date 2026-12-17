@@ -18,7 +18,7 @@ import (
 
 // ParamsOtherData is the OtherData key AdmissionPolicyFunction also looks for a binding's
 // paramRef under, after the policy Unit, and the key of the params Unit in a Trigger's
-// OtherUnitIDs.
+// OtherUnits.
 const ParamsOtherData = "params"
 
 // The annotations of a library Unit, recording where its policies came from, since installing it
@@ -173,9 +173,9 @@ func yamlDocuments(stream string) []string {
 }
 
 // ensureLibraries writes the library and params Units of the libraries rules run in the policy
-// Space, and sets each rule's OtherUnitIDs to them.
+// Space, and sets each rule's OtherUnits to them.
 func (p Pack) ensureLibraries(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, rules []Rule) error {
-	units := map[string]map[string]goclientnew.UUID{}
+	units := map[string]map[string]string{}
 	for i, r := range rules {
 		if r.Library == "" {
 			continue
@@ -186,13 +186,13 @@ func (p Pack) ensureLibraries(ctx context.Context, client *cubapi.Client, policy
 			}
 		}
 		if units[r.Library] == nil {
-			ids, err := p.ensureLibrary(ctx, client, policySpaceID, r.Library)
+			names, err := p.ensureLibrary(ctx, client, policySpaceID, r.Library)
 			if err != nil {
 				return err
 			}
-			units[r.Library] = ids
+			units[r.Library] = names
 		}
-		rules[i].OtherUnitIDs = units[r.Library]
+		rules[i].OtherUnits = units[r.Library]
 	}
 	return nil
 }
@@ -227,8 +227,8 @@ func ungroupedTriggers(spaceID goclientnew.UUID) string {
 	return fmt.Sprintf("SpaceID = '%s' AND Labels.%s IS NULL", spaceID, GroupLabel)
 }
 
-// ensureLibrary writes the Units of library name, and returns their IDs by OtherData key.
-func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, name string) (map[string]goclientnew.UUID, error) {
+// ensureLibrary writes the Units of library name, and returns their slugs by OtherData key.
+func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, name string) (map[string]string, error) {
 	l, ok := p.library(name)
 	if !ok {
 		return nil, fmt.Errorf("the %s pack has no library %s", p.Group, name)
@@ -238,7 +238,7 @@ func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySp
 		return nil, err
 	}
 	toolchain := string(workerapi.ToolchainKubernetesYAML)
-	lib, err := cubapi.EnsureUnitData(ctx, client, goclientnew.Unit{
+	_, err = cubapi.EnsureUnitData(ctx, client, goclientnew.Unit{
 		SpaceID: policySpaceID, Slug: p.LibraryUnit(name), ToolchainType: toolchain,
 		Labels:      map[string]string{GroupLabel: p.Group},
 		Annotations: map[string]string{SourceAnnotation: l.Source, LicenseAnnotation: l.License},
@@ -246,17 +246,17 @@ func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySp
 	if err != nil {
 		return nil, fmt.Errorf("write library unit %s: %w", p.LibraryUnit(name), err)
 	}
-	ids := map[string]goclientnew.UUID{PolicyOtherData: lib.UnitID}
+	names := map[string]string{PolicyOtherData: p.LibraryUnit(name)}
 	if l.Params == "" {
-		return ids, nil
+		return names, nil
 	}
-	params, err := cubapi.EnsureUnitData(ctx, client, goclientnew.Unit{
+	_, err = cubapi.EnsureUnitData(ctx, client, goclientnew.Unit{
 		SpaceID: policySpaceID, Slug: ParamsUnit(name), ToolchainType: toolchain,
 		Annotations: map[string]string{SourceAnnotation: l.Source, LicenseAnnotation: l.License},
 	}, l.Params, fmt.Sprintf("Install the %s guardrail parameters with their defaults from %s", name, l.Source), false)
 	if err != nil {
 		return nil, fmt.Errorf("write params unit %s: %w", ParamsUnit(name), err)
 	}
-	ids[ParamsOtherData] = params.UnitID
-	return ids, nil
+	names[ParamsOtherData] = ParamsUnit(name)
+	return names, nil
 }

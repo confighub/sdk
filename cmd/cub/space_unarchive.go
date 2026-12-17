@@ -71,7 +71,7 @@ func spaceUnarchiveCmdRun(cmd *cobra.Command, args []string) error {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}
 	if !quiet && !isAlternativeOutput() {
-		tprint("Successfully unarchived space %s (%s)%s", args[0], spaceID, keptSlugNote(*res.JSON200))
+		tprint("Successfully unarchived space %s (%s)%s", args[0], spaceID, unarchiveNote(*res.JSON200))
 	}
 	renderPayload(res.JSON200)
 	return nil

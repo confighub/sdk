@@ -11,7 +11,7 @@ import (
 	"github.com/confighub/sdk/core/third_party/gaby"
 )
 
-// A path a person writes into a request -- to protect a field, guard it, or dismiss a conflict
+// A path a person writes into a request -- to protect a field, guard it, or select a conflict
 // there -- names a list element however they can: by merge key (containers.?name=main.image), by
 // position (containers.1.image), as a record or a conflict shows it (spec.data.?~h=...,~l=4.key),
 // or as any element at all (containers.*.image). A record keys the same element one way: by merge

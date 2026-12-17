@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/function/api"
@@ -107,29 +108,28 @@ func PodTemplateContaining(resourceType api.ResourceType, path string) (string, 
 }
 
 // PodLabelsPath returns where a resource of the type keeps the labels of the pods it runs, as path
-// segments, and whether it runs pods: for a workload type carrying a pod template, the template's,
-// the first when it carries several, and for a bare v1/Pod, its own. A v1/PodTemplate is a template for others to
-// use and runs none. These are the labels a NetworkPolicy's, PodDisruptionBudget's or Service's
+// segments, and whether it runs pods: where its pod-template-labels attribute says, the first when
+// it declares several. A workload carrying a pod template has the attribute from the PodTemplate
+// shape; a bare v1/Pod, or a type whose pods' labels sit elsewhere, such as a Prometheus's
+// spec.podMetadata.labels, declares it itself. A v1/PodTemplate is a template for others to use
+// and runs none. These are the labels a NetworkPolicy's, PodDisruptionBudget's or Service's
 // selector is matched against.
 func PodLabelsPath(resourceType api.ResourceType) ([]string, bool) {
-	if resourceType == podResourceType {
-		return []string{"metadata", "labels"}, true
-	}
 	if resourceType == podTemplateResourceType {
 		return nil, false
 	}
-	templates := PodTemplatePaths(resourceType)
-	if len(templates) == 0 {
+	paths := podTemplateLabelPaths()[resourceType]
+	if len(paths) == 0 {
 		return nil, false
 	}
-	return append(gaby.DotPathToSlice(templates[0]), "metadata", "labels"), true
+	return gaby.DotPathToSlice(paths[0]), true
 }
 
 // PodLabelsResourceTypes returns every resource type that runs pods, sorted: those PodLabelsPath
 // answers for.
 func PodLabelsResourceTypes() []api.ResourceType {
-	types := []api.ResourceType{podResourceType}
-	for _, resourceType := range PodTemplateResourceTypes() {
+	var types []api.ResourceType
+	for resourceType := range podTemplateLabelPaths() {
 		if resourceType != podTemplateResourceType {
 			types = append(types, resourceType)
 		}
@@ -138,10 +138,13 @@ func PodLabelsResourceTypes() []api.ResourceType {
 	return types
 }
 
-const (
-	podResourceType         = api.ResourceType("v1/Pod")
-	podTemplateResourceType = api.ResourceType("v1/PodTemplate")
-)
+// podTemplateLabelPaths is DeclaredAttributePaths for pod-template-labels, which walks every
+// built-in spec, resolved once because selector matching asks for it per resource.
+var podTemplateLabelPaths = sync.OnceValue(func() map[api.ResourceType][]string {
+	return DeclaredAttributePaths(AttributeNamePodTemplateLabels)
+})
+
+const podTemplateResourceType = api.ResourceType("v1/PodTemplate")
 
 // ContainerArrayPaths returns a resource type's container arrays -- containers, initContainers
 // and ephemeralContainers under each PodSpec it carries -- or nil if it has none.
@@ -284,7 +287,8 @@ func GetImmutablePaths() map[api.ResourceType][]string {
 const (
 	// AttributeNamePodTemplateLabels is the attribute declaring where the labels that end up on
 	// the pods a workload produces live. It is declared on the PodTemplate shape, so every type
-	// embedding a pod template has it at the right depth.
+	// embedding a pod template has it at the right depth, and by a type that keeps its pods'
+	// labels somewhere else.
 	AttributeNamePodTemplateLabels = api.AttributeName("pod-template-labels")
 
 	// AttributeNamePodLabelSelector is the attribute declaring where the selector that finds

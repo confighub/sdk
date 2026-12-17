@@ -22,6 +22,7 @@ var applyArgs struct {
 	adopt            bool
 	dryRun           bool
 	prune            bool
+	replace          bool
 	backingUnitSpace string
 	changeWorkflow   string
 }
@@ -85,6 +86,7 @@ func init() {
 	applyCmd.Flags().StringVar(&applyArgs.source, "source", "cub-apply", "the source that owns what this applies")
 	applyCmd.Flags().BoolVar(&applyArgs.adopt, "adopt", false, "take over entities another source owns")
 	applyCmd.Flags().BoolVar(&applyArgs.dryRun, "dry-run", false, "report what would be created and updated, and change nothing")
+	applyCmd.Flags().BoolVar(&applyArgs.replace, "replace", false, "write each Kubernetes or AppConfig file's content into its Unit instead of merging it; changes made in ConfigHub are overwritten unless guarded, and entity documents are still merged")
 	applyCmd.Flags().BoolVar(&applyArgs.prune, "prune", false, "take the documents given as all the source's, and delete the entities it applied before whose documents are not among them")
 	applyCmd.Flags().StringVar(&applyArgs.changeWorkflow, "change-workflow", "", "ChangeWorkflow (slug, space/slug, or UUID) governing the changeset the writes are recorded in, which a space whose Component requires one needs; a governed changeset is left open, since closing it is gated")
 	applyCmd.Flags().StringVar(&applyArgs.backingUnitSpace, "backing-unit-space", "", "space, by slug, for the backing Unit of a Space document, which is in no space of its own; required with one")
@@ -108,6 +110,7 @@ func applyCmdRun(cmd *cobra.Command, args []string) error {
 	req := goclientnew.UploadRequest{
 		Files:   files,
 		Partial: !applyArgs.prune,
+		Replace: applyArgs.replace,
 		Source: &goclientnew.UploadSourceInfo{
 			Ref:           uploadSourceDescription(applyArgs.filenames),
 			Client:        "cub",

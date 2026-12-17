@@ -559,8 +559,7 @@ func TestApplyGuardDeltaKeepsInheritanceAndLocalGuards(t *testing.T) {
 		"removing a guard removes its marker")
 }
 
-// A clone takes the inherited guards and nothing else of the table: not the local guards, and
-// not the conflict dismissals.
+// A clone takes the inherited guards and nothing else of the table: not the local guards.
 func TestInheritedGuardsIsWhatACloneTakes(t *testing.T) {
 	list := api.PathAnnotationList{{
 		Resource: api.ResourceInfo{ResourceType: "apps/v1/Deployment", ResourceName: "ns/web"},
@@ -569,9 +568,8 @@ func TestInheritedGuardsIsWhatACloneTakes(t *testing.T) {
 		},
 		PathAnnotationMap: map[api.ResolvedPath]api.PathAnnotations{
 			"spec.template.spec": {
-				api.AnnotationKindGuard:             {"RunAsRoot": "LegacyImage", "Scale": "RegionSpecific"},
-				api.AnnotationKindGuardInherited:    {"RunAsRoot": ""},
-				api.AnnotationKindConflictDismissal: {"Guarded": ""},
+				api.AnnotationKindGuard:          {"RunAsRoot": "LegacyImage", "Scale": "RegionSpecific"},
+				api.AnnotationKindGuardInherited: {"RunAsRoot": ""},
 			},
 			"spec.replicas": {api.AnnotationKindGuard: {"Scale": "RegionSpecific"}},
 		},
@@ -900,4 +898,26 @@ func TestClearanceAdmittingExtendsOnlyWhatItHasTo(t *testing.T) {
 
 	exists := api.Clearance{{Key: api.GuardKeyLink, Operator: api.ClearanceOperatorExists}}
 	assert.Equal(t, exists, api.ClearanceAdmitting(exists, api.GuardKeyLink, "Upsert"), "already admitted")
+}
+
+// Every guard a clearance does not cover is reported, the ones it forbids first and each group in
+// key order, so the same write withheld twice reports the same guards.
+func TestClearanceWithheldReportsEveryGuardInOrder(t *testing.T) {
+	guards := map[string]string{"zone": "a", "owner": "platform", "policy-exception": "host-network", "team": "web"}
+	clearance := api.Clearance{
+		{Key: "team", Operator: api.ClearanceOperatorExists},
+		{Key: "zone", Operator: api.ClearanceOperatorDoesNotExist},
+	}
+	want := []api.WithheldGuard{
+		{Key: "zone", Value: "a", Precondition: true},
+		{Key: "owner", Value: "platform"},
+		{Key: "policy-exception", Value: "host-network"},
+	}
+	for range 20 {
+		assert.Equal(t, want, clearance.Withheld(guards))
+		admitted, first := clearance.Admits(guards)
+		assert.False(t, admitted)
+		assert.Equal(t, want[0], first)
+	}
+	assert.Empty(t, clearance.Withheld(map[string]string{"team": "web"}))
 }

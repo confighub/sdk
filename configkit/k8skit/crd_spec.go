@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/confighub/sdk/core/configkit/yamlkit"
 	"github.com/confighub/sdk/core/function/api"
@@ -231,9 +232,24 @@ func specFromSchema(resourceType api.ResourceType, group string, scope yamlkit.S
 	// A shape declares the structure beneath it, so declaring it again per type would be two
 	// statements of one fact -- which is what specs exist to stop. Paths the suggested embed
 	// covers are dropped from what is emitted explicitly.
+	//
+	// An embed covers only the fields its shape speaks for. A pod template holds nothing but its
+	// metadata and its pod spec, but a custom resource can put a pod spec's fields straight into
+	// its own spec, beside fields of its own -- a Prometheus's scrapeClasses and externalLabels
+	// sit next to its containers and volumes -- and those are the type's to declare.
 	covered := func(path string) bool {
 		for _, embed := range embeds {
-			if embed.Path == "" || path == embed.Path || strings.HasPrefix(path, embed.Path+".") {
+			if path == embed.Path {
+				return true
+			}
+			rest := path
+			if embed.Path != "" {
+				var under bool
+				if rest, under = strings.CutPrefix(path, embed.Path+"."); !under {
+					continue
+				}
+			}
+			if shapeSpeaksFor(embed.Shape, rest) {
 				return true
 			}
 		}
@@ -293,6 +309,58 @@ func (r *reader) shapeEmbeds() []yamlkit.ShapeEmbed {
 	}
 	return embeds
 }
+
+// shapeSpeaksFor says whether the built-in shape declares anything about the field that path,
+// relative to where the shape is embedded, starts with.
+func shapeSpeaksFor(shape, path string) bool {
+	fields := builtinShapeFields()[shape]
+	field, _, _ := strings.Cut(path, ".")
+	return fields[field] || fields["*"]
+}
+
+// builtinShapeFields maps each built-in shape to the fields at its root that it declares
+// anything about. A shape stated at an array rather than an object starts its paths at the
+// element, with a wildcard or a selector, and so speaks for all of it; that is recorded as "*".
+var builtinShapeFields = sync.OnceValue(func() map[string]map[string]bool {
+	set, err := BuiltinSpecSet()
+	if err != nil {
+		// compiledK8sSpecs compiles the same set at init and panics if it cannot, so this is
+		// unreachable.
+		return nil
+	}
+	shapeFields := make(map[string]map[string]bool, len(set.Shapes))
+	for name, declaration := range set.Shapes {
+		var paths []string
+		for _, embed := range declaration.Embeds {
+			paths = append(paths, embed.Path)
+		}
+		for _, field := range declaration.MergeKeys {
+			paths = append(paths, field.Path)
+		}
+		for _, field := range declaration.ListTypes {
+			paths = append(paths, field.Path)
+		}
+		for _, group := range declaration.ExclusiveFields {
+			paths = append(paths, group.Path)
+		}
+		paths = append(paths, declaration.MapKeyPaths...)
+		for _, attributePaths := range declaration.Attributes {
+			for _, attributePath := range attributePaths {
+				paths = append(paths, attributePath.Path)
+			}
+		}
+		fields := map[string]bool{}
+		for _, path := range paths {
+			field, _, _ := strings.Cut(path, ".")
+			if field == "*" || strings.HasPrefix(field, "?") {
+				field = "*"
+			}
+			fields[field] = true
+		}
+		shapeFields[name] = fields
+	}
+	return shapeFields
+})
 
 func (r *reader) note(note string) {
 	r.notes = append(r.notes, note)

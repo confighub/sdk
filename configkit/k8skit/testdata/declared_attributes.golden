@@ -2287,12 +2287,278 @@ attribute	kustomize.toolkit.fluxcd.io/v1/Kustomization	resource-name	spec.kubeCo
 attribute	kustomize.toolkit.fluxcd.io/v1/Kustomization	resource-name	spec.serviceAccountName		v1/ServiceAccount
 attribute	kustomize.toolkit.fluxcd.io/v1/Kustomization	resource-name	spec.sourceRef.name		source.toolkit.fluxcd.io/v1/GitRepository
 attribute	kustomize.toolkit.fluxcd.io/v1/Kustomization	resource-name	spec.|targetNamespace		v1/Namespace
+attribute	monitoring.coreos.com/v1/Alertmanager	automount-service-account-token	spec.automountServiceAccountToken	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	container-flag	spec.containers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-flag	spec.ephemeralContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-flag	spec.initContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image	spec.containers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image	spec.ephemeralContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image	spec.initContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image-reference	spec.containers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image-reference	spec.ephemeralContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-image-reference	spec.initContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-name	spec.containers.*.name	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-name	spec.ephemeralContainers.*.name	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-name	spec.initContainers.*.name	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-repository-uri	spec.containers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-repository-uri	spec.ephemeralContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-repository-uri	spec.initContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources	spec.containers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources	spec.ephemeralContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources	spec.initContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.containers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.containers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.initContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Alertmanager	container-resources-defaults	spec.initContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Alertmanager	deprecated	spec.serviceAccount	
+attribute	monitoring.coreos.com/v1/Alertmanager	env-value	spec.containers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Alertmanager	env-value	spec.ephemeralContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Alertmanager	env-value	spec.initContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.containers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.containers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.containers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.containers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.initContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.initContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.initContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.initContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.securityContext.fsGroup	int
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.securityContext.runAsGroup	int
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.securityContext.runAsNonRoot	bool
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.securityContext.runAsUser	int
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-container-security-context-defaults	spec.securityContext.seccompProfile.type	string
+attribute	monitoring.coreos.com/v1/Alertmanager	pod-template-labels	spec.podMetadata.labels	
 attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.configSecret		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.containers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.containers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.containers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.containers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.ephemeralContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.ephemeralContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.imagePullSecrets.*.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.initContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.initContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.initContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.initContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.priorityClassName		scheduling.k8s.io/v1/PriorityClass
 attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.serviceAccountName		v1/ServiceAccount
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.volumes.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.volumes.*.persistentVolumeClaim.claimName		v1/PersistentVolumeClaim
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.volumes.*.projected.sources.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.volumes.*.projected.sources.*.secret.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Alertmanager	resource-name	spec.volumes.*.secret.secretName		v1/Secret
 attribute	monitoring.coreos.com/v1/PodMonitor	pod-label-selector	spec.selector.matchLabels	
+attribute	monitoring.coreos.com/v1/Prometheus	automount-service-account-token	spec.automountServiceAccountToken	bool
+attribute	monitoring.coreos.com/v1/Prometheus	container-flag	spec.containers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Prometheus	container-flag	spec.ephemeralContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Prometheus	container-flag	spec.initContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image	spec.containers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image	spec.ephemeralContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image	spec.initContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image-reference	spec.containers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image-reference	spec.ephemeralContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Prometheus	container-image-reference	spec.initContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/Prometheus	container-name	spec.containers.*.name	
+attribute	monitoring.coreos.com/v1/Prometheus	container-name	spec.ephemeralContainers.*.name	
+attribute	monitoring.coreos.com/v1/Prometheus	container-name	spec.initContainers.*.name	
+attribute	monitoring.coreos.com/v1/Prometheus	container-repository-uri	spec.containers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Prometheus	container-repository-uri	spec.ephemeralContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Prometheus	container-repository-uri	spec.initContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources	spec.containers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources	spec.ephemeralContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources	spec.initContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.containers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.containers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.initContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/Prometheus	container-resources-defaults	spec.initContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/Prometheus	deprecated	spec.serviceAccount	
+attribute	monitoring.coreos.com/v1/Prometheus	env-value	spec.containers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Prometheus	env-value	spec.ephemeralContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Prometheus	env-value	spec.initContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.containers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.containers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.containers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.containers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.initContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.initContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.initContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.initContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.securityContext.fsGroup	int
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.securityContext.runAsGroup	int
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.securityContext.runAsNonRoot	bool
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.securityContext.runAsUser	int
+attribute	monitoring.coreos.com/v1/Prometheus	pod-container-security-context-defaults	spec.securityContext.seccompProfile.type	string
+attribute	monitoring.coreos.com/v1/Prometheus	pod-template-labels	spec.podMetadata.labels	
 attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.alerting.alertmanagers.*.name		v1/Service
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.containers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.containers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.containers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.containers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.ephemeralContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.ephemeralContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.imagePullSecrets.*.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.initContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.initContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.initContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.initContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.priorityClassName		scheduling.k8s.io/v1/PriorityClass
 attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.serviceAccountName		v1/ServiceAccount
 attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.serviceName		v1/Service
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.volumes.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.volumes.*.persistentVolumeClaim.claimName		v1/PersistentVolumeClaim
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.volumes.*.projected.sources.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.volumes.*.projected.sources.*.secret.name		v1/Secret
+attribute	monitoring.coreos.com/v1/Prometheus	resource-name	spec.volumes.*.secret.secretName		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	automount-service-account-token	spec.automountServiceAccountToken	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-flag	spec.containers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-flag	spec.ephemeralContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-flag	spec.initContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image	spec.containers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image	spec.ephemeralContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image	spec.initContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image-reference	spec.containers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image-reference	spec.ephemeralContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-image-reference	spec.initContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-name	spec.containers.*.name	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-name	spec.ephemeralContainers.*.name	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-name	spec.initContainers.*.name	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-repository-uri	spec.containers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-repository-uri	spec.ephemeralContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-repository-uri	spec.initContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources	spec.containers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources	spec.ephemeralContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources	spec.initContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.containers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.containers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.initContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	container-resources-defaults	spec.initContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	deprecated	spec.serviceAccount	
+attribute	monitoring.coreos.com/v1/ThanosRuler	env-value	spec.containers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	env-value	spec.ephemeralContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	env-value	spec.initContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.containers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.containers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.containers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.containers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.initContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.initContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.initContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.initContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.securityContext.fsGroup	int
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.securityContext.runAsGroup	int
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.securityContext.runAsNonRoot	bool
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.securityContext.runAsUser	int
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-container-security-context-defaults	spec.securityContext.seccompProfile.type	string
+attribute	monitoring.coreos.com/v1/ThanosRuler	pod-template-labels	spec.podMetadata.labels	
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.containers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.containers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.containers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.containers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.ephemeralContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.ephemeralContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.imagePullSecrets.*.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.initContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.initContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.initContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.initContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.priorityClassName		scheduling.k8s.io/v1/PriorityClass
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.serviceAccountName		v1/ServiceAccount
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.volumes.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.volumes.*.persistentVolumeClaim.claimName		v1/PersistentVolumeClaim
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.volumes.*.projected.sources.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.volumes.*.projected.sources.*.secret.name		v1/Secret
+attribute	monitoring.coreos.com/v1/ThanosRuler	resource-name	spec.volumes.*.secret.secretName		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	automount-service-account-token	spec.automountServiceAccountToken	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-flag	spec.containers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-flag	spec.ephemeralContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-flag	spec.initContainers.?name:container-name=%s.args.?flag:container-flag=%s#value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image	spec.containers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image	spec.ephemeralContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image	spec.initContainers.?name:container-name=%s.image	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image-reference	spec.containers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image-reference	spec.ephemeralContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-image-reference	spec.initContainers.?name:container-name=%s.image#reference	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-name	spec.containers.*.name	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-name	spec.ephemeralContainers.*.name	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-name	spec.initContainers.*.name	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-repository-uri	spec.containers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-repository-uri	spec.ephemeralContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-repository-uri	spec.initContainers.?name:container-name=%s.image#uri	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources	spec.containers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources	spec.ephemeralContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources	spec.initContainers.?name:container-name=%s.resources	YAML
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.containers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.containers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.ephemeralContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.initContainers.*.resources.requests.cpu	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	container-resources-defaults	spec.initContainers.*.resources.requests.memory	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	deprecated	spec.serviceAccount	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	env-value	spec.containers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	env-value	spec.ephemeralContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	env-value	spec.initContainers.?name:container-name=%s.env.?name:env-var=%s.value	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.containers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.containers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.containers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.containers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.ephemeralContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.initContainers.*.securityContext.allowPrivilegeEscalation	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.initContainers.*.securityContext.capabilities.drop	[]string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.initContainers.*.securityContext.privileged	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.initContainers.*.securityContext.readOnlyRootFilesystem	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.securityContext.fsGroup	int
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.securityContext.runAsGroup	int
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.securityContext.runAsNonRoot	bool
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.securityContext.runAsUser	int
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-container-security-context-defaults	spec.securityContext.seccompProfile.type	string
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	pod-template-labels	spec.podMetadata.labels	
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.containers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.containers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.containers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.containers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.ephemeralContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.ephemeralContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.ephemeralContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.imagePullSecrets.*.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.initContainers.*.env.*.valueFrom.configMapKeyRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.initContainers.*.env.*.valueFrom.secretKeyRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.initContainers.*.envFrom.*.configMapRef.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.initContainers.*.envFrom.*.secretRef.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.priorityClassName		scheduling.k8s.io/v1/PriorityClass
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.serviceAccountName		v1/ServiceAccount
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.volumes.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.volumes.*.persistentVolumeClaim.claimName		v1/PersistentVolumeClaim
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.volumes.*.projected.sources.*.configMap.name		v1/ConfigMap
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.volumes.*.projected.sources.*.secret.name		v1/Secret
+attribute	monitoring.coreos.com/v1alpha1/PrometheusAgent	resource-name	spec.volumes.*.secret.secretName		v1/Secret
 attribute	networking.istio.io/v1/DestinationRule	resource-name	spec.host		v1/Service
 attribute	networking.istio.io/v1/Gateway	resource-name	spec.servers.*.tls.credentialName		v1/Secret
 attribute	networking.istio.io/v1/VirtualService	resource-name	spec.http.*.mirror.host		v1/Service
@@ -2437,6 +2703,35 @@ attribute	storage.k8s.io/v1/StorageClass	resource-name	parameters.adminSecretNam
 attribute	storage.k8s.io/v1/StorageClass	resource-name	parameters.secretName		v1/Secret
 attribute	storage.k8s.io/v1/StorageClass	resource-name	parameters.secretRef		v1/Secret
 attribute	storage.k8s.io/v1/StorageClass	resource-name	parameters.userSecretName		v1/Secret
+attribute	tailscale.com/v1alpha1/Connector	immutable	spec.tags	
+attribute	tailscale.com/v1alpha1/Connector	immutable	spec.tailnet	
+attribute	tailscale.com/v1alpha1/Connector	replicas	spec.replicas	
+attribute	tailscale.com/v1alpha1/Connector	resource-name	spec.proxyClass		tailscale.com/v1alpha1/ProxyClass
+attribute	tailscale.com/v1alpha1/Connector	resource-name	spec.tailnet		tailscale.com/v1alpha1/Tailnet
+attribute	tailscale.com/v1alpha1/DNSConfig	replicas	spec.nameserver.replicas	
+attribute	tailscale.com/v1alpha1/DNSConfig	resource-name	spec.nameserver.pod.imagePullSecrets.*.name		v1/Secret
+attribute	tailscale.com/v1alpha1/PeerRelay	immutable	spec.tags	
+attribute	tailscale.com/v1alpha1/PeerRelay	immutable	spec.tailnet	
+attribute	tailscale.com/v1alpha1/PeerRelay	replicas	spec.replicas	
+attribute	tailscale.com/v1alpha1/PeerRelay	resource-name	spec.proxyClass		tailscale.com/v1alpha1/ProxyClass
+attribute	tailscale.com/v1alpha1/PeerRelay	resource-name	spec.tailnet		tailscale.com/v1alpha1/Tailnet
+attribute	tailscale.com/v1alpha1/ProxyClass	resource-name	spec.statefulSet.pod.imagePullSecrets.*.name		v1/Secret
+attribute	tailscale.com/v1alpha1/ProxyClass	resource-name	spec.statefulSet.pod.priorityClassName		scheduling.k8s.io/v1/PriorityClass
+attribute	tailscale.com/v1alpha1/ProxyGroup	immutable	spec.tags	
+attribute	tailscale.com/v1alpha1/ProxyGroup	immutable	spec.tailnet	
+attribute	tailscale.com/v1alpha1/ProxyGroup	immutable	spec.type	
+attribute	tailscale.com/v1alpha1/ProxyGroup	replicas	spec.replicas	
+attribute	tailscale.com/v1alpha1/ProxyGroup	resource-name	spec.proxyClass		tailscale.com/v1alpha1/ProxyClass
+attribute	tailscale.com/v1alpha1/ProxyGroup	resource-name	spec.tailnet		tailscale.com/v1alpha1/Tailnet
+attribute	tailscale.com/v1alpha1/ProxyGroupPolicy	resource-name	spec.egress.*		tailscale.com/v1alpha1/ProxyGroup
+attribute	tailscale.com/v1alpha1/ProxyGroupPolicy	resource-name	spec.ingress.*		tailscale.com/v1alpha1/ProxyGroup
+attribute	tailscale.com/v1alpha1/Recorder	immutable	spec.tags	
+attribute	tailscale.com/v1alpha1/Recorder	immutable	spec.tailnet	
+attribute	tailscale.com/v1alpha1/Recorder	replicas	spec.replicas	
+attribute	tailscale.com/v1alpha1/Recorder	resource-name	spec.statefulSet.pod.imagePullSecrets.*.name		v1/Secret
+attribute	tailscale.com/v1alpha1/Recorder	resource-name	spec.storage.s3.credentials.secret.name		v1/Secret
+attribute	tailscale.com/v1alpha1/Recorder	resource-name	spec.tailnet		tailscale.com/v1alpha1/Tailnet
+attribute	tailscale.com/v1alpha1/Tailnet	resource-name	spec.credentials.secretName		v1/Secret
 attribute	traefik.io/v1alpha1/IngressRoute	resource-name	spec.routes.*.middlewares.*.name		traefik.io/v1alpha1/Middleware
 attribute	traefik.io/v1alpha1/IngressRoute	resource-name	spec.routes.*.services.*.name		v1/Service
 attribute	traefik.io/v1alpha1/IngressRoute	resource-name	spec.tls.secretName		v1/Secret

@@ -105,8 +105,9 @@ func LabelSelectorMatches(selector any, labelValues any) (bool, error) {
 }
 
 // PodLabels returns the labels of the pods a Kubernetes resource, as decoded from YAML or JSON,
-// runs: a workload's pod template's, wherever its kind keeps it (k8skit.PodLabelsPath), such as a
-// CronJob's spec.jobTemplate.spec.template, or a bare Pod's own. A resource that runs
+// runs, wherever its kind's resource-type spec says it keeps them (k8skit.PodLabelsPath): a
+// workload's pod template's, such as a CronJob's spec.jobTemplate.spec.template, a bare Pod's own,
+// or a Prometheus's spec.podMetadata. A resource that runs
 // pods but labels none has no labels, an empty map; one that runs no pods, such as a Service,
 // returns nil.
 func PodLabels(resource any) any {

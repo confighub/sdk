@@ -137,6 +137,76 @@ func TestCRDSpecSuggestsThePodTemplateAndDropsWhatItCovers(t *testing.T) {
 	}
 }
 
+// A CRD whose spec is a pod spec with fields of its own beside the pod's, as the Prometheus
+// operator's Prometheus and Alertmanager are.
+const podSpecInSpecCRD = `apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: monitors.example.com
+spec:
+  group: example.com
+  names:
+    kind: Monitor
+    plural: monitors
+  scope: Namespaced
+  versions:
+    - name: v1
+      served: true
+      storage: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            apiVersion: {type: string}
+            kind: {type: string}
+            metadata: {type: object}
+            spec:
+              type: object
+              properties:
+                containers:
+                  type: array
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [name]
+                  items:
+                    type: object
+                    properties:
+                      name: {type: string}
+                      image: {type: string}
+                      env:
+                        type: array
+                        x-kubernetes-list-type: map
+                        x-kubernetes-list-map-keys: [name]
+                        items:
+                          type: object
+                          properties:
+                            name: {type: string}
+                externalLabels:
+                  type: object
+                  additionalProperties: {type: string}
+                nodeSelector:
+                  type: object
+                  additionalProperties: {type: string}
+                scrapeClasses:
+                  type: array
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys: [name]
+                  items:
+                    type: object
+                    properties:
+                      name: {type: string}
+`
+
+// An embed covers the fields its shape speaks for, not everything under the path it sits at.
+func TestCRDSpecKeepsTheTypesOwnFieldsBesideAPodSpec(t *testing.T) {
+	generated := generatedSpec(t, podSpecInSpecCRD, DefaultCRDSpecOptions())
+
+	assert.Equal(t, []yamlkit.ShapeEmbed{{Shape: ShapePodSpec, Path: "spec"}}, generated.SuggestedEmbeds)
+	assert.Equal(t, []yamlkit.MergeKeyField{{Path: "spec.scrapeClasses", Key: "name"}}, generated.Spec.MergeKeys,
+		"the containers are the shape's to declare, and scrapeClasses is the type's")
+	assert.Equal(t, []string{"spec.externalLabels.*"}, generated.Spec.MapKeyPaths,
+		"nodeSelector is the shape's to declare, and externalLabels is the type's")
+}
+
 func TestCRDSpecWithoutTheMatchDeclaresTheArraysItself(t *testing.T) {
 	generated := generatedSpec(t, runnerSetCRD, CRDSpecOptions{MatchPodSpec: false})
 

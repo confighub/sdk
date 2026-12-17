@@ -14,7 +14,7 @@ import (
 )
 
 var variantConflictsCmd = &cobra.Command{
-	Use:         "conflicts <variant> [--apply [--clearance CLEARANCE]... | --dismiss [--permanent]] [--reason REASON] [--path PATH] [--resource <kind>/[<namespace>/]<name>] [--guard KEY[=VALUE]]...",
+	Use:         "conflicts <variant> [--apply [--clearance CLEARANCE]... | --dismiss] [--reason REASON] [--path PATH] [--resource <kind>/[<namespace>/]<name>] [--guard KEY[=VALUE]]...",
 	Short:       "Show, apply, or dismiss a variant's outstanding merge conflicts",
 	Annotations: map[string]string{"OrgLevel": ""},
 	Long: `Work with the parts of the last promote's patch that were not applied, across a
@@ -42,10 +42,6 @@ done and writes nothing.
 Applying a Guarded or GuardWithheld conflict needs a --clearance covering the guards at its
 path, as "cub unit conflicts" explains; without one the apply is refused.
 
---dismiss --permanent also records the selection on the unit holding the resource, so a
-later promote reporting a conflict it covers leaves it dismissed rather than outstanding.
-It needs --resource and --reason. "cub unit conflicts --undismiss" removes one.
-
 The variant is named as <component>/<variant>, or by its space slug.
 
 Examples:
@@ -62,9 +58,6 @@ Examples:
   # Accept the variant as it is and stop reporting them
   cub variant conflicts web/dev --dismiss
 
-  # This variant sets its own replica count: stop reporting the base's
-  cub variant conflicts web/dev --dismiss --permanent --resource Deployment/backend \
-    --reason Subtracted --path spec.replicas
 ` + "```" + `
 `,
 	Args: cobra.ExactArgs(1),
@@ -74,7 +67,6 @@ Examples:
 var variantConflictsArgs struct {
 	apply     bool
 	dismiss   bool
-	permanent bool
 	reason    string
 	path      string
 	resource  string
@@ -88,8 +80,6 @@ func init() {
 		"apply the changes the selected conflicts withheld")
 	variantConflictsCmd.Flags().BoolVar(&variantConflictsArgs.dismiss, "dismiss", false,
 		"drop the selected conflicts without changing the configuration data")
-	variantConflictsCmd.Flags().BoolVar(&variantConflictsArgs.permanent, "permanent", false,
-		"with --dismiss, also dismiss what the selection covers whenever a later promote reports it")
 	variantConflictsCmd.Flags().StringVar(&variantConflictsArgs.reason, "reason", "",
 		"select conflicts with this reason: "+conflictReasonsHelp())
 	variantConflictsCmd.Flags().StringVar(&variantConflictsArgs.path, "path", "",
@@ -128,9 +118,6 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 	selecting := a.reason != "" || a.path != "" || a.resource != "" || len(a.guards) > 0
 	if selecting && !a.apply && !a.dismiss {
 		return fmt.Errorf("--reason, --path, --resource, and --guard select which conflicts to --apply or --dismiss")
-	}
-	if a.permanent && (!a.dismiss || a.resource == "" || a.reason == "") {
-		return fmt.Errorf("--permanent records what --dismiss dismisses on the unit holding one resource: it needs --dismiss, --resource, and --reason")
 	}
 
 	space, err := resolveVariantOrSpace(args[0], "SpaceID,Slug")
@@ -178,21 +165,13 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 			}
 		}
 		conflicted = kept
-		// A dismissal can be recorded before the conflict it is about is reported again.
-		if a.permanent && len(conflicted) == 0 {
-			for _, unit := range units {
-				if unit != nil && unit.Unit != nil && unit.Unit.UnitID == resolved.UnitID {
-					conflicted = append(conflicted, conflictedUnit{unit: unit.Unit})
-				}
-			}
-		}
 	}
 
 	if !a.apply && !a.dismiss {
 		return listVariantConflicts(args[0], conflicted)
 	}
 
-	body := goclientnew.UnitConflictsRequest{Action: "Dismiss", DryRun: dryRun, Permanent: a.permanent}
+	body := goclientnew.UnitConflictsRequest{Action: "Dismiss", DryRun: dryRun}
 	if body.ChangeSetID, err = resolveOptionalChangeSetID(a.changeSet, space.Space.SpaceID.String()); err != nil {
 		return err
 	}
@@ -209,7 +188,7 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 	if selector != nil {
 		body.Select = []goclientnew.UnitConflictSelector{*selector}
 	}
-	applied, dismissed, recorded := 0, 0, 0
+	applied, dismissed := 0, 0
 	var outstanding []goclientnew.MutationConflict
 	var touched []*goclientnew.Unit
 	for _, c := range conflicted {
@@ -223,12 +202,11 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 		}
 		applied += resp.Applied
 		dismissed += resp.Dismissed
-		recorded += resp.Recorded
 		if a.apply && resp.Unit != nil && shouldDisplayMutations() && resp.Applied > 0 {
 			tprintRaw("")
 			displayUnitChanges(space.Space.Slug+"/"+c.unit.Slug, "apply withheld merge changes", resp.Diff)
 		}
-		if resp.Unit != nil && (resp.Applied > 0 || resp.Dismissed > 0 || resp.Recorded > 0) {
+		if resp.Unit != nil && (resp.Applied > 0 || resp.Dismissed > 0) {
 			touched = append(touched, resp.Unit)
 		}
 		if resp.Conflicts != nil {
@@ -250,14 +228,7 @@ func variantConflictsCmdRun(_ *cobra.Command, args []string) error {
 			}
 			fmt.Printf("%s %d merge %s in variant %s\n", verb, dismissed, plural("conflict", dismissed), args[0])
 		}
-		if recorded > 0 {
-			verb = "Recorded"
-			if dryRun {
-				verb = "Would record"
-			}
-			fmt.Printf("%s %d conflict %s in variant %s\n", verb, recorded, plural("dismissal", recorded), args[0])
-		}
-		if applied == 0 && dismissed == 0 && recorded == 0 {
+		if applied == 0 && dismissed == 0 {
 			fmt.Printf("No matching outstanding conflicts in variant %s\n", args[0])
 		}
 	}

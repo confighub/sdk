@@ -46,7 +46,7 @@ so installing another tool's group adds its rules only to the Spaces that
 install wires, and a Trigger labeled into a group anywhere else is never
 selected. Rules that check only released Units are labeled ` + AppliedToLabel + `: ` + AppliedToTarget + `
 and selected by Targets instead.
-
+` + p.releaseRulesHelp() + `
 Each rule skips the resources annotated ` + ExceptionAnnotationPrefix + `<rule>,
 whose value says why the resource is excepted. 'guardrails exception' adds,
 removes and lists them.
@@ -54,7 +54,9 @@ removes and lists them.
 --dry-run prints the plan and changes nothing. Spaces that already select
 Triggers another way are reported, not modified. Narrow which Spaces get wired with --where-space. Re-running updates
 the Triggers to this version of the rules, and leaves a rule promoted with
---unwarn blocking.
+--unwarn blocking. It changes only what this version of the rules changed, so a
+change made to a rule's Trigger since, such as an argument set by hand, is kept
+unless the rules now change the same field.
 
 --priority and --enforced-by record how urgent the rules are and when they are
 due to be enforced; 'guardrails status --by-rule' reports them, with where each rule
@@ -235,15 +237,19 @@ func StatusCmd(preflight Preflight, packs []Pack, frameworks []Framework) *cobra
 		Long: `status lists the Units a Trigger has marked — ValidationWarnings from an advisory
 rule, ValidationErrors from one promoted to blocking. It reports what any Trigger
 attached, not only guardrails: a Unit blocked for some other reason is listed
-too.
+too. A rule that runs at Release marks no Unit: RELEASE-WARNINGS counts its
+warnings in the latest Release of the Unit's Space that name the Unit's
+resources. One enforced refuses the Release instead, which records nothing.
 
 With --by-rule, it reports each guardrail rule in the policy Space instead: its
 stage, its priority, when it is due to be enforced and when it was, what
 selects it, and how many Units it passed, warned on and blocked:
 
   ` + StageCreated + `    no Space or Target selects it yet
-  ` + StageAudited + `   selected, and warns: what fails it gets ValidationWarnings
-  ` + StageEnforced + `   selected, and blocks: what fails it gets ValidationErrors
+  ` + StageAudited + `   selected, and warns: what fails it gets ValidationWarnings,
+             or for a Release rule, the Release records the warning
+  ` + StageEnforced + `   selected, and blocks: what fails it gets ValidationErrors,
+             or for a Release rule, the Release is refused
   ` + StageDisabled + `   disabled, so it checks nothing
 
 A rule is enforced in steps: installing it selects it in audit; its warnings
@@ -406,13 +412,13 @@ func names(ws []Wiring) []string {
 func PrintStatus(cmd *cobra.Command, rows []StatusRow) {
 	out := cmd.OutOrStdout()
 	if len(rows) == 0 {
-		cliutil.Fprintln(out, "No Units carry ValidationWarnings or ValidationErrors.")
+		cliutil.Fprintln(out, "No Units carry ValidationWarnings or ValidationErrors, and no latest Release warns about one.")
 		return
 	}
 	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
-	fmt.Fprintln(tw, "SPACE\tUNIT\tWARNINGS\tERRORS")
+	fmt.Fprintln(tw, "SPACE\tUNIT\tWARNINGS\tERRORS\tRELEASE-WARNINGS")
 	for _, r := range rows {
-		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\n", r.Space, r.Unit, r.Warnings, r.Errors)
+		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\n", r.Space, r.Unit, r.Warnings, r.Errors, r.ReleaseWarnings)
 	}
 	_ = tw.Flush()
 	cliutil.Fprintln(out, fmt.Sprintf("\n%d Unit(s) marked.", len(rows)))

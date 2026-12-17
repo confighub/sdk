@@ -702,6 +702,31 @@ data:
 `,
 		},
 		{
+			name: "Prometheus updates the labels of the pods it runs",
+			input: `
+apiVersion: monitoring.coreos.com/v1
+kind: Prometheus
+metadata:
+  name: k8s
+spec:
+  podMetadata:
+    labels:
+      app: prometheus
+  replicas: 2
+`,
+			args: []string{"app=metrics"},
+			expected: `apiVersion: monitoring.coreos.com/v1
+kind: Prometheus
+metadata:
+  name: k8s
+spec:
+  podMetadata:
+    labels:
+      app: metrics
+  replicas: 2
+`,
+		},
+		{
 			name: "PodMonitor spec.selector.matchLabels updated",
 			input: `
 apiVersion: monitoring.coreos.com/v1

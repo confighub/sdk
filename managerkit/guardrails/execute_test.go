@@ -10,13 +10,16 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"sigs.k8s.io/yaml"
 
+	"github.com/confighub/sdk/core/constants"
 	"github.com/confighub/sdk/core/cubapi"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
@@ -33,10 +36,10 @@ const (
 )
 
 // fakeServer answers the reads and writes Execute makes for a plan that wires
-// nothing, and records what each Trigger write sent, by slug.
+// nothing, and records the document of each Trigger the upload wrote, by slug.
 //
-// The policy Space exists. Of the Triggers, promoted exists with Warn false,
-// warned exists with Warn true, new does not exist, and reading broken fails.
+// The policy Space exists. Of the Triggers, promoted exists with Warn false, priority Medium and
+// an enforcement date, warned exists with Warn true, new does not exist, and reading broken fails.
 // Of the other Spaces, updating the one with appID succeeds, recorded as
 // "space app", and updating the others fails: the one with brokenAppID with a 500, deniedAppID
 // with a 403, downAppID with a 503, and signedOutID with a 401.
@@ -45,8 +48,9 @@ func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
 	var mu sync.Mutex
 	sent := map[string]map[string]any{}
 	existing := map[string]string{
-		"promoted": fmt.Sprintf(`{"TriggerID":%q,"SpaceID":%q,"Slug":"promoted","Warn":false}`, promotedID, testSpaceID),
-		"warned":   fmt.Sprintf(`{"TriggerID":%q,"SpaceID":%q,"Slug":"warned","Warn":true}`, warnedID, testSpaceID),
+		"promoted": fmt.Sprintf(`{"TriggerID":%q,"SpaceID":%q,"Slug":"promoted","Warn":false,"Annotations":{%q:"Medium",%q:"2027-01-01T00:00:00Z","Other":"x"}}`,
+			promotedID, testSpaceID, constants.TriggerPriorityAnnotation, constants.TriggerEnforcedByAnnotation),
+		"warned": fmt.Sprintf(`{"TriggerID":%q,"SpaceID":%q,"Slug":"warned","Warn":true}`, warnedID, testSpaceID),
 	}
 	record := func(r *http.Request) map[string]any {
 		body, _ := io.ReadAll(r.Body)
@@ -93,24 +97,34 @@ func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
 				return
 			}
 			_, _ = w.Write([]byte(`[]`))
-		case r.Method == http.MethodPatch && path == "/trigger":
-			m := record(r)
-			if r.URL.Query().Get("with_backing_units") != "true" {
-				t.Errorf("patch of %s asks for no backing Unit", where)
+		case r.Method == http.MethodPost && path == "/upload":
+			var req goclientnew.UploadRequest
+			body, _ := io.ReadAll(r.Body)
+			if err := json.Unmarshal(body, &req); err != nil {
+				t.Fatalf("upload request: %v", err)
 			}
-			for slug, id := range map[string]string{"promoted": promotedID, "warned": warnedID} {
-				if where == "TriggerID = '"+id+"'" {
-					sent[slug] = m
-					fmt.Fprintf(w, `[{"Trigger":%s}]`, existing[slug])
-					return
+			if !req.Partial || len(req.Components) != 1 || req.Components[0].Space != "common" ||
+				req.Components[0].SourceName != RuleSource("test") || len(req.Files) != 1 {
+				t.Errorf("upload request = %s", body)
+			}
+			var units []string
+			for _, doc := range strings.Split(req.Files[0].Content, "---\n") {
+				if strings.TrimSpace(doc) == "" {
+					continue
 				}
+				var m map[string]any
+				if err := yaml.Unmarshal([]byte(doc), &m); err != nil {
+					t.Fatalf("document %q: %v", doc, err)
+				}
+				slug, _ := m["Slug"].(string)
+				sent[slug] = m
+				id := map[string]string{"promoted": promotedID, "warned": warnedID}[slug]
+				if id == "" {
+					id = uuid.NewString()
+				}
+				units = append(units, fmt.Sprintf(`{"Role":"BackingUnit","Action":"Update","Entity":{"EntityType":"Trigger","Slug":%q,"EntityID":%q,"Action":"Update"}}`, slug, id))
 			}
-			t.Errorf("patch of an unknown trigger: %s", where)
-		case r.Method == http.MethodPost && path == "/space/"+testSpaceID+"/trigger":
-			m := record(r)
-			slug, _ := m["Slug"].(string)
-			sent[slug] = m
-			fmt.Fprintf(w, `{"SpaceID":%q,"Slug":%q}`, testSpaceID, slug)
+			fmt.Fprintf(w, `{"Components":[{"Spaces":[{"SpaceSlug":"common","Units":[%s]}]}]}`, strings.Join(units, ","))
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, path)
 			w.WriteHeader(http.StatusNotFound)
@@ -148,6 +162,40 @@ func TestExecuteKeepsAPromotedRuleBlocking(t *testing.T) {
 		if got, _ := body["Warn"].(bool); got != want {
 			t.Errorf("%s: sent Warn %v, want %v", slug, body["Warn"], want)
 		}
+	}
+}
+
+// A re-install states the priority and enforcement date a Trigger has, since an apply removes what
+// its source stated before and leaves out; a rule's default priority goes only on a new Trigger, and
+// the flags win over what a Trigger has.
+func TestExecuteKeepsPriorityAndEnforcementDates(t *testing.T) {
+	pack := packOf("promoted", "new")
+	for i := range pack.Rules {
+		pack.Rules[i].Priority = "Low"
+	}
+	annotations := func(sent map[string]map[string]any, slug string) map[string]any {
+		a, _ := sent[slug]["Annotations"].(map[string]any)
+		return a
+	}
+
+	c, sent := fakeServer(t)
+	if _, err := pack.Execute(context.Background(), c, "common", Plan{}, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	want := map[string]any{constants.TriggerPriorityAnnotation: "Medium", constants.TriggerEnforcedByAnnotation: "2027-01-01T00:00:00Z"}
+	if got := annotations(sent, "promoted"); !reflect.DeepEqual(got, want) {
+		t.Errorf("promoted: sent annotations %v, want %v", got, want)
+	}
+	if got := annotations(sent, "new")[constants.TriggerPriorityAnnotation]; got != "Low" {
+		t.Errorf("new: sent priority %v, want the rule's default Low", got)
+	}
+
+	c, sent = fakeServer(t)
+	if _, err := pack.Execute(context.Background(), c, "common", Plan{Priority: "High"}, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if got := annotations(sent, "promoted")[constants.TriggerPriorityAnnotation]; got != "High" {
+		t.Errorf("promoted with --priority High: sent priority %v", got)
 	}
 }
 

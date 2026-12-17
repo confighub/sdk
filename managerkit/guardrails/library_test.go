@@ -236,14 +236,10 @@ func TestEnsureLibraries(t *testing.T) {
 	if want := []string{"guardrails-test-testlib", "guardrails-testlib-params", "guardrails-test-bare"}; !slices.Equal(*created, want) {
 		t.Errorf("created %v, want %v", *created, want)
 	}
-	testlib := map[string]string{PolicyOtherData: unitIDOf("guardrails-test-testlib"), ParamsOtherData: unitIDOf("guardrails-testlib-params")}
-	for i, want := range []map[string]string{testlib, testlib, {PolicyOtherData: unitIDOf("guardrails-test-bare")}, nil} {
-		got := map[string]string{}
-		for key, id := range rules[i].OtherUnitIDs {
-			got[key] = id.String()
-		}
-		if len(got) != len(want) || !maps.Equal(got, want) {
-			t.Errorf("%s: OtherUnitIDs = %v, want %v", rules[i].Slug, got, want)
+	testlib := map[string]string{PolicyOtherData: "guardrails-test-testlib", ParamsOtherData: "guardrails-testlib-params"}
+	for i, want := range []map[string]string{testlib, testlib, {PolicyOtherData: "guardrails-test-bare"}, nil} {
+		if got := rules[i].OtherUnits; len(got) != len(want) || !maps.Equal(got, want) {
+			t.Errorf("%s: OtherUnits = %v, want %v", rules[i].Slug, got, want)
 		}
 	}
 }

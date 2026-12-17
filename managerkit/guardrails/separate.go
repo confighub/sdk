@@ -99,21 +99,27 @@ func PlanSeparation(ctx context.Context, client *cubapi.Client, policySpace stri
 // selecting the pack re-list their Triggers, and the rules run again on the Units the rule
 // failed, so that its findings of the separated checks move to their new rules.
 func ExecuteSeparation(ctx context.Context, client *cubapi.Client, sep *Separation) error {
-	var ids []goclientnew.UUID
 	rules := slices.Clone(sep.rules)
 	if err := sep.pack.ensureLibraries(ctx, client, sep.group.SpaceID, rules); err != nil {
 		return err
 	}
-	for _, r := range rules {
-		like := sep.group
+	like := func(r Rule) *goclientnew.Trigger {
 		if r.Slug == sep.Rule {
-			like = nil
+			return nil
 		}
-		t, err := sep.pack.ensureRule(ctx, client, sep.group.SpaceID, r, like, nil)
-		if err != nil {
-			return err
+		return sep.group
+	}
+	written, err := sep.pack.ensureRules(ctx, client, sep.PolicySpace, sep.group.SpaceID, rules, like, nil)
+	if err != nil {
+		return err
+	}
+	ids := make([]goclientnew.UUID, 0, len(rules))
+	for _, r := range rules {
+		id, ok := written[r.Slug]
+		if !ok {
+			return fmt.Errorf("the server did not report the trigger of %s", r.Slug)
 		}
-		ids = append(ids, t.TriggerID)
+		ids = append(ids, id)
 	}
 	plan, err := sep.pack.BuildPlan(ctx, client, sep.PolicySpace, Scope{})
 	if err != nil {

@@ -214,7 +214,7 @@ func cloneSyncUnit(ctx context.Context, c *Client, spec VariantSyncSpec, targetS
 	whereSpace := NewWhere("").SpaceID(targetSpace.SpaceID).String()
 	include := "TargetID,UpstreamUnitID,SpaceID"
 	params := &goclientnew.BulkCreateUnitsParams{Where: &where, WhereSpace: &whereSpace, Include: &include, DryRun: dryRun(spec.DryRun)}
-	patch, err := layerPatch(nil, map[string]any{"LastChangeDescription": spec.ChangeDescription}, nil)
+	patch, err := layerPatch(nil, map[string]any{"LastChangeDescription": spec.ChangeDescription})
 	if err != nil {
 		return nil, err
 	}

@@ -520,15 +520,11 @@ func variantSpaceLabels() []string {
 // variantSpacePatch is the merge patch --space-label, --space-annotation and --permission layer
 // onto the cloned space; the upstream's keys survive (RFC 7386). --space-delete-gate sets the
 // clone's delete gates, since a clone never inherits the upstream's. The
-// TargetID and UpstreamSpaceID annotations are reserved: --target sets the one, and
-// cubapi.CreateVariant stamps the other.
+// TargetID annotation is reserved: --target sets it.
 func variantSpacePatch() (json.RawMessage, error) {
 	for _, a := range variantCreateArgs.spaceAnnotations {
-		switch strings.SplitN(a, "=", 2)[0] {
-		case "TargetID":
+		if strings.SplitN(a, "=", 2)[0] == "TargetID" {
 			return nil, fmt.Errorf("--space-annotation TargetID is reserved; use --target")
-		case AnnotationUpstreamSpaceID:
-			return nil, fmt.Errorf("--space-annotation %s is reserved", AnnotationUpstreamSpaceID)
 		}
 	}
 	return EnhancePatchData([]byte("null"),

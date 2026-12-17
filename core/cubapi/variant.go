@@ -14,12 +14,6 @@ import (
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
 
-// AnnotationUpstreamSpaceID is the annotation a variant Space carries naming the Space it was
-// cloned from. Promotion takes from the Space's UpstreamSpaceID field, which a Space clone sets,
-// and reads this only for a Space whose field is not set, as servers before the field was set
-// leave it.
-const AnnotationUpstreamSpaceID = "UpstreamSpaceID"
-
 // LabelNamespace is the Space label recording the namespace a Kubernetes variant lands in,
 // which promotion reads to place the units it clones later.
 const LabelNamespace = "Namespace"
@@ -165,8 +159,7 @@ func cloneVariantSpace(ctx context.Context, c *Client, spec VariantSpec, upstrea
 	if spec.IncludeHidden != "" {
 		params.IncludeHidden = &spec.IncludeHidden
 	}
-	// The upstream's ID goes on the clone so promotion can find where to promote from.
-	patch, err := layerPatch(spec.SpacePatch, nil, map[string]string{AnnotationUpstreamSpaceID: upstream.SpaceID.String()})
+	patch, err := layerPatch(spec.SpacePatch, nil)
 	if err != nil {
 		return nil, fmt.Errorf("space patch: %w", err)
 	}
@@ -219,7 +212,7 @@ func cloneVariantUnits(ctx context.Context, c *Client, spec VariantSpec, upstrea
 	if spec.ChangeSetID != nil {
 		set["ChangeSetID"] = spec.ChangeSetID.String()
 	}
-	patch, err := layerPatch(spec.UnitPatch, set, nil)
+	patch, err := layerPatch(spec.UnitPatch, set)
 	if err != nil {
 		return nil, 0, fmt.Errorf("unit patch: %w", err)
 	}
@@ -308,12 +301,12 @@ func dryRun(on bool) *bool {
 	return &on
 }
 
-// layerPatch adds set's fields and annotations' entries to a merge patch. A patch that ends up
-// empty stays "null", the clone APIs' no-op.
-func layerPatch(base json.RawMessage, set map[string]any, annotations map[string]string) ([]byte, error) {
+// layerPatch adds set's fields to a merge patch. A patch that ends up empty stays "null", the
+// clone APIs' no-op.
+func layerPatch(base json.RawMessage, set map[string]any) ([]byte, error) {
 	trimmed := bytes.TrimSpace(base)
 	empty := len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null"))
-	if empty && len(set) == 0 && len(annotations) == 0 {
+	if empty && len(set) == 0 {
 		return []byte("null"), nil
 	}
 	patch := map[string]any{}
@@ -324,16 +317,6 @@ func layerPatch(base json.RawMessage, set map[string]any, annotations map[string
 	}
 	for k, v := range set {
 		patch[k] = v
-	}
-	if len(annotations) > 0 {
-		merged, _ := patch["Annotations"].(map[string]any)
-		if merged == nil {
-			merged = map[string]any{}
-		}
-		for k, v := range annotations {
-			merged[k] = v
-		}
-		patch["Annotations"] = merged
 	}
 	return json.Marshal(patch)
 }

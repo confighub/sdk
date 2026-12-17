@@ -5,6 +5,7 @@ package guardrails
 
 import (
 	"context"
+	"fmt"
 	"sort"
 
 	"github.com/confighub/sdk/core/cubapi"
@@ -12,16 +13,21 @@ import (
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
 
-// StatusRow is one Unit carrying a ValidationWarning or a ValidationError.
+// StatusRow is one Unit carrying a ValidationWarning or a ValidationError, or holding resources
+// that a Release Trigger warned about in its Space's latest Release.
 type StatusRow struct {
 	Space    string `json:"space"`
 	Unit     string `json:"unit"`
 	Warnings int    `json:"warnings"`
 	Errors   int    `json:"errors"`
+	// ReleaseWarnings counts the warnings of Release Triggers in the latest Release of the Unit's
+	// Space that name resources of the Unit. A Release Trigger marks no Unit, so they are not
+	// among Warnings.
+	ReleaseWarnings int `json:"releaseWarnings,omitempty"`
 }
 
 // Status lists the Units guardrail Triggers have marked, warnings and gates
-// alike, sorted by space and unit.
+// alike, and those the latest Release of their Space warns about, sorted by space and unit.
 //
 // It reports what any Trigger attached, not only this pack's: a tool that
 // filtered to its own rules would under-report a Unit that is blocked for some
@@ -32,15 +38,48 @@ func Status(ctx context.Context, client *cubapi.Client) ([]StatusRow, error) {
 		return nil, err
 	}
 	rows := make([]StatusRow, 0, len(marked))
+	byUnit := map[goclientnew.UUID]int{}
 	for _, eu := range marked {
 		space := ""
 		if eu.Space != nil {
 			space = eu.Space.Slug
 		}
+		byUnit[eu.Unit.UnitID] = len(rows)
 		rows = append(rows, StatusRow{
 			Space: space, Unit: eu.Unit.Slug,
 			Warnings: len(eu.Unit.ValidationWarnings), Errors: len(eu.Unit.ValidationErrors),
 		})
+	}
+	warned, err := releaseWarnedUnits(ctx, client)
+	if err != nil {
+		return nil, err
+	}
+	var unlisted []goclientnew.UUID
+	for id, n := range warned {
+		if i, ok := byUnit[id]; ok {
+			rows[i].ReleaseWarnings = n
+		} else {
+			unlisted = append(unlisted, id)
+		}
+	}
+	for start := 0; start < len(unlisted); start += unitsChunk {
+		chunk := unlisted[start:min(start+unitsChunk, len(unlisted))]
+		units, err := cubapi.ListUnits(ctx, client,
+			cubapi.Where{}.Eq("ToolchainType", cubapi.DefaultToolchainType).In("UnitID", chunk),
+			cubapi.ListOpts{Include: "SpaceID", Select: "UnitID,Slug,SpaceID"})
+		if err != nil {
+			return nil, fmt.Errorf("list the Units the latest Releases warn about: %w", err)
+		}
+		for _, eu := range units {
+			if eu.Unit == nil {
+				continue
+			}
+			space := ""
+			if eu.Space != nil {
+				space = eu.Space.Slug
+			}
+			rows = append(rows, StatusRow{Space: space, Unit: eu.Unit.Slug, ReleaseWarnings: warned[eu.Unit.UnitID]})
+		}
 	}
 	sort.Slice(rows, func(i, j int) bool {
 		if rows[i].Space != rows[j].Space {
@@ -49,6 +88,25 @@ func Status(ctx context.Context, client *cubapi.Client) ([]StatusRow, error) {
 		return rows[i].Unit < rows[j].Unit
 	})
 	return rows, nil
+}
+
+// releaseWarnedUnits counts, for each Unit, the warning gates of the latest Release of its Space
+// that name resources of it.
+func releaseWarnedUnits(ctx context.Context, client *cubapi.Client) (map[goclientnew.UUID]int, error) {
+	releases, err := servedReleases(ctx, client, "ReleaseID,SpaceID,ValidationWarnings,ValidationFailedUnitIDs")
+	if err != nil {
+		return nil, err
+	}
+	out := map[goclientnew.UUID]int{}
+	for _, er := range releases {
+		if er.Release == nil {
+			continue
+		}
+		for id, gates := range releaseFailingUnits(er.Release, "") {
+			out[id] += len(gates)
+		}
+	}
+	return out, nil
 }
 
 // Annotate writes one annotation onto a Unit's resources, as change describes: on commit, with

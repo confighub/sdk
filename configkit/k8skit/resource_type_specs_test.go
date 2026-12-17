@@ -92,14 +92,15 @@ func TestNameFormatsAndCorrectnessDeclarations(t *testing.T) {
 	assert.Equal(t, "spec.template.spec.serviceAccountName", deprecated[0].Replacement)
 }
 
-// A Pod's labels are its own; a workload's are its pod template's, wherever its kind keeps it; a
-// PodTemplate, and a kind with no template, run no pods.
+// A Pod's labels are its own; a workload's are its pod template's, wherever its kind keeps it, or
+// wherever its kind declares them; a PodTemplate, and a kind with no template, run no pods.
 func TestPodLabelsPath(t *testing.T) {
 	for resourceType, want := range map[api.ResourceType][]string{
-		"v1/Pod":                       {"metadata", "labels"},
-		"apps/v1/Deployment":           {"spec", "template", "metadata", "labels"},
-		"batch/v1/CronJob":             {"spec", "jobTemplate", "spec", "template", "metadata", "labels"},
-		"argoproj.io/v1alpha1/Rollout": {"spec", "template", "metadata", "labels"},
+		"v1/Pod":                              {"metadata", "labels"},
+		"apps/v1/Deployment":                  {"spec", "template", "metadata", "labels"},
+		"batch/v1/CronJob":                    {"spec", "jobTemplate", "spec", "template", "metadata", "labels"},
+		"argoproj.io/v1alpha1/Rollout":        {"spec", "template", "metadata", "labels"},
+		"monitoring.coreos.com/v1/Prometheus": {"spec", "podMetadata", "labels"},
 	} {
 		got, ok := PodLabelsPath(resourceType)
 		if !ok || !slices.Equal(got, want) {

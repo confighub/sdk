@@ -32,11 +32,13 @@ func addLinkElementFlags(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&linkElementArgs.downstreamPaths, "downstream-path", nil,
 		"value a TransformPaths link writes to the downstream unit, as [<key>=]"+resourcePathForm+"=[<data-type>:][<evaluator>:]<expression> (repeatable). "+
 			"The evaluator is template, the default, or cel; the data type is string, the default, int or bool. "+
-			"The upstream values the expression refers to are recorded as its parameters. The key identifies the entry when two versions of the link are merged")
+			"The upstream values the expression refers to are recorded as its parameters. The key identifies the entry when two versions of the link are merged; "+
+			"left out, the server derives one from the resource and path")
 	cmd.Flags().StringArrayVar(&linkElementArgs.manualBindings, "manual-binding", nil,
 		"binding stated for the link, as [<key>[:<attribute-name>]=]<needed>[=[<data-type>:]<provided>] (repeatable). "+
 			"Each names a place as "+resourcePathForm+": <needed> the place in the downstream unit that needs a value, and <provided> the place in the upstream unit that provides it. "+
-			"The data type is string by default. An Insert link's one binding gives only the needed place, optionally followed by =<data-type>")
+			"The data type is string by default. An Insert link's one binding gives only the needed place, optionally followed by =<data-type>. "+
+			"The key identifies the binding when two versions of the link are merged; left out, the server derives one from the needed place")
 	cmd.Flags().StringArrayVar(&linkElementArgs.upstreamGetters, "upstream-getter", nil,
 		"function a TransformPaths link runs on the upstream unit for a value, as <name>=<function> [<argument>...] (repeatable), "+
 			"the function written as on the cub function do command line. An argument prefixed template: or cel: is evaluated before the function runs; "+
@@ -44,7 +46,8 @@ func addLinkElementFlags(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&linkElementArgs.downstreamSetters, "downstream-setter", nil,
 		"function a TransformPaths link runs on the downstream unit, as [<key>=]<function> [<argument>...] (repeatable), "+
 			"the function written as on the cub function do command line. An argument prefixed template: or cel: is evaluated before the function runs, "+
-			"and may refer to the upstream values, as in template:{{.Params.tag}}; those it refers to are recorded as the setter's parameters")
+			"and may refer to the upstream values, as in template:{{.Params.tag}}; those it refers to are recorded as the setter's parameters. "+
+			"The key identifies the setter when two versions of the link are merged; left out, the server derives one from the function's name")
 }
 
 // parseResourcePath reads <resource-type>:<resource-name>:<path>. The path is the rest of the

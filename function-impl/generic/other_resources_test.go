@@ -156,6 +156,9 @@ func TestPodLabelsAndNamespaceLabels(t *testing.T) {
 	assert.Equal(t, map[string]any{"app": "report"}, PodLabels(cronJob))
 	assert.Equal(t, map[string]any{}, PodLabels(map[string]any{"apiVersion": "apps/v1", "kind": "Deployment"}))
 	assert.Nil(t, PodLabels(map[string]any{"apiVersion": "v1", "kind": "Service"}))
+	prometheus := map[string]any{"apiVersion": "monitoring.coreos.com/v1", "kind": "Prometheus", "spec": map[string]any{
+		"podMetadata": map[string]any{"labels": map[string]any{"team": "observability"}}}}
+	assert.Equal(t, map[string]any{"team": "observability"}, PodLabels(prometheus))
 
 	namespaces := []any{map[string]any{"kind": "Namespace", "metadata": map[string]any{"name": "shop", "labels": map[string]any{"team": "a"}}}}
 	assert.Equal(t, map[string]any{"team": "a", "kubernetes.io/metadata.name": "shop"}, NamespaceLabels(namespaces, "shop"))

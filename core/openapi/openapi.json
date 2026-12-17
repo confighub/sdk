@@ -50019,10 +50019,10 @@
           {
             "name": "flags",
             "in": "query",
-            "description": "Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.\n\nSupported values: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.",
+            "description": "Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.\n\nSupported values: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.",
             "required": false,
             "schema": {
-              "pattern": "^\\s*(Protected|Guarded|Conflict|ConflictDismissed|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*(?:,\\s*(?:Protected|Guarded|Conflict|ConflictDismissed|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*)*$",
+              "pattern": "^\\s*(Protected|Guarded|Conflict|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*(?:,\\s*(?:Protected|Guarded|Conflict|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*)*$",
               "type": "string"
             }
           },
@@ -62835,10 +62835,10 @@
           {
             "name": "flags",
             "in": "query",
-            "description": "Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.\n\nSupported values: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.",
+            "description": "Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.\n\nSupported values: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.",
             "required": false,
             "schema": {
-              "pattern": "^\\s*(Protected|Guarded|Conflict|ConflictDismissed|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*(?:,\\s*(?:Protected|Guarded|Conflict|ConflictDismissed|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*)*$",
+              "pattern": "^\\s*(Protected|Guarded|Conflict|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*(?:,\\s*(?:Protected|Guarded|Conflict|Absent|Deleted|Finding|ValidationError|ValidationWarning|Upgraded|SetByLink|SetByTrigger|ChangeOrder|Unreleased|Needed|Provided)\\s*)*$",
               "type": "string"
             }
           },
@@ -67539,7 +67539,7 @@
           },
           "Key": {
             "type": "string",
-            "description": "Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+            "description": "Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and path the binding writes (NeededResource and NeededPath). Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
             "x-go-type-skip-optional-pointer": true
           },
           "NeededPath": {
@@ -67596,31 +67596,6 @@
           }
         }
       },
-      "BlameConflictDismissal": {
-        "type": "object",
-        "properties": {
-          "Guard": {
-            "type": "string",
-            "description": "For a dismissal of what one guard withheld, the guard's key.",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "GuardValue": {
-            "type": "string",
-            "description": "The guard's value; empty for any value.",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "Path": {
-            "type": "string",
-            "description": "Where the dismissal is recorded: a path, which may name any list element or map key with *, or empty for the resource as a whole.",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "Reason": {
-            "type": "string",
-            "description": "The reason of the conflicts dismissed.",
-            "x-go-type-skip-optional-pointer": true
-          }
-        }
-      },
       "BlameField": {
         "type": "object",
         "properties": {
@@ -67635,14 +67610,6 @@
               "$ref": "#/components/schemas/BlameOrigin"
             },
             "description": "The changes that put the value here, from this unit out to where it was set, following each merge and Link resolve upstream. The last is the answer.",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "ConflictDismissals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BlameConflictDismissal"
-            },
-            "description": "The conflict dismissals recorded for this row: at the field's path or by a pattern naming it, or, on the row about a resource as a whole, on the resource. The unit's path report lists every dismissal covering the field, its resource's included.",
             "x-go-type-skip-optional-pointer": true
           },
           "Conflicts": {
@@ -67671,7 +67638,7 @@
             "items": {
               "type": "string"
             },
-            "description": "What there is to know about the field, one code each: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed and Provided.",
+            "description": "What there is to know about the field, one code each: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed and Provided.",
             "x-go-type-skip-optional-pointer": true
           },
           "Guards": {
@@ -75611,7 +75578,7 @@
           },
           "Value": {
             "type": "string",
-            "description": "Removed configuration data if MutationType is Delete and otherwise the new data. Empty on the resource-level entry of a Unit's or Revision's stored MutationSources, which records which Mutation added, replaced or deleted a resource but not its body: read the body from the data of that Mutation's Revision, or of the Revision before it for a Delete",
+            "description": "Removed configuration data if MutationType is Delete and otherwise the new data. Empty on the resource-level entry of a Unit's or Revision's stored MutationSources, which records which Mutation added, replaced or deleted a resource, or, as an Update, which push of an external source took over a resource that was already there, but not its body: read the body from the data of that Mutation's Revision, or of the Revision before it for a Delete",
             "x-go-type-skip-optional-pointer": true
           }
         }
@@ -75971,7 +75938,7 @@
           },
           "Key": {
             "type": "string",
-            "description": "Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+            "description": "Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the function's name. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
             "x-go-type-skip-optional-pointer": true
           },
           "Parameters": {
@@ -76103,7 +76070,7 @@
           },
           "Key": {
             "type": "string",
-            "description": "Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
+            "description": "Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and Path the entry writes. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.",
             "x-go-type-skip-optional-pointer": true
           },
           "Parameters": {
@@ -79996,7 +79963,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/UUID"
             },
-            "description": "Other Units to pass to the trigger's function as OtherData, by the key the function reads each under, such as policy for vet-validating-admission-policy. Each Unit's head data is passed, and a change to it re-runs the trigger on the Units it applies to. A Unit named here cannot be deleted while the trigger names it. Naming a Unit requires Use permission on it. Empty on a trigger that references an Invocation, which takes the Invocation's.",
+            "description": "Other Units to pass to the trigger's function as OtherData, by the key the function reads each under, such as policy for vet-validating-admission-policy. Each Unit's head data is passed, and a change to it re-runs the trigger on the Units it applies to; a Release trigger is passed each Unit as it was last released, or as the Release bundles it. A Unit named here cannot be deleted while the trigger names it. Naming a Unit requires Use permission on it. Empty on a trigger that references an Invocation, which takes the Invocation's.",
             "x-confighub-where": {
               "dataType": "map[string]uuid",
               "references": "Unit"
@@ -80008,7 +79975,7 @@
             "additionalProperties": {
               "$ref": "#/components/schemas/OtherUnitSelection"
             },
-            "description": "Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A key is in either OtherUnitIDs or OtherUnitSelections.",
+            "description": "Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A Release trigger evaluates its selections when a Release is checked instead, for the Space publishing it and, if the Release's Target selects the trigger, for the Target: a Unit already recorded is read whoever publishes, a Unit newly picked is read if the publisher has Use permission on it and is otherwise left out, with a note on the trigger's failures saying how many were, and each is read as it was last released, or as the Release bundles it; a Unit never released is left out, as are the Units the trigger checks in the Release. A key is in either OtherUnitIDs or OtherUnitSelections.",
             "x-confighub-where": {
               "dataType": "JSON"
             },
@@ -80207,6 +80174,12 @@
       "UnarchiveResponse": {
         "type": "object",
         "properties": {
+          "ClearedUpstreamLinkID": {
+            "type": "string",
+            "description": "For a Link copied from a Link that is now archived or deleted, the ID of that Link. The unarchived Link no longer names it as its upstream, so promotion leaves the Link in its Space rather than archive it again.",
+            "format": "uuid",
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
           "Error": {
             "allOf": [
               {
@@ -80801,7 +80774,7 @@
           },
           "Path": {
             "type": "string",
-            "description": "Match conflicts at this path; empty matches any path, including resource-level conflicts. An element of a list may be named by position (spec.data.0.secretKey), by merge key (containers.?name=main.image), or as the conflict records it, and * matches any one list element or map key (spec.data.*.secretKey). With Undismiss, the path names dismissals as Permanent recorded them: empty, the one on the resource as a whole; *, every one; a path, the one recorded at that path, a pattern included.",
+            "description": "Match conflicts at this path; empty matches any path, including resource-level conflicts. An element of a list may be named by position (spec.data.0.secretKey), by merge key (containers.?name=main.image), or as the conflict records it, and * matches any one list element or map key (spec.data.*.secretKey).",
             "x-go-type-skip-optional-pointer": true
           },
           "Reason": {
@@ -80816,7 +80789,7 @@
           },
           "ResourceNameWithoutScope": {
             "type": "string",
-            "description": "Match conflicts on every resource with this name without its namespace, now or before a rename; empty matches any. With Permanent or Undismiss it has to match only one resource.",
+            "description": "Match conflicts on every resource with this name without its namespace, now or before a rename; empty matches any.",
             "x-go-type-skip-optional-pointer": true
           },
           "ResourceType": {
@@ -80831,7 +80804,7 @@
         "properties": {
           "Action": {
             "type": "string",
-            "description": "Apply re-applies the withheld change; Dismiss drops the conflict without changing the configuration data; Undismiss removes dismissals recorded with Permanent",
+            "description": "Apply re-applies the withheld change; Dismiss drops the conflict without changing the configuration data",
             "x-go-type-skip-optional-pointer": true
           },
           "ChangeSetID": {
@@ -80846,16 +80819,11 @@
                 "$ref": "#/components/schemas/Clearance"
               }
             ],
-            "description": "With Apply, the classes of guarded reason the applied changes are cleared for, as a list of {Key, Operator, Values} requirements. A withheld value is written only where the guards at its path admit this clearance, and a withheld guard change only where the guards already at its path do; the request is refused otherwise. Not taken by Dismiss or Undismiss, which write no configuration data and no guards."
+            "description": "With Apply, the classes of guarded reason the applied changes are cleared for, as a list of {Key, Operator, Values} requirements. A withheld value is written only where the guards at its path admit this clearance, and a withheld guard change only where the guards already at its path do; the request is refused otherwise. Not taken by Dismiss, which writes no configuration data and no guards."
           },
           "DryRun": {
             "type": "boolean",
             "description": "Report what the request would do without writing anything. The response carries the Unit as it would be.",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "Permanent": {
-            "type": "boolean",
-            "description": "With Dismiss, also dismiss the conflicts each selector matches whenever a later merge reports them. Each selector names one resource, by ResourceName or ResourceNameWithoutScope, and a Reason, and Guards for a guard-caused reason; an empty Path covers every path of the resource.",
             "x-go-type-skip-optional-pointer": true
           },
           "Select": {
@@ -80863,7 +80831,7 @@
             "items": {
               "$ref": "#/components/schemas/UnitConflictSelector"
             },
-            "description": "Which outstanding conflicts to act on. Empty acts on all of them. Permanent and Undismiss need at least one, each naming a ResourceName or ResourceNameWithoutScope, and for Permanent a Reason.",
+            "description": "Which outstanding conflicts to act on. Empty acts on all of them.",
             "x-go-type-skip-optional-pointer": true
           }
         }
@@ -80899,16 +80867,6 @@
           },
           "Error": {
             "$ref": "#/components/schemas/ResponseError"
-          },
-          "Recorded": {
-            "type": "integer",
-            "description": "Number of permanent dismissals recorded, each a reason (or a reason and a guard) at one path of one resource",
-            "x-go-type-skip-optional-pointer": true
-          },
-          "Removed": {
-            "type": "integer",
-            "description": "Number of permanent dismissals removed by Undismiss",
-            "x-go-type-skip-optional-pointer": true
           },
           "Unit": {
             "allOf": [
@@ -81226,7 +81184,7 @@
                 "type": "string"
               }
             },
-            "description": "The path's own annotations other than guards, their inheritance and conflict dismissals, by kind. The field's Guards are those that apply to it, its ancestors' and its resource's included.",
+            "description": "The path's own annotations other than guards and their inheritance, by kind. The field's Guards are those that apply to it, its ancestors' and its resource's included.",
             "x-go-type-skip-optional-pointer": true
           },
           "Changes": {
@@ -81244,14 +81202,6 @@
               }
             ],
             "description": "The comments the unit's configuration has about the field: above it, at the end of its line, and below it. Absent when it has none."
-          },
-          "ConflictDismissals": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BlameConflictDismissal"
-            },
-            "description": "Every conflict dismissal covering the field, each with the Path it is recorded at: the field's, a pattern naming it, or empty for one on its resource as a whole.",
-            "x-go-type-skip-optional-pointer": true
           },
           "Field": {
             "allOf": [
@@ -81782,6 +81732,11 @@
           "Partial": {
             "type": "boolean",
             "description": "The bundle is part of what its source owns: Units the source owns that it leaves out are left alone rather than emptied.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Replace": {
+            "type": "boolean",
+            "description": "Replace each Unit of a file in the bundle with what the file states, rather than merging the file's changes since the last upload into it: a change made in ConfigHub since, by a function, an edit or a Link, is overwritten unless it is guarded, and a Unit is written even when the file has not changed. Entity documents are always merged.",
             "x-go-type-skip-optional-pointer": true
           },
           "Source": {

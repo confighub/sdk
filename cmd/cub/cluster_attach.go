@@ -1386,12 +1386,21 @@ func clusterBootstrapApps(out io.Writer, spec clusterAttachSpec, inst clusterIns
 	if err := clusterWaitUnitTriggers(appsSpaceID, rootUnitID); err != nil {
 		return result, err
 	}
+	// What goes in the cluster is the Unit's configuration, as the Release has
+	// it, and not the manifest it was created from: a Trigger may have changed
+	// it, and a root without that change may not be able to apply the
+	// Release that has it (on a Flux that gives a Kustomization naming no
+	// serviceAccountName no rights, for one).
+	rootData, err := fetchUnitData(appsSpaceID, rootUnitID)
+	if err != nil {
+		return result, fmt.Errorf("read the root Unit's configuration: %w", err)
+	}
 	if err := clusterPublishRelease(appsSpaceID); err != nil {
 		return result, err
 	}
 
 	fmt.Fprintln(out, "Bootstrapping the root via kubectl (the only kubectl-apply moment)...")
-	if err := clusterKubectlApply(ctx, kubeconfigPath, rootManifest, out); err != nil {
+	if err := clusterKubectlApply(ctx, kubeconfigPath, []byte(rootData), out); err != nil {
 		return result, err
 	}
 

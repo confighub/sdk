@@ -58,7 +58,7 @@ func unitUnarchiveCmdRun(cmd *cobra.Command, args []string) error {
 		return cubapi.InterpretErrorGeneric(err, res)
 	}
 	if !quiet && !isAlternativeOutput() {
-		tprint("Successfully unarchived unit %s (%s)%s", args[0], unitDetails.Unit.UnitID, keptSlugNote(*res.JSON200))
+		tprint("Successfully unarchived unit %s (%s)%s", args[0], unitDetails.Unit.UnitID, unarchiveNote(*res.JSON200))
 	}
 	renderPayload(res.JSON200)
 	return nil
@@ -101,8 +101,8 @@ func displayBulkUnarchiveResults(entityName string, responses []goclientnew.Unar
 			}
 			continue
 		}
-		if !quiet && !isAlternativeOutput() && (verbose || response.KeptSlug != "") {
-			fmt.Printf("Successfully unarchived %s: %s%s\n", entityName, response.Message, keptSlugNote(response))
+		if !quiet && !isAlternativeOutput() && (verbose || unarchiveNote(response) != "") {
+			fmt.Printf("Successfully unarchived %s: %s%s\n", entityName, response.Message, unarchiveNote(response))
 		}
 	}
 	if !quiet && !isAlternativeOutput() {
@@ -117,11 +117,16 @@ func displayBulkUnarchiveResults(entityName string, responses []goclientnew.Unar
 	return nil
 }
 
-// keptSlugNote says that an unarchived entity kept the slug the archive gave it, because another
-// entity has taken the one it had.
-func keptSlugNote(response goclientnew.UnarchiveResponse) string {
-	if response.KeptSlug == "" {
-		return ""
+// unarchiveNote says what an unarchive did besides bring the entity back: that it kept the slug the
+// archive gave it, because another entity has taken the one it had, and that a link no longer
+// follows the link it was copied from, which is archived or deleted.
+func unarchiveNote(response goclientnew.UnarchiveResponse) string {
+	note := ""
+	if response.KeptSlug != "" {
+		note += fmt.Sprintf("; slug %s is in use, so it keeps the slug made from its ID", response.KeptSlug)
 	}
-	return fmt.Sprintf("; slug %s is in use, so it keeps the slug made from its ID", response.KeptSlug)
+	if response.ClearedUpstreamLinkID != nil {
+		note += fmt.Sprintf("; link %s it was copied from is archived or deleted, so it is now its space's own link, which promotion leaves in place", *response.ClearedUpstreamLinkID)
+	}
+	return note
 }

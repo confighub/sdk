@@ -225,10 +225,10 @@ func TestOrderSpacesByUpstream(t *testing.T) {
 	}
 	assert.Equal(t, []string{"a", "d", "c", "b"}, slugs(OrderSpacesByUpstream([]*goclientnew.ExtendedSpace{
 		space(c, "c", &a, nil),
-		space(b, "b", nil, map[string]string{AnnotationUpstreamSpaceID: c.String()}),
+		space(b, "b", &c, nil),
 		space(a, "a", &base, nil),
-		space(d, "d", nil, nil),
-	})), "each after its upstream, which is by the annotation for b; otherwise as given")
+		space(d, "d", nil, map[string]string{"UpstreamSpaceID": c.String()}),
+	})), "each after its upstream; an annotation names none, so d stays as given")
 
 	assert.Equal(t, []string{"c", "a", "b"}, slugs(OrderSpacesByUpstream([]*goclientnew.ExtendedSpace{
 		space(a, "a", &b, nil),

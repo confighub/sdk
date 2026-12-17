@@ -92,12 +92,13 @@ The server reconciles each variant with that upstream:
      that already points into this variant is left alone rather than copied into it. A link the
      variant has with no record of being copied, connecting the same units the same way, is
      adopted as the copy rather than duplicated. A copied link whose upstream link has since been
-     archived or deleted is archived, and the guards it set are taken off the unit it writes; it
-     can be unarchived with "cub link unarchive".
+     archived or deleted is archived, and the guards it set are taken off the unit it writes. To
+     keep it, unarchive it with "cub link unarchive": it then becomes the variant's own link,
+     which promoting again leaves in place.
 
 The output counts the units upgraded, added, emptied, and revived in each space, and reports
-any that failed; --verbose also counts the units marked, lists the units added and those left
-out, and reports the links copied and archived.
+the links copied and archived, and any that failed; --verbose also counts the units marked, lists
+the units added and those left out, and reports the links adopted and those not copied.
 
 Promoting again changes nothing. Use --dry-run to preview what would be upgraded and added, and
 add -o mutations to see the changes, including the content of the units that would be added. To
@@ -354,8 +355,6 @@ func variantPromoteCmdRun(cmd *cobra.Command, args []string) error {
 		req.WhereSpace = fmt.Sprintf("SpaceID = '%s'", space.Space.SpaceID)
 		if upstream := space.Space.UpstreamSpaceID; upstream != nil {
 			changeOrderSpaceID = upstream.String()
-		} else if upstream := space.Space.Annotations[AnnotationUpstreamSpaceID]; upstream != "" {
-			changeOrderSpaceID = upstream
 		}
 		// The helpers that render mutations resolve units through the selected space.
 		selectedSpaceID = space.Space.SpaceID.String()
@@ -552,8 +551,8 @@ func displayPromoteResult(result *goclientnew.PromoteResult, dryRun bool) {
 }
 
 // displayPromoteSpaceSummary prints one space's units by what was done to them: the failures and
-// the units upgraded, added, emptied, and revived, and with --verbose the units marked, the slugs
-// added and left out, and the links copied.
+// the units upgraded, added, emptied, and revived, and the links copied and archived, and with
+// --verbose the units marked, the slugs added and left out, and the links adopted and not copied.
 func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChangeOrder, dryRun bool) {
 	counts := map[string]int{}
 	var clones, outside []string
@@ -631,28 +630,33 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	default:
 		tprint("%s %d unit(s) from upstream", addVerb, len(clones))
 	}
-	// A link that failed to copy is still reported: promoteResultError returns it.
-	if !verbose {
-		return
-	}
-	for _, slug := range clones {
-		tprint("  + %s", slug)
-	}
-	if n := noChange[promoteUnitActionUpgrade] + noChange[promoteUnitActionResolve]; n > 0 {
-		tprint("%d unit(s) already had the change, and were marked without a new revision", n)
-	}
-	if n := counts[promoteUnitActionMark] - createdInSpace; n > 0 {
-		tprint("Marked %d unit(s) the change order covers and carries no changes for", n)
-	}
-	if createdInSpace > 0 {
-		tprint("Marked %d unit(s) created in this space as part of the change order", createdInSpace)
-	}
-	if len(outside) > 0 {
-		tprint("Leaving %d upstream unit(s) outside the change order uncloned; promote without --change-order to add them:", len(outside))
-		for _, slug := range outside {
-			tprint("  - %s", slug)
+	if verbose {
+		for _, slug := range clones {
+			tprint("  + %s", slug)
+		}
+		if n := noChange[promoteUnitActionUpgrade] + noChange[promoteUnitActionResolve]; n > 0 {
+			tprint("%d unit(s) already had the change, and were marked without a new revision", n)
+		}
+		if n := counts[promoteUnitActionMark] - createdInSpace; n > 0 {
+			tprint("Marked %d unit(s) the change order covers and carries no changes for", n)
+		}
+		if createdInSpace > 0 {
+			tprint("Marked %d unit(s) created in this space as part of the change order", createdInSpace)
+		}
+		if len(outside) > 0 {
+			tprint("Leaving %d upstream unit(s) outside the change order uncloned; promote without --change-order to add them:", len(outside))
+			for _, slug := range outside {
+				tprint("  - %s", slug)
+			}
 		}
 	}
+	displayPromoteSpaceLinks(space, dryRun)
+}
+
+// displayPromoteSpaceLinks reports the links copied and archived, which change the variant as
+// upgrading units does, and with --verbose the links adopted and those not copied. A link that
+// failed is reported without --verbose too: promoteResultError returns it.
+func displayPromoteSpaceLinks(space *goclientnew.PromoteSpaceResult, dryRun bool) {
 	links, adopted := 0, 0
 	var skippedLinks, archived []string
 	for _, link := range space.Links {
@@ -667,7 +671,7 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 		case link.Action == promoteLinkActionArchive:
 			archived = append(archived, fmt.Sprintf("%s: %s", link.Slug, reasonMessage(link.Message, link.Reason)))
 		}
-		if link.Error != nil {
+		if link.Error != nil && verbose {
 			if link.Action == promoteLinkActionArchive {
 				tprint("Failed to archive link %s", link.Slug)
 			} else {
@@ -683,6 +687,19 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 			tprint("Copied %d link(s) from upstream", links)
 		}
 	}
+	if len(archived) > 0 {
+		if dryRun {
+			tprint("Would archive %d link(s) copied from links archived or deleted upstream:", len(archived))
+		} else {
+			tprint("Archived %d link(s) copied from links archived or deleted upstream:", len(archived))
+		}
+		for _, line := range archived {
+			tprint("  - %s", line)
+		}
+	}
+	if !verbose {
+		return
+	}
 	if adopted > 0 {
 		if dryRun {
 			tprint("Would record %d existing link(s) as the copies of the upstream links they match", adopted)
@@ -693,16 +710,6 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	if len(skippedLinks) > 0 {
 		tprint("Not copying %d link(s):", len(skippedLinks))
 		for _, line := range skippedLinks {
-			tprint("  - %s", line)
-		}
-	}
-	if len(archived) > 0 {
-		if dryRun {
-			tprint("Would archive %d link(s) copied from links archived or deleted upstream:", len(archived))
-		} else {
-			tprint("Archived %d link(s) copied from links archived or deleted upstream:", len(archived))
-		}
-		for _, line := range archived {
 			tprint("  - %s", line)
 		}
 	}

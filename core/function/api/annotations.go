@@ -45,12 +45,6 @@ const (
 	// the Guard kind alone and treats an inherited guard exactly as a local one. Only what copies
 	// guards between Units reads this.
 	AnnotationKindGuardInherited AnnotationKind = "GuardInherited"
-	// AnnotationKindConflictDismissal: the merge conflicts at a path that are understood and
-	// expected, so that a merge reporting one again does not leave it outstanding. Each key
-	// names a conflict reason, alone or with a guard key (see ConflictDismissalKey). Recorded by
-	// the conflicts API, never by a merge, and not carried to a clone: what a Unit has decided
-	// about its own conflicts is not a decision about its clones'.
-	AnnotationKindConflictDismissal AnnotationKind = "ConflictDismissal"
 )
 
 // registeredAnnotationKinds is the set a stored kind is validated against. An unknown kind is
@@ -58,9 +52,8 @@ const (
 // -- which is the failure mode of a schemaless side table, and the reason this is a closed set
 // rather than a convention.
 var registeredAnnotationKinds = map[AnnotationKind]struct{}{
-	AnnotationKindGuard:             {},
-	AnnotationKindGuardInherited:    {},
-	AnnotationKindConflictDismissal: {},
+	AnnotationKindGuard:          {},
+	AnnotationKindGuardInherited: {},
 }
 
 // AnnotationKindIsRegistered reports whether a kind is one this build understands.
@@ -276,8 +269,8 @@ func HasPathAnnotations(list PathAnnotationList) bool {
 
 // HasGuards reports whether a table holds any guard. It is what the guard filter shortcuts on,
 // rather than HasPathAnnotations: a table holding only other kinds of annotation has nothing
-// for an operation to be cleared for, and a Unit that has recorded a conflict dismissal must not
-// start paying for a filter that can withhold nothing.
+// for an operation to be cleared for, and a Unit with none must not start paying for a filter
+// that can withhold nothing.
 func HasGuards(list PathAnnotationList) bool {
 	for i := range list {
 		if len(list[i].ResourceAnnotations[AnnotationKindGuard]) > 0 {
@@ -292,45 +285,11 @@ func HasGuards(list PathAnnotationList) bool {
 	return false
 }
 
-// WithoutAnnotationKind returns a copy of a table with every annotation of one kind removed, and
-// the entries left with nothing dropped.
-func WithoutAnnotationKind(list PathAnnotationList, kind AnnotationKind) PathAnnotationList {
-	if list == nil {
-		return nil
-	}
-	cloned := ClonePathAnnotationList(list)
-	kept := cloned[:0]
-	for i := range cloned {
-		entry := cloned[i]
-		delete(entry.ResourceAnnotations, kind)
-		if len(entry.ResourceAnnotations) == 0 {
-			entry.ResourceAnnotations = nil
-		}
-		for path, annotations := range entry.PathAnnotationMap {
-			delete(annotations, kind)
-			if len(annotations) == 0 {
-				delete(entry.PathAnnotationMap, path)
-			}
-		}
-		if len(entry.PathAnnotationMap) == 0 {
-			entry.PathAnnotationMap = nil
-		}
-		if entry.ResourceAnnotations == nil && entry.PathAnnotationMap == nil {
-			continue
-		}
-		kept = append(kept, entry)
-	}
-	if len(kept) == 0 {
-		return nil
-	}
-	return kept
-}
-
 // InheritedGuards returns a copy of a table holding only its inherited guards, each with its
 // marker, and the entries left with nothing dropped. It is what a clone takes from the Unit it is
 // cloned from, and what a merge diffs to find the guard changes to carry downstream: the guards
-// that are policy about the configuration, and none of the ones about the source Unit itself --
-// its local guards and its conflict dismissals.
+// that are policy about the configuration, and none of the ones about the source Unit itself:
+// its local guards.
 func InheritedGuards(list PathAnnotationList) PathAnnotationList {
 	if list == nil {
 		return nil
@@ -799,7 +758,7 @@ func (c Clearance) Admits(guards map[string]string) (bool, WithheldGuard) {
 // person deciding the conflict is understood has to have been told every reason: a conflict that
 // named one of two would be dismissed for that one, and the other would never be seen. And in key
 // order rather than as the guards map iterates, so that the same write withheld twice reports
-// the same guards in the same order -- which is what lets a recorded dismissal recognize it.
+// the same guards in the same order.
 func (c Clearance) Withheld(guards map[string]string) []WithheldGuard {
 	if len(guards) == 0 {
 		return nil

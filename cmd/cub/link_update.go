@@ -258,8 +258,8 @@ func runBulkLinkUpdate(cmd *cobra.Command) error {
 	}
 
 	if !flagPopulateModelFromStdin && flagFilename == "" && len(label) == 0 && len(deleteGate) == 0 && len(permissionFlag) == 0 && !hasMetadataFlags() && !hasLinkFieldFlags(cmd) && !linkReverse &&
-		!backingUnitArgs.withBackingUnits {
-		return fmt.Errorf("bulk patch requires one of: --from-stdin, --filename, --label, --annotation, --display-name, --hidden-reason, --set, --unset, --delete-gate, --permission, --reverse, --with-backing-units, or link field flags")
+		!backingUnitArgs.withBackingUnits && !backingUnitArgs.fromBackingUnits {
+		return fmt.Errorf("bulk patch requires one of: --from-stdin, --filename, --label, --annotation, --display-name, --hidden-reason, --set, --unset, --delete-gate, --permission, --reverse, --with-backing-units, --from-backing-units, or link field flags")
 	}
 
 	effectiveWhere, err := buildLinkBulkEffectiveWhere(linkIdentifiers, where, selectedSpaceID)

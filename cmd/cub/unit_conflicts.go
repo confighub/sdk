@@ -5,8 +5,6 @@ package main
 
 import (
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	"github.com/confighub/sdk/core/cubapi"
@@ -16,7 +14,7 @@ import (
 )
 
 var unitConflictsCmd = &cobra.Command{
-	Use:   "conflicts <unit-slug> [--apply [--clearance CLEARANCE]... | --dismiss [--permanent] | --undismiss] [--reason REASON] [--path PATH] [--resource NAME] [--resource-type TYPE] [--guard KEY[=VALUE]]...",
+	Use:   "conflicts <unit-slug> [--apply [--clearance CLEARANCE]... | --dismiss] [--reason REASON] [--path PATH] [--resource NAME] [--resource-type TYPE] [--guard KEY[=VALUE]]...",
 	Short: "Show, apply, or dismiss a unit's outstanding merge conflicts",
 	Long: `Work with the parts of the last merge's patch that were not applied.
 
@@ -63,8 +61,7 @@ response of the request that ran it. A later merge adds its own, replacing a
 conflict about the same path, and drops one whose source has come to agree with
 this unit at the path; a merge that lands cleanly does not clear the others.
 
-With no flags this lists the outstanding conflicts, and the dismissals recorded
-with --permanent. --apply replays the changes they withheld, with
+With no flags this lists the outstanding conflicts. --apply replays the changes they withheld, with
 --where-mutation and subtraction set aside so neither filters them out a second
 time; guards still apply, and --clearance says which the applied changes are
 cleared for. Unlike an edit, an apply is not cleared for Override guards unless
@@ -77,28 +74,13 @@ nothing.
 --resource names a resource by its whole name (prod/web, or /web for a
 cluster-scoped resource) or a name it had before a rename. A name without a
 namespace (web) is a filter instead, selecting the resource of that name in
-every namespace; --permanent and --undismiss refuse one that matches more than
-one resource. --resource-type tells apart resources that
-share a name, as a Deployment and a Service named for their app do; it matches
+every namespace. --resource-type tells apart resources that share a name, as a Deployment and a Service named for their app do; it matches
 the type in any API version. --path names an element of a list by its position
 in this unit (spec.data.0.secretKey), by merge key
 (spec.template.spec.containers.?name=main.image), or as the conflict shows it,
 and * stands for any one list element or map key (spec.data.*.secretKey).
 --guard, repeatable, names a guard as key or key=value, and selects a Guarded or
 GuardWithheld conflict when it names every guard the conflict lists.
-
---dismiss --permanent also records the selection on the unit, so that a later
-merge reporting a conflict it covers leaves that conflict dismissed rather than
-outstanding: for a value this unit overrides on purpose, or a guard that is
-meant to withhold what the upstream sends. Each recorded dismissal is about one
-resource and one reason, so --permanent needs --resource and --reason, and
---guard for a Guarded or GuardWithheld conflict to dismiss only what those
-guards withheld. Without --path it covers every path of the resource. The merge's
-revision keeps the conflicts it reported, and a revision of its own records
-their dismissal. --undismiss removes recorded dismissals of a --resource, for
---reason and --guard, or for every reason without them: without --path, the one
-on the resource as a whole; with --path '*', every one; with a path, the one
-recorded at that path, a pattern such as containers.*.image included.
 
 Applying changes the configuration data, so the unit goes through the same
 trigger pass as any other change and may pick up a ValidationError. --wait, on by
@@ -129,20 +111,6 @@ Examples:
   # The same, naming the resource without its namespace and the element by position
   cub unit conflicts my-unit --dismiss --resource app --path spec.data.0.secretKey
 
-  # Stop reporting the upstream's replica count: this unit sets its own
-  cub unit conflicts my-unit --dismiss --permanent --resource web --reason Subtracted \
-    --path spec.replicas
-
-  # Stop reporting values withheld only by the platform team's guard, at any element
-  cub unit conflicts my-unit --dismiss --permanent --resource web --reason Guarded \
-    --guard owner=platform --path 'spec.template.spec.containers.*.image'
-
-  # Report the replica count again
-  cub unit conflicts my-unit --undismiss --resource web --path spec.replicas
-
-  # Remove every dismissal recorded on the resource
-  cub unit conflicts my-unit --undismiss --resource web --path '*'
-
   # Which units in the space merged with paths the patch could not locate?
   cub unit list --where "Conflicts.*.Reason = 'UnresolvedPath'"
 ` + "```" + `
@@ -154,9 +122,7 @@ Examples:
 var (
 	conflictsApply        bool
 	conflictsDismiss      bool
-	conflictsPermanent    bool
 	conflictsChangeSet    string
-	conflictsUndismiss    bool
 	conflictsReason       string
 	conflictsPath         string
 	conflictsResourceName string
@@ -180,10 +146,6 @@ func init() {
 		"apply the changes the selected conflicts withheld")
 	unitConflictsCmd.Flags().BoolVar(&conflictsDismiss, "dismiss", false,
 		"drop the selected conflicts without changing the configuration data")
-	unitConflictsCmd.Flags().BoolVar(&conflictsPermanent, "permanent", false,
-		"with --dismiss, also dismiss what the selection covers whenever a later merge reports it")
-	unitConflictsCmd.Flags().BoolVar(&conflictsUndismiss, "undismiss", false,
-		"remove dismissals recorded with --permanent, so the conflicts they covered are reported again")
 	unitConflictsCmd.Flags().StringVar(&conflictsReason, "reason", "",
 		"select conflicts with this reason: "+conflictReasonsHelp())
 	unitConflictsCmd.Flags().StringVar(&conflictsPath, "path", "",
@@ -206,34 +168,19 @@ func init() {
 }
 
 func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
-	actions := 0
-	for _, set := range []bool{conflictsApply, conflictsDismiss, conflictsUndismiss} {
-		if set {
-			actions++
-		}
-	}
-	if actions > 1 {
-		return fmt.Errorf("--apply, --dismiss, and --undismiss are mutually exclusive")
+	if conflictsApply && conflictsDismiss {
+		return fmt.Errorf("--apply and --dismiss are mutually exclusive")
 	}
 	if len(conflictsClearance) > 0 && !conflictsApply {
 		return fmt.Errorf("--clearance says what applied changes are cleared for, so it goes with --apply")
 	}
-	if conflictsPermanent && !conflictsDismiss {
-		return fmt.Errorf("--permanent records what --dismiss dismisses, so it goes with --dismiss")
-	}
 	selecting := conflictsReason != "" || conflictsPath != "" || conflictsResourceName != "" || conflictsResourceType != "" ||
 		len(conflictsGuards) > 0
-	if selecting && actions == 0 {
-		return fmt.Errorf("--reason, --path, --resource, --resource-type, and --guard select which conflicts to --apply, --dismiss, or --undismiss")
-	}
-	if (conflictsPermanent || conflictsUndismiss) && conflictsResourceName == "" {
-		return fmt.Errorf("a recorded dismissal is about one resource: name it with --resource")
-	}
-	if conflictsPermanent && conflictsReason == "" {
-		return fmt.Errorf("a recorded dismissal is about one reason: name it with --reason")
+	if selecting && !conflictsApply && !conflictsDismiss {
+		return fmt.Errorf("--reason, --path, --resource, --resource-type, and --guard select which conflicts to --apply or --dismiss")
 	}
 
-	if actions == 0 {
+	if !conflictsApply && !conflictsDismiss {
 		return listUnitConflicts(args[0])
 	}
 
@@ -241,12 +188,9 @@ func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	body := goclientnew.UnitConflictsRequest{Action: "Dismiss", Permanent: conflictsPermanent}
-	switch {
-	case conflictsApply:
+	body := goclientnew.UnitConflictsRequest{Action: "Dismiss"}
+	if conflictsApply {
 		body.Action = "Apply"
-	case conflictsUndismiss:
-		body.Action = "Undismiss"
 	}
 	body.DryRun = dryRun
 	if body.ChangeSetID, err = resolveOptionalChangeSetID(conflictsChangeSet, configUnit.Unit.SpaceID.String()); err != nil {
@@ -302,26 +246,7 @@ func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
 			fmt.Printf("%s %d merge %s on unit %s\n",
 				verb, resp.Dismissed, plural("conflict", resp.Dismissed), args[0])
 		}
-		if resp.Recorded > 0 {
-			verb = "Recorded"
-			if dryRun {
-				verb = "Would record"
-			}
-			fmt.Printf("%s %d conflict %s on unit %s\n",
-				verb, resp.Recorded, plural("dismissal", resp.Recorded), args[0])
-		}
-		if resp.Removed > 0 {
-			verb = "Removed"
-			if dryRun {
-				verb = "Would remove"
-			}
-			fmt.Printf("%s %d conflict %s on unit %s\n",
-				verb, resp.Removed, plural("dismissal", resp.Removed), args[0])
-		}
-		switch {
-		case conflictsUndismiss && resp.Removed == 0:
-			fmt.Printf("No matching recorded dismissals on unit %s\n", args[0])
-		case !conflictsUndismiss && resp.Applied == 0 && resp.Dismissed == 0 && resp.Recorded == 0:
+		if resp.Applied == 0 && resp.Dismissed == 0 {
 			fmt.Printf("No matching outstanding conflicts on unit %s\n", args[0])
 		}
 	}
@@ -330,7 +255,7 @@ func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
 		tprintRaw("")
 		displayUnitChanges(args[0], "apply withheld merge changes", resp.Diff)
 	}
-	if !dryRun && wait && resp.Unit != nil && (resp.Applied > 0 || resp.Dismissed > 0 || resp.Recorded > 0 || resp.Removed > 0) {
+	if !dryRun && wait && resp.Unit != nil && (resp.Applied > 0 || resp.Dismissed > 0) {
 		printAwaitingTriggers()
 		awaitWrittenUnit(resp.Unit, resp.Unit.HeadRevisionNum)
 	}
@@ -346,7 +271,7 @@ func unitConflictsCmdRun(_ *cobra.Command, args []string) error {
 }
 
 func listUnitConflicts(slug string) error {
-	configUnit, err := resolveUnit(slug, selectedSpaceID, "UnitID,SpaceID,Conflicts,PathAnnotations")
+	configUnit, err := resolveUnit(slug, selectedSpaceID, "UnitID,SpaceID,Conflicts")
 	if err != nil {
 		return err
 	}
@@ -364,53 +289,7 @@ func listUnitConflicts(slug string) error {
 	} else {
 		displayConflicts(conflicts)
 	}
-	if configUnit.Unit.PathAnnotations != nil {
-		if dismissals := conflictDismissalRows(*configUnit.Unit.PathAnnotations); len(dismissals) > 0 {
-			fmt.Printf("\nDismissed whenever a merge reports them:\n")
-			table := tableView()
-			table.SetHeader([]string{"Resource", "Type", "Path", "Reason", "Guard"})
-			for _, row := range dismissals {
-				table.Append(row)
-			}
-			table.Render()
-		}
-	}
 	return nil
-}
-
-// conflictDismissalRows lists the dismissals a unit has recorded, one row per reason, or per
-// reason and guard, at each path, in resource and path order.
-func conflictDismissalRows(annotations goclientnew.PathAnnotationList) [][]string {
-	kind := string(api.AnnotationKindConflictDismissal)
-	var rows [][]string
-	appendRows := func(resource *goclientnew.ResourceInfo, path string, entries map[string]string) {
-		resourceName, resourceType := "", ""
-		if resource != nil {
-			resourceName, resourceType = resource.ResourceName, resource.ResourceType
-		}
-		if path == "" {
-			path = "(any)"
-		}
-		for _, key := range slices.Sorted(maps.Keys(entries)) {
-			reason, guard := api.ParseConflictDismissalKey(key)
-			if guard != "" && entries[key] != "" {
-				guard += "=" + entries[key]
-			}
-			rows = append(rows, []string{resourceName, resourceType, path, string(reason), guard})
-		}
-	}
-	for _, entry := range annotations {
-		if entry.ResourceAnnotations != nil {
-			appendRows(entry.Resource, "", (*entry.ResourceAnnotations)[kind])
-		}
-		if entry.PathAnnotationMap == nil {
-			continue
-		}
-		for _, path := range slices.Sorted(maps.Keys(entry.PathAnnotationMap)) {
-			appendRows(entry.Resource, path, entry.PathAnnotationMap[path][kind])
-		}
-	}
-	return rows
 }
 
 // displayConflicts prints one line per conflict: why it was dropped, what it would have

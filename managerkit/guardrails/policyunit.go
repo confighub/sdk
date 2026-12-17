@@ -19,7 +19,7 @@ import (
 const AdmissionPolicyFunction = "vet-validating-admission-policy"
 
 // PolicyOtherData is the OtherData key AdmissionPolicyFunction reads its policies under, and
-// the key of the Unit in a Trigger's OtherUnitIDs.
+// the key of the Unit in a Trigger's OtherUnits.
 const PolicyOtherData = "policy"
 
 // PolicyUnitAnnotation records on the Trigger of a rule installed with --policy-unit the Unit
@@ -76,11 +76,11 @@ func (p Pack) policyUnitRule(ctx context.Context, client *cubapi.Client, policyS
 		}
 	}
 	return Rule{
-		Slug:         slug,
-		DisplayName:  "Admission policies of " + slug,
-		Description:  fmt.Sprintf("Fails a resource that a ValidatingAdmissionPolicy of %s denies, for the resources its bindings select, as the policy would at admission.", ref),
-		Function:     AdmissionPolicyFunction,
-		OtherUnitIDs: map[string]goclientnew.UUID{PolicyOtherData: u.Unit.UnitID},
-		PolicyUnit:   space + "/" + slug,
+		Slug:        slug,
+		DisplayName: "Admission policies of " + slug,
+		Description: fmt.Sprintf("Fails a resource that a ValidatingAdmissionPolicy of %s denies, for the resources its bindings select, as the policy would at admission.", ref),
+		Function:    AdmissionPolicyFunction,
+		OtherUnits:  map[string]string{PolicyOtherData: space + "/" + slug},
+		PolicyUnit:  space + "/" + slug,
 	}, nil
 }

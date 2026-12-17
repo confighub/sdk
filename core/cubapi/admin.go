@@ -28,7 +28,9 @@
 // because leaving it out is how a caller says "not mine". Clearing one is a job
 // for the CLI or the API, not for a declaration in code. Nor does an Ensure
 // preserve a hand edit -- a field the description names is set to what the
-// description says.
+// description says, and a list it names replaces the list there. [ApplyEntities]
+// writes through the entity's backing Unit instead, and keeps a hand edit the
+// description did not change.
 //
 // # Backing Units
 //

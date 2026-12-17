@@ -10,7 +10,7 @@ package api
 // A Link keeps the bindings someone stated, in ManualBindings, apart from the ones resolution
 // finds and maintains, in Bindings, so the list a Binding is in says which kind it is.
 type Binding struct {
-	Key string `json:",omitempty" description:"Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters."`
+	Key string `json:",omitempty" description:"Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and path the binding writes (NeededResource and NeededPath). Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters."`
 
 	AttributeName AttributeName `json:",omitempty" swaggertype:"string" description:"Shared attribute name that matched the need to the provide"`
 

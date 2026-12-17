@@ -3,11 +3,13 @@ mergeKey	*	metadata.ownerReferences	uid
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.hostAliases	ip
@@ -15,20 +17,24 @@ mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.imag
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.resourceClaims	name
+mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.schedulingGates	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.hostAliases	ip
@@ -36,20 +42,24 @@ mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.resourceClaims	name
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.schedulingGates	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.hostAliases	ip
@@ -57,9 +67,11 @@ mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ima
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.env	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.resourceClaims	name
+mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.resources.claims	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.schedulingGates	name
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes	name
@@ -74,11 +86,13 @@ mergeKey	apiextensions.k8s.io/v1/CustomResourceDefinition	spec.versions.*.schema
 mergeKey	apps/v1/DaemonSet	spec.template.spec.containers	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.containers.*.env	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	apps/v1/DaemonSet	spec.template.spec.containers.*.resources.claims	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.hostAliases	ip
@@ -86,20 +100,24 @@ mergeKey	apps/v1/DaemonSet	spec.template.spec.imagePullSecrets	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.env	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/DaemonSet	spec.template.spec.resourceClaims	name
+mergeKey	apps/v1/DaemonSet	spec.template.spec.resources.claims	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.schedulingGates	name
 mergeKey	apps/v1/DaemonSet	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	apps/v1/DaemonSet	spec.template.spec.volumes	name
 mergeKey	apps/v1/Deployment	spec.template.spec.containers	name
 mergeKey	apps/v1/Deployment	spec.template.spec.containers.*.env	name
 mergeKey	apps/v1/Deployment	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	apps/v1/Deployment	spec.template.spec.containers.*.resources.claims	name
 mergeKey	apps/v1/Deployment	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	apps/v1/Deployment	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers	name
 mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/Deployment	spec.template.spec.hostAliases	ip
@@ -107,20 +125,24 @@ mergeKey	apps/v1/Deployment	spec.template.spec.imagePullSecrets	name
 mergeKey	apps/v1/Deployment	spec.template.spec.initContainers	name
 mergeKey	apps/v1/Deployment	spec.template.spec.initContainers.*.env	name
 mergeKey	apps/v1/Deployment	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/Deployment	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	apps/v1/Deployment	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/Deployment	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/Deployment	spec.template.spec.resourceClaims	name
+mergeKey	apps/v1/Deployment	spec.template.spec.resources.claims	name
 mergeKey	apps/v1/Deployment	spec.template.spec.schedulingGates	name
 mergeKey	apps/v1/Deployment	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	apps/v1/Deployment	spec.template.spec.volumes	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.env	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.resources.claims	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.hostAliases	ip
@@ -128,20 +150,24 @@ mergeKey	apps/v1/ReplicaSet	spec.template.spec.imagePullSecrets	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.env	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.resourceClaims	name
+mergeKey	apps/v1/ReplicaSet	spec.template.spec.resources.claims	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.schedulingGates	name
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	apps/v1/ReplicaSet	spec.template.spec.volumes	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.containers	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.containers.*.env	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	apps/v1/StatefulSet	spec.template.spec.containers.*.resources.claims	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.hostAliases	ip
@@ -149,9 +175,11 @@ mergeKey	apps/v1/StatefulSet	spec.template.spec.imagePullSecrets	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.env	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	apps/v1/StatefulSet	spec.template.spec.resourceClaims	name
+mergeKey	apps/v1/StatefulSet	spec.template.spec.resources.claims	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.schedulingGates	name
 mergeKey	apps/v1/StatefulSet	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	apps/v1/StatefulSet	spec.template.spec.volumes	name
@@ -159,11 +187,13 @@ mergeKey	apps/v1/StatefulSet	spec.volumeClaimTemplates.*.metadata.ownerReference
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.env	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.resources.claims	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.hostAliases	ip
@@ -171,20 +201,24 @@ mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.imagePullSecrets	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.env	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.resourceClaims	name
+mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.resources.claims	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.schedulingGates	name
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.env	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.resources.claims	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.hostAliases	ip
@@ -192,20 +226,24 @@ mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.imagePullSecrets	n
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.env	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.resourceClaims	name
+mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.resources.claims	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.schedulingGates	name
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes	name
 mergeKey	batch/v1/Job	spec.template.spec.containers	name
 mergeKey	batch/v1/Job	spec.template.spec.containers.*.env	name
 mergeKey	batch/v1/Job	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	batch/v1/Job	spec.template.spec.containers.*.resources.claims	name
 mergeKey	batch/v1/Job	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	batch/v1/Job	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers	name
 mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	batch/v1/Job	spec.template.spec.hostAliases	ip
@@ -213,20 +251,132 @@ mergeKey	batch/v1/Job	spec.template.spec.imagePullSecrets	name
 mergeKey	batch/v1/Job	spec.template.spec.initContainers	name
 mergeKey	batch/v1/Job	spec.template.spec.initContainers.*.env	name
 mergeKey	batch/v1/Job	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	batch/v1/Job	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	batch/v1/Job	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	batch/v1/Job	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	batch/v1/Job	spec.template.spec.resourceClaims	name
+mergeKey	batch/v1/Job	spec.template.spec.resources.claims	name
 mergeKey	batch/v1/Job	spec.template.spec.schedulingGates	name
 mergeKey	batch/v1/Job	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	batch/v1/Job	spec.template.spec.volumes	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.dnsConfig.options	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.hostAliases	ip
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.imagePullSecrets	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.resourceClaims	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.schedulingGates	name
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
+mergeKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.dnsConfig.options	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.hostAliases	ip
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.imagePullSecrets	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.resourceClaims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.schedulingGates	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.scrapeClasses	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.thanos.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
+mergeKey	monitoring.coreos.com/v1/Prometheus	spec.volumes	name
+mergeKey	monitoring.coreos.com/v1/PrometheusRule	spec.groups	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.env	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.dnsConfig.options	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.hostAliases	ip
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.imagePullSecrets	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.resourceClaims	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.resources.claims	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.schedulingGates	name
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
+mergeKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.env	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.dnsConfig.options	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.hostAliases	ip
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.imagePullSecrets	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.env	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.ports	containerPort,protocol
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.resources.claims	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.volumeDevices	devicePath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.volumeMounts	mountPath
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.resourceClaims	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.resources.claims	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.schedulingGates	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.scrapeClasses	name
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
+mergeKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.env	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.resources.claims	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.hostAliases	ip
@@ -234,22 +384,36 @@ mergeKey	serving.knative.dev/v1/Service	spec.template.spec.imagePullSecrets	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.env	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.resourceClaims	name
+mergeKey	serving.knative.dev/v1/Service	spec.template.spec.resources.claims	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.schedulingGates	name
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	serving.knative.dev/v1/Service	spec.template.spec.volumes	name
 mergeKey	storage.k8s.io/v1/CSINode	spec.drivers	name
+mergeKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.imagePullSecrets	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.imagePullSecrets	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleContainer.env	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleContainer.resources.claims	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleInitContainer.env	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleInitContainer.resources.claims	name
+mergeKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.topologySpreadConstraints	topologyKey,whenUnsatisfiable
+mergeKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.container.env	name
+mergeKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.container.resources.claims	name
+mergeKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.imagePullSecrets	name
 mergeKey	v1/ComponentStatus	conditions	type
 mergeKey	v1/Pod	spec.containers	name
 mergeKey	v1/Pod	spec.containers.*.env	name
 mergeKey	v1/Pod	spec.containers.*.ports	containerPort,protocol
+mergeKey	v1/Pod	spec.containers.*.resources.claims	name
 mergeKey	v1/Pod	spec.containers.*.volumeDevices	devicePath
 mergeKey	v1/Pod	spec.containers.*.volumeMounts	mountPath
 mergeKey	v1/Pod	spec.ephemeralContainers	name
 mergeKey	v1/Pod	spec.ephemeralContainers.*.env	name
 mergeKey	v1/Pod	spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	v1/Pod	spec.ephemeralContainers.*.resources.claims	name
 mergeKey	v1/Pod	spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	v1/Pod	spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	v1/Pod	spec.hostAliases	ip
@@ -257,20 +421,24 @@ mergeKey	v1/Pod	spec.imagePullSecrets	name
 mergeKey	v1/Pod	spec.initContainers	name
 mergeKey	v1/Pod	spec.initContainers.*.env	name
 mergeKey	v1/Pod	spec.initContainers.*.ports	containerPort,protocol
+mergeKey	v1/Pod	spec.initContainers.*.resources.claims	name
 mergeKey	v1/Pod	spec.initContainers.*.volumeDevices	devicePath
 mergeKey	v1/Pod	spec.initContainers.*.volumeMounts	mountPath
 mergeKey	v1/Pod	spec.resourceClaims	name
+mergeKey	v1/Pod	spec.resources.claims	name
 mergeKey	v1/Pod	spec.schedulingGates	name
 mergeKey	v1/Pod	spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	v1/Pod	spec.volumes	name
 mergeKey	v1/PodTemplate	template.spec.containers	name
 mergeKey	v1/PodTemplate	template.spec.containers.*.env	name
 mergeKey	v1/PodTemplate	template.spec.containers.*.ports	containerPort,protocol
+mergeKey	v1/PodTemplate	template.spec.containers.*.resources.claims	name
 mergeKey	v1/PodTemplate	template.spec.containers.*.volumeDevices	devicePath
 mergeKey	v1/PodTemplate	template.spec.containers.*.volumeMounts	mountPath
 mergeKey	v1/PodTemplate	template.spec.ephemeralContainers	name
 mergeKey	v1/PodTemplate	template.spec.ephemeralContainers.*.env	name
 mergeKey	v1/PodTemplate	template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	v1/PodTemplate	template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	v1/PodTemplate	template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	v1/PodTemplate	template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	v1/PodTemplate	template.spec.hostAliases	ip
@@ -278,20 +446,24 @@ mergeKey	v1/PodTemplate	template.spec.imagePullSecrets	name
 mergeKey	v1/PodTemplate	template.spec.initContainers	name
 mergeKey	v1/PodTemplate	template.spec.initContainers.*.env	name
 mergeKey	v1/PodTemplate	template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	v1/PodTemplate	template.spec.initContainers.*.resources.claims	name
 mergeKey	v1/PodTemplate	template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	v1/PodTemplate	template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	v1/PodTemplate	template.spec.resourceClaims	name
+mergeKey	v1/PodTemplate	template.spec.resources.claims	name
 mergeKey	v1/PodTemplate	template.spec.schedulingGates	name
 mergeKey	v1/PodTemplate	template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	v1/PodTemplate	template.spec.volumes	name
 mergeKey	v1/ReplicationController	spec.template.spec.containers	name
 mergeKey	v1/ReplicationController	spec.template.spec.containers.*.env	name
 mergeKey	v1/ReplicationController	spec.template.spec.containers.*.ports	containerPort,protocol
+mergeKey	v1/ReplicationController	spec.template.spec.containers.*.resources.claims	name
 mergeKey	v1/ReplicationController	spec.template.spec.containers.*.volumeDevices	devicePath
 mergeKey	v1/ReplicationController	spec.template.spec.containers.*.volumeMounts	mountPath
 mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers	name
 mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.env	name
 mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.ports	containerPort,protocol
+mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.resources.claims	name
 mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.volumeDevices	devicePath
 mergeKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.volumeMounts	mountPath
 mergeKey	v1/ReplicationController	spec.template.spec.hostAliases	ip
@@ -299,9 +471,11 @@ mergeKey	v1/ReplicationController	spec.template.spec.imagePullSecrets	name
 mergeKey	v1/ReplicationController	spec.template.spec.initContainers	name
 mergeKey	v1/ReplicationController	spec.template.spec.initContainers.*.env	name
 mergeKey	v1/ReplicationController	spec.template.spec.initContainers.*.ports	containerPort,protocol
+mergeKey	v1/ReplicationController	spec.template.spec.initContainers.*.resources.claims	name
 mergeKey	v1/ReplicationController	spec.template.spec.initContainers.*.volumeDevices	devicePath
 mergeKey	v1/ReplicationController	spec.template.spec.initContainers.*.volumeMounts	mountPath
 mergeKey	v1/ReplicationController	spec.template.spec.resourceClaims	name
+mergeKey	v1/ReplicationController	spec.template.spec.resources.claims	name
 mergeKey	v1/ReplicationController	spec.template.spec.schedulingGates	name
 mergeKey	v1/ReplicationController	spec.template.spec.topologySpreadConstraints	topologyKey,whenUnsatisfiable
 mergeKey	v1/ReplicationController	spec.template.spec.volumes	name
@@ -542,6 +716,98 @@ exclusive	batch/v1/Job	spec.template.spec.initContainers.*.readinessProbe	exec,g
 exclusive	batch/v1/Job	spec.template.spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
 exclusive	batch/v1/Job	spec.template.spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
 exclusive	batch/v1/Job	spec.template.spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
+exclusive	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.containers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
+exclusive	monitoring.coreos.com/v1/Prometheus	spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
+exclusive	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.env.*	value,valueFrom		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.lifecycle.postStart	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.lifecycle.preStop	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.livenessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.readinessProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
+exclusive	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
 exclusive	policy/v1/PodDisruptionBudget	spec	maxUnavailable,minAvailable		
 exclusive	serving.knative.dev/v1/Service	spec.template.spec.containers.*.env.*	value,valueFrom		
 exclusive	serving.knative.dev/v1/Service	spec.template.spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
@@ -566,6 +832,7 @@ exclusive	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.rea
 exclusive	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.startupProbe	exec,grpc,httpGet,tcpSocket		
 exclusive	serving.knative.dev/v1/Service	spec.template.spec.resourceClaims.*	resourceClaimName,resourceClaimTemplateName		
 exclusive	serving.knative.dev/v1/Service	spec.template.spec.volumes.*	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
+exclusive	tailscale.com/v1alpha1/Connector	spec	hostname,hostnamePrefix		
 exclusive	v1/PersistentVolume	spec	awsElasticBlockStore,azureDisk,azureFile,cephfs,cinder,configMap,csi,downwardAPI,emptyDir,ephemeral,fc,flexVolume,flocker,gcePersistentDisk,gitRepo,glusterfs,hostPath,image,iscsi,nfs,persistentVolumeClaim,photonPersistentDisk,portworxVolume,projected,quobyte,rbd,scaleIO,secret,storageos,vsphereVolume		
 exclusive	v1/Pod	spec.containers.*.env.*	value,valueFrom		
 exclusive	v1/Pod	spec.containers.*.env.*.valueFrom	configMapKeyRef,fieldRef,fileKeyRef,resourceFieldRef,secretKeyRef		
@@ -654,6 +921,34 @@ mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.serviceAccountMetada
 mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.serviceAccountMetadata.labels.*
 mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.metadata.annotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.containers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.nodeSelector.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.overhead.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingListener	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.autoscalingListener.annotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.autoscalingListener.labels.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.ephemeralRunnerConfigSecretMetadata.annotations.*
@@ -675,22 +970,274 @@ mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerServiceAcco
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerServiceAccountMetadata.labels.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.metadata.annotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.containers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.ephemeralContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.initContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.nodeSelector.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.overhead.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.csi.volumeAttributes.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.flexVolume.options.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.listenerTemplate.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.metadata.annotations.*
 mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.containers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.nodeSelector.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.overhead.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	actions.github.com/v1alpha1/AutoscalingRunnerSet	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	apps/v1/DaemonSet	spec.template.metadata.annotations.*
 mapKey	apps/v1/DaemonSet	spec.template.metadata.labels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.containers.*.resources.limits.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.containers.*.resources.requests.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.nodeSelector.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.overhead.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.resources.limits.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.resources.requests.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	apps/v1/DaemonSet	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	apps/v1/Deployment	spec.template.metadata.annotations.*
 mapKey	apps/v1/Deployment	spec.template.metadata.labels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.containers.*.resources.limits.*
+mapKey	apps/v1/Deployment	spec.template.spec.containers.*.resources.requests.*
+mapKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	apps/v1/Deployment	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	apps/v1/Deployment	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	apps/v1/Deployment	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	apps/v1/Deployment	spec.template.spec.nodeSelector.*
+mapKey	apps/v1/Deployment	spec.template.spec.overhead.*
+mapKey	apps/v1/Deployment	spec.template.spec.resources.limits.*
+mapKey	apps/v1/Deployment	spec.template.spec.resources.requests.*
+mapKey	apps/v1/Deployment	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	apps/v1/Deployment	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	apps/v1/ReplicaSet	spec.template.metadata.annotations.*
 mapKey	apps/v1/ReplicaSet	spec.template.metadata.labels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.resources.limits.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.containers.*.resources.requests.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.nodeSelector.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.overhead.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.resources.limits.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.resources.requests.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	apps/v1/ReplicaSet	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	apps/v1/StatefulSet	spec.template.metadata.annotations.*
 mapKey	apps/v1/StatefulSet	spec.template.metadata.labels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.containers.*.resources.limits.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.containers.*.resources.requests.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.nodeSelector.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.overhead.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.resources.limits.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.resources.requests.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	apps/v1/StatefulSet	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	argoproj.io/v1alpha1/Rollout	spec.template.metadata.annotations.*
 mapKey	argoproj.io/v1alpha1/Rollout	spec.template.metadata.labels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.resources.limits.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.containers.*.resources.requests.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.nodeSelector.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.overhead.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.resources.limits.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.resources.requests.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	argoproj.io/v1alpha1/Rollout	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.metadata.annotations.*
 mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.metadata.labels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.resources.limits.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.containers.*.resources.requests.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.resources.limits.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.initContainers.*.resources.requests.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.nodeSelector.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.overhead.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.resources.limits.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.resources.requests.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	batch/v1/CronJob	spec.jobTemplate.spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	batch/v1/Job	spec.template.metadata.annotations.*
 mapKey	batch/v1/Job	spec.template.metadata.labels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.containers.*.resources.limits.*
+mapKey	batch/v1/Job	spec.template.spec.containers.*.resources.requests.*
+mapKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	batch/v1/Job	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	batch/v1/Job	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	batch/v1/Job	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	batch/v1/Job	spec.template.spec.nodeSelector.*
+mapKey	batch/v1/Job	spec.template.spec.overhead.*
+mapKey	batch/v1/Job	spec.template.spec.resources.limits.*
+mapKey	batch/v1/Job	spec.template.spec.resources.requests.*
+mapKey	batch/v1/Job	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	batch/v1/Job	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	ec2.aws.m.upbound.io/v1beta1/AMI	spec.forProvider.ebsBlockDevice.*.snapshotIdSelector.matchLabels.*
 mapKey	ec2.aws.m.upbound.io/v1beta1/AMI	spec.forProvider.tags.*
 mapKey	ec2.aws.m.upbound.io/v1beta1/AMI	spec.initProvider.ebsBlockDevice.*.snapshotIdSelector.matchLabels.*
@@ -2114,9 +2661,372 @@ mapKey	iam.aws.upbound.io/v1beta1/UserSSHKey	spec.forProvider.usernameSelector.m
 mapKey	iam.aws.upbound.io/v1beta1/UserSSHKey	spec.initProvider.usernameSelector.matchLabels.*
 mapKey	iam.aws.upbound.io/v1beta1/VirtualMfaDevice	spec.forProvider.tags.*
 mapKey	iam.aws.upbound.io/v1beta1/VirtualMfaDevice	spec.initProvider.tags.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.alertmanagerConfigNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.alertmanagerConfigSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.alertmanagerConfiguration.global.httpConfig.oauth2.endpointParams.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.alertmanagerConfiguration.global.httpConfig.oauth2.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.alertmanagerConfiguration.global.httpConfig.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.containers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.ephemeralContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.initContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.nodeSelector.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.overhead.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.podMetadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.podMetadata.labels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.csi.volumeAttributes.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.flexVolume.options.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Alertmanager	spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.alerting.alertmanagers.*.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.containers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.ephemeralContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.externalLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.initContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.nodeSelector.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.overhead.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.podMetadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.podMetadata.labels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.podMonitorNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.podMonitorSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.probeNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.probeSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteRead.*.headers.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteRead.*.oauth2.endpointParams.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteRead.*.oauth2.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteRead.*.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteRead.*.requiredMatchers.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteWrite.*.headers.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteWrite.*.oauth2.endpointParams.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.remoteWrite.*.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.ruleNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.ruleSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.scrapeConfigNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.scrapeConfigSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.serviceMonitorNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.serviceMonitorSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.thanos.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.thanos.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.tracingConfig.headers.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.csi.volumeAttributes.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.flexVolume.options.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/Prometheus	spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
+mapKey	monitoring.coreos.com/v1/PrometheusRule	spec.groups.*.labels.*
+mapKey	monitoring.coreos.com/v1/PrometheusRule	spec.groups.*.rules.*.annotations.*
+mapKey	monitoring.coreos.com/v1/PrometheusRule	spec.groups.*.rules.*.labels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.containers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.ephemeralContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.initContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.labels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.nodeSelector.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.overhead.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.podMetadata.annotations.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.podMetadata.labels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.remoteWrite.*.headers.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.remoteWrite.*.oauth2.endpointParams.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.remoteWrite.*.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.ruleNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.ruleSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.csi.volumeAttributes.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.flexVolume.options.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1/ThanosRuler	spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.containers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.ephemeralContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.externalLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.initContainers.*.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.nodeSelector.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.overhead.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.podMetadata.annotations.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.podMetadata.labels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.podMonitorNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.podMonitorSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.probeNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.probeSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.remoteWrite.*.headers.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.remoteWrite.*.oauth2.endpointParams.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.remoteWrite.*.oauth2.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.remoteWrite.*.proxyConnectHeader.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.scrapeConfigNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.scrapeConfigSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.serviceMonitorNamespaceSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.serviceMonitorSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.storage.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.tracingConfig.headers.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.csi.volumeAttributes.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.flexVolume.options.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	monitoring.coreos.com/v1alpha1/PrometheusAgent	spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	serving.knative.dev/v1/Service	spec.template.metadata.annotations.*
 mapKey	serving.knative.dev/v1/Service	spec.template.metadata.labels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.resources.limits.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.containers.*.resources.requests.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.nodeSelector.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.overhead.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.resources.limits.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.resources.requests.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	serving.knative.dev/v1/Service	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/DNSConfig	spec.nameserver.pod.nodeSelector.*
+mapKey	tailscale.com/v1alpha1/PeerRelay	spec.service.annotations.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.metrics.serviceMonitor.labels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.annotations.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.labels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.annotations.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.labels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.nodeSelector.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleContainer.resources.limits.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleContainer.resources.requests.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleInitContainer.resources.limits.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.tailscaleInitContainer.resources.requests.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.statefulSet.pod.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/ProxyClass	spec.staticEndpoints.nodePort.selector.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.annotations.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.labels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.annotations.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.container.resources.limits.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.container.resources.requests.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.labels.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.nodeSelector.*
+mapKey	tailscale.com/v1alpha1/Recorder	spec.statefulSet.pod.serviceAccount.annotations.*
+mapKey	v1/Pod	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/Pod	spec.containers.*.resources.limits.*
+mapKey	v1/Pod	spec.containers.*.resources.requests.*
+mapKey	v1/Pod	spec.ephemeralContainers.*.resources.limits.*
+mapKey	v1/Pod	spec.ephemeralContainers.*.resources.requests.*
+mapKey	v1/Pod	spec.initContainers.*.resources.limits.*
+mapKey	v1/Pod	spec.initContainers.*.resources.requests.*
+mapKey	v1/Pod	spec.nodeSelector.*
+mapKey	v1/Pod	spec.overhead.*
+mapKey	v1/Pod	spec.resources.limits.*
+mapKey	v1/Pod	spec.resources.requests.*
+mapKey	v1/Pod	spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.volumes.*.csi.volumeAttributes.*
+mapKey	v1/Pod	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	v1/Pod	spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	v1/Pod	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	v1/Pod	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	v1/Pod	spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	v1/Pod	spec.volumes.*.flexVolume.options.*
+mapKey	v1/Pod	spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	v1/Pod	spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	v1/PodTemplate	template.metadata.annotations.*
 mapKey	v1/PodTemplate	template.metadata.labels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.containers.*.resources.limits.*
+mapKey	v1/PodTemplate	template.spec.containers.*.resources.requests.*
+mapKey	v1/PodTemplate	template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	v1/PodTemplate	template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	v1/PodTemplate	template.spec.initContainers.*.resources.limits.*
+mapKey	v1/PodTemplate	template.spec.initContainers.*.resources.requests.*
+mapKey	v1/PodTemplate	template.spec.nodeSelector.*
+mapKey	v1/PodTemplate	template.spec.overhead.*
+mapKey	v1/PodTemplate	template.spec.resources.limits.*
+mapKey	v1/PodTemplate	template.spec.resources.requests.*
+mapKey	v1/PodTemplate	template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.flexVolume.options.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	v1/PodTemplate	template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*
 mapKey	v1/ReplicationController	spec.template.metadata.annotations.*
 mapKey	v1/ReplicationController	spec.template.metadata.labels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution.*.podAffinityTerm.namespaceSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution.*.namespaceSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.containers.*.resources.limits.*
+mapKey	v1/ReplicationController	spec.template.spec.containers.*.resources.requests.*
+mapKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.resources.limits.*
+mapKey	v1/ReplicationController	spec.template.spec.ephemeralContainers.*.resources.requests.*
+mapKey	v1/ReplicationController	spec.template.spec.initContainers.*.resources.limits.*
+mapKey	v1/ReplicationController	spec.template.spec.initContainers.*.resources.requests.*
+mapKey	v1/ReplicationController	spec.template.spec.nodeSelector.*
+mapKey	v1/ReplicationController	spec.template.spec.overhead.*
+mapKey	v1/ReplicationController	spec.template.spec.resources.limits.*
+mapKey	v1/ReplicationController	spec.template.spec.resources.requests.*
+mapKey	v1/ReplicationController	spec.template.spec.topologySpreadConstraints.*.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.csi.volumeAttributes.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.annotations.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.metadata.labels.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.limits.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.resources.requests.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.ephemeral.volumeClaimTemplate.spec.selector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.flexVolume.options.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.projected.sources.*.clusterTrustBundle.labelSelector.matchLabels.*
+mapKey	v1/ReplicationController	spec.template.spec.volumes.*.projected.sources.*.podCertificate.userAnnotations.*

@@ -63,6 +63,16 @@ const AppliedToLabel = "AppliedTo"
 // AppliedToTarget is the AppliedToLabel value of a Target rule.
 const AppliedToTarget = "Target"
 
+// EventMutation and EventRelease are when a rule runs, the Event of its Trigger. A Mutation rule
+// checks each Unit as it changes, and marks the Unit with what it finds. A Release rule checks
+// each Release when it is published, over everything the Release bundles, which suits a check
+// across Units, such as that a binding's Role is on the cluster; its findings are recorded on the
+// Release, and an enforced one refuses the Release.
+const (
+	EventMutation = "Mutation"
+	EventRelease  = "Release"
+)
+
 // ExceptionAnnotationPrefix starts the annotation that excepts a resource from
 // one rule. Each rule's Trigger skips the resources carrying
 // ExceptionAnnotation(rule), and the annotation's value says why.
@@ -106,6 +116,8 @@ type Rule struct {
 	// AppliedTo is AppliedToTarget for a rule that checks only released Units,
 	// so it is selected by Targets rather than Spaces. Empty means Spaces.
 	AppliedTo string
+	// Event is when the rule runs: EventMutation, which empty means, or EventRelease.
+	Event string
 
 	// ResourceTypes are the types the rule governs, which its WhereResource
 	// selects, so it is not run on a Unit holding none of them. Empty governs
@@ -125,16 +137,18 @@ type Rule struct {
 	ExceptIntents []string
 	// OptInIntent, when set, is the intent a resource has to declare for this rule to check it.
 	OptInIntent string
-	// OtherUnitIDs are Units passed to Function as OtherData, by key.
-	OtherUnitIDs map[string]goclientnew.UUID
-	// OtherData is what the rule reads besides its resources, selected for each Space that
-	// selects it (OtherData). A rule applied to Targets cannot read any.
+	// OtherUnits are Units passed to Function as OtherData, by key: each named by its slug in the
+	// policy Space, or as <space>/<slug> in another.
+	OtherUnits map[string]string
+	// OtherData is what the rule reads besides its resources, selected for each Space or Target
+	// that selects it (OtherData). A Release rule's selections are evaluated again each time a
+	// Release is checked.
 	OtherData []OtherData
 	// PolicyUnit is the Unit, <space>/<unit>, of the policies a rule installed with
 	// --policy-unit runs, recorded on its Trigger.
 	PolicyUnit string
 	// Library is the pack's PolicyLibrary whose policies the rule runs. Install writes its
-	// Units into the policy Space and passes them as OtherUnitIDs.
+	// Units into the policy Space and passes them as OtherUnits.
 	Library string
 }
 
@@ -175,6 +189,14 @@ func (r Rule) annotations(isNew bool) map[string]string {
 	return annotations
 }
 
+// event is the Event of the rule's Trigger.
+func (r Rule) event() string {
+	if r.Event == "" {
+		return EventMutation
+	}
+	return r.Event
+}
+
 // invocation is the function and arguments this rule's Trigger runs.
 func (r Rule) invocation() (string, []api.FunctionArgument) {
 	if r.Function != "" {
@@ -209,6 +231,26 @@ type Pack struct {
 	RuleInfo []RuleInfo
 	// Libraries are the admission policies the pack's EngineAdmissionPolicy checks run.
 	Libraries []PolicyLibrary
+}
+
+// releaseRulesHelp says, for a pack with rules run at Release, what they do, as a paragraph of
+// install's help.
+func (p Pack) releaseRulesHelp() string {
+	if !p.hasReleaseRules() {
+		return ""
+	}
+	return `
+The rules that check across Units run when a Space publishes a Release, over
+everything the Release bundles and the other Units released to its Target, read
+as they were last released. One that warns records its warnings on the Release;
+one enforced refuses the Release.
+`
+}
+
+// hasReleaseRules says whether any of the pack's rules runs at Release.
+func (p Pack) hasReleaseRules() bool {
+	return slices.ContainsFunc(p.Rules, func(r Rule) bool { return r.event() == EventRelease }) ||
+		slices.ContainsFunc(p.Checks, func(c Check) bool { return eventOf(c.Event) == EventRelease })
 }
 
 // hasTargetRules reports whether any rule belongs on Targets.
@@ -604,10 +646,8 @@ func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace st
 	if err := p.ensureLibraries(ctx, client, ps.SpaceID, rules); err != nil {
 		return nil, err
 	}
-	for _, r := range rules {
-		if _, err := p.ensureRule(ctx, client, ps.SpaceID, r, nil, plan.enforcementAnnotations()); err != nil {
-			return nil, err
-		}
+	if _, err := p.ensureRules(ctx, client, ps.Slug, ps.SpaceID, rules, nil, plan.enforcementAnnotations()); err != nil {
+		return nil, err
 	}
 	say(fmt.Sprintf("Guardrail group %q ready in %s.", p.Group, policySpace))
 
@@ -674,57 +714,147 @@ func selectionError(ctx context.Context, err error, res cubapi.APIResponse) erro
 	return interpreted
 }
 
-// ensureRule writes rule r's Trigger in the policy Space, and returns it. A
-// rule installs as a warning, but one already promoted with --unwarn stays
-// blocking: re-installing to update the rules must not quietly undo that
-// decision. Only a rule with no Trigger yet is new; on any other error,
-// guessing would risk the very demotion this avoids.
+// RuleSource is the source, as `cub apply` names one, that installs the rules of group: it owns
+// the backing Units of their Triggers.
+func RuleSource(group string) string {
+	return "guardrails-" + group
+}
+
+// ensureRules writes the Triggers of rules in the policy Space, and returns their IDs by slug.
 //
-// like, when not nil, is a Trigger a new one takes its stage and enforcement
-// annotations from: the rule a check is separated from. annotations are merged
-// into what the Trigger has, so a rerun without them keeps them.
-func (p Pack) ensureRule(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, r Rule,
-	like *goclientnew.Trigger, annotations map[string]string) (*goclientnew.Trigger, error) {
+// Each Trigger is written through its backing Unit, as `cub apply` writes a document: what
+// installing changes is what the pack changed since the last install, so a change made to a rule's
+// Trigger in ConfigHub, such as an argument set by hand, survives a re-install that does not change
+// the same field. A Trigger installed before this one had no source gets one: that install sets what
+// the rule states and removes nothing.
+//
+// A rule installs as a warning, but one already promoted with --unwarn stays blocking: re-installing
+// to update the rules must not quietly undo that decision, even on the install that first takes a
+// Trigger over. Only a rule with no Trigger yet is new; on any other error, guessing would risk the
+// very demotion this avoids.
+//
+// like, when not nil, gives for a rule the Trigger a new one takes its stage and enforcement
+// annotations from: the rule a check is separated from. annotations are set on each Trigger, over
+// the priority and enforcement dates it has, which a rerun without them keeps.
+func (p Pack) ensureRules(ctx context.Context, client *cubapi.Client, policySpace string, policySpaceID goclientnew.UUID,
+	rules []Rule, like func(Rule) *goclientnew.Trigger, annotations map[string]string) (map[string]goclientnew.UUID, error) {
+	docs := make([]any, 0, len(rules))
+	for _, r := range rules {
+		var from *goclientnew.Trigger
+		if like != nil {
+			from = like(r)
+		}
+		doc, err := p.ruleDocument(ctx, client, policySpaceID, r, from, annotations)
+		if err != nil {
+			return nil, err
+		}
+		docs = append(docs, doc)
+	}
+	if len(docs) == 0 {
+		return nil, nil
+	}
+	results, err := cubapi.ApplyEntities(ctx, client, cubapi.ApplyRequest{
+		Space:       policySpace,
+		Source:      RuleSource(p.Group),
+		Client:      "guardrails",
+		Description: fmt.Sprintf("Install the %s guardrails", p.Group),
+		Documents:   docs,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("write the triggers of the %s rules: %w", p.Group, err)
+	}
+	ids := make(map[string]goclientnew.UUID, len(results))
+	for _, e := range results {
+		if e.EntityType == "Trigger" && e.EntityID != nil {
+			ids[e.Slug] = *e.EntityID
+		}
+	}
+	return ids, nil
+}
+
+// triggerDocument is the document of a rule's Trigger: what the rule states, and nothing else,
+// so that what it leaves out, such as Disabled, stays as it is set.
+type triggerDocument struct {
+	EntityType          string                       `json:"EntityType"`
+	Slug                string                       `json:"Slug"`
+	DisplayName         string                       `json:"DisplayName,omitempty"`
+	Description         string                       `json:"Description,omitempty"`
+	Event               string                       `json:"Event"`
+	ToolchainType       string                       `json:"ToolchainType"`
+	FunctionName        string                       `json:"FunctionName"`
+	Arguments           []api.FunctionArgument       `json:"Arguments,omitempty"`
+	OtherUnits          map[string]string            `json:"OtherUnits,omitempty"`
+	OtherUnitSelections map[string]selectionDocument `json:"OtherUnitSelections,omitempty"`
+	WhereResource       string                       `json:"WhereResource,omitempty"`
+	Warn                bool                         `json:"Warn"`
+	Labels              map[string]string            `json:"Labels,omitempty"`
+	Annotations         map[string]string            `json:"Annotations,omitempty"`
+}
+
+// selectionDocument is one of a Trigger document's OtherUnitSelections.
+type selectionDocument struct {
+	Where         string `json:"Where,omitempty"`
+	WhereResource string `json:"WhereResource,omitempty"`
+}
+
+// ruleDocument is the document of rule r's Trigger in the policy Space. like is as for
+// ensureRules.
+func (p Pack) ruleDocument(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, r Rule,
+	like *goclientnew.Trigger, annotations map[string]string) (triggerDocument, error) {
 	fn, args := r.invocation()
 	warn, isNew := true, true
 	existing, err := cubapi.ResolveTrigger(ctx, client, cubapi.NewRef("", r.Slug),
-		cubapi.ResolveOpts{Space: policySpaceID, Select: "TriggerID,Slug,Warn"})
+		cubapi.ResolveOpts{Space: policySpaceID, Select: "TriggerID,Slug,Warn,Annotations"})
+	// The stage, priority and enforcement dates are set when a rule is installed, by default or
+	// from the flags, and changed afterwards with `guardrails update`. The document states what the
+	// Trigger has now: an apply removes what its source stated before and leaves out, so leaving
+	// them out of a re-install without the flags would remove them.
+	var kept map[string]string
 	switch {
 	case err == nil && existing.Trigger != nil:
 		warn, isNew = existing.Trigger.Warn, false
+		kept = enforcementOf(existing.Trigger.Annotations)
 	case err != nil && !cubapi.IsNotFoundError(err):
-		return nil, fmt.Errorf("read trigger %s: %w", r.Slug, err)
+		return triggerDocument{}, fmt.Errorf("read trigger %s: %w", r.Slug, err)
 	}
-	var inherited map[string]string
 	if isNew && like != nil {
 		warn = like.Warn
-		inherited = map[string]string{}
-		for _, key := range []string{constants.TriggerPriorityAnnotation, constants.TriggerEnforcedByAnnotation, constants.TriggerEnforcedAtAnnotation} {
-			if value, ok := like.Annotations[key]; ok {
-				inherited[key] = value
-			}
-		}
+		kept = enforcementOf(like.Annotations)
 	}
-	t, err := cubapi.EnsureTrigger(ctx, client, goclientnew.Trigger{
-		SpaceID:             policySpaceID,
+	var selections map[string]selectionDocument
+	for key, s := range r.otherUnitSelections() {
+		if selections == nil {
+			selections = map[string]selectionDocument{}
+		}
+		selections[key] = selectionDocument{Where: s.Where, WhereResource: s.WhereResource}
+	}
+	return triggerDocument{
+		EntityType:          "Trigger",
 		Slug:                r.Slug,
 		DisplayName:         r.DisplayName,
 		Description:         r.Description,
-		Event:               "Mutation",
+		Event:               r.event(),
 		ToolchainType:       "Kubernetes/YAML",
 		FunctionName:        fn,
-		Arguments:           cubapi.Arguments(args),
-		OtherUnitIDs:        r.OtherUnitIDs,
-		OtherUnitSelections: r.otherUnitSelections(),
+		Arguments:           args,
+		OtherUnits:          r.OtherUnits,
+		OtherUnitSelections: selections,
 		WhereResource:       r.whereResource(),
 		Warn:                warn,
 		Labels:              r.labels(p.Group),
-		Annotations:         mergeAnnotations(r.annotations(isNew), inherited, annotations),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("create trigger %s: %w", r.Slug, err)
+		Annotations:         mergeAnnotations(r.annotations(isNew), kept, annotations),
+	}, nil
+}
+
+// enforcementOf is the priority and enforcement-date annotations of annotations.
+func enforcementOf(annotations map[string]string) map[string]string {
+	out := map[string]string{}
+	for _, key := range []string{constants.TriggerPriorityAnnotation, constants.TriggerEnforcedByAnnotation, constants.TriggerEnforcedAtAnnotation} {
+		if value, ok := annotations[key]; ok {
+			out[key] = value
+		}
 	}
-	return t, nil
+	return out
 }
 
 // mergeAnnotations is the union of the annotation maps, later ones winning; nil

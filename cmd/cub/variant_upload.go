@@ -45,6 +45,7 @@ type variantUploadOptions struct {
 	tag              string
 	subgroup         string
 	dryRun           bool
+	replace          bool
 	yes              bool
 	clientPull       bool
 	noClusterApp     bool
@@ -88,7 +89,10 @@ runs:
   update      the source changed since it last wrote that Unit, so the new content is
               3-way merged into it. Changes made in ConfigHub since — a set- function,
               a hand edit, a needs/provides binding — survive, and anything the merge
-              had to withhold is reported as a conflict.
+              had to withhold is reported as a conflict. With --replace, the Unit is
+              written with the file's content instead, whether or not the source
+              changed, and changes made in ConfigHub are overwritten unless they are
+              guarded.
   unchanged   the source has not changed, so nothing is written.
   empty       the resource is gone from the bundle, so the Unit's data is emptied.
   revive      an emptied resource is back, so the whole resource is applied to the
@@ -278,6 +282,7 @@ func init() {
 	addMergeClearanceFlag(variantUploadCmd)
 	variantUploadCmd.Flags().StringVar(&variantUploadArgs.tag, "tag", "", "tag (slug, space/slug, or UUID) to put on the revision each Unit the upload writes is left at")
 	variantUploadCmd.Flags().StringVar(&variantUploadArgs.subgroup, "subgroup", "", "category recorded on the mutations of each Unit write of the upload: alphanumeric, at most 64 characters")
+	variantUploadCmd.Flags().BoolVar(&variantUploadArgs.replace, "replace", false, "write each file's content into its Unit instead of merging it; changes made in ConfigHub are overwritten unless guarded, and entity documents are still merged")
 	variantUploadCmd.Flags().BoolVar(&variantUploadArgs.dryRun, "dry-run", false, "report what the upload would create, update, empty, revive, or adopt, and exit without changing anything")
 	variantUploadCmd.Flags().BoolVar(&variantUploadArgs.yes, "yes", false, "do not ask for confirmation when the upload would empty Units")
 	variantUploadCmd.Flags().BoolVar(&variantUploadArgs.clientPull, "client-pull", false, "pull oci:// inputs on this machine rather than having the server pull them, for a registry the server cannot reach")
@@ -377,6 +382,7 @@ func variantUploadCmdRun(cmd *cobra.Command, args []string) error {
 		SpacePattern:      strings.TrimPrefix(a.spacePattern, "template:"),
 		ChangeDescription: a.changeDesc,
 		Subgroup:          a.subgroup,
+		Replace:           a.replace,
 		Source: &goclientnew.UploadSourceInfo{
 			Ref:           uploadSourceDescription(args),
 			Client:        "cub",

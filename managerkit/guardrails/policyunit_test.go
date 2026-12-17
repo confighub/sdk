@@ -102,7 +102,7 @@ func TestPolicyUnitRule(t *testing.T) {
 	}
 	fn, args := rule.invocation()
 	if rule.Slug != "admission" || fn != AdmissionPolicyFunction || len(args) != 0 ||
-		rule.OtherUnitIDs[PolicyOtherData].String() != policyUnitID || rule.annotations(true)[PolicyUnitAnnotation] != "apps/admission" {
+		rule.OtherUnits[PolicyOtherData] != "apps/admission" || rule.annotations(true)[PolicyUnitAnnotation] != "apps/admission" {
 		t.Errorf("rule = %+v", rule)
 	}
 	if want := "metadata.annotations.exceptions~1guardrails~1confighub~1com/admission IS NULL"; rule.whereResource() != want {

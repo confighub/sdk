@@ -2561,7 +2561,7 @@ type Binding struct {
 	// DataType DataType of the bound value
 	DataType string `json:"DataType,omitempty" yaml:"DataType,omitempty"`
 
-	// Key Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
+	// Key Identifies a binding within its Link's ManualBindings, so that a merge of two versions of the Link matches bindings by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and path the binding writes (NeededResource and NeededPath). Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
 	Key string `json:"Key,omitempty" yaml:"Key,omitempty"`
 
 	// NeededPath Resolved path within the needed resource
@@ -2592,21 +2592,6 @@ type BlameConfigComments struct {
 	Line string `json:"Line,omitempty" yaml:"Line,omitempty"`
 }
 
-// BlameConflictDismissal defines model for BlameConflictDismissal.
-type BlameConflictDismissal struct {
-	// Guard For a dismissal of what one guard withheld, the guard's key.
-	Guard string `json:"Guard,omitempty" yaml:"Guard,omitempty"`
-
-	// GuardValue The guard's value; empty for any value.
-	GuardValue string `json:"GuardValue,omitempty" yaml:"GuardValue,omitempty"`
-
-	// Path Where the dismissal is recorded: a path, which may name any list element or map key with *, or empty for the resource as a whole.
-	Path string `json:"Path,omitempty" yaml:"Path,omitempty"`
-
-	// Reason The reason of the conflicts dismissed.
-	Reason string `json:"Reason,omitempty" yaml:"Reason,omitempty"`
-}
-
 // BlameField defines model for BlameField.
 type BlameField struct {
 	// Absent True for a field the unit does not have, listed because a conflict names it: a merge could not find the path, or the resource, to make an upstream change to. It has no value and no history.
@@ -2614,9 +2599,6 @@ type BlameField struct {
 
 	// Chain The changes that put the value here, from this unit out to where it was set, following each merge and Link resolve upstream. The last is the answer.
 	Chain []BlameOrigin `json:"Chain,omitempty" yaml:"Chain,omitempty"`
-
-	// ConflictDismissals The conflict dismissals recorded for this row: at the field's path or by a pattern naming it, or, on the row about a resource as a whole, on the resource. The unit's path report lists every dismissal covering the field, its resource's included.
-	ConflictDismissals []BlameConflictDismissal `json:"ConflictDismissals,omitempty" yaml:"ConflictDismissals,omitempty"`
 
 	// Conflicts The unit's outstanding conflicts about the field: upstream changes to it a merge or resolve dropped.
 	Conflicts []MutationConflict `json:"Conflicts,omitempty" yaml:"Conflicts,omitempty"`
@@ -2627,7 +2609,7 @@ type BlameField struct {
 	// Findings The unit's Link findings about the field: what a Link's resolve could not do here.
 	Findings []LinkFinding `json:"Findings,omitempty" yaml:"Findings,omitempty"`
 
-	// Flags What there is to know about the field, one code each: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed and Provided.
+	// Flags What there is to know about the field, one code each: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed and Provided.
 	Flags []string `json:"Flags,omitempty" yaml:"Flags,omitempty"`
 
 	// Guards The guards on the field: its own, its ancestors' and its resource's, which an operation writing here has to be cleared for.
@@ -6186,7 +6168,7 @@ type MutationInfo struct {
 	// Protected In the protection argument of the patch-mutations and reset functions, that the operation must leave the path alone. On a Unit's stored MutationSources, deprecated and no longer read: a local override a merge must not overwrite is an Override guard, in the Unit's PathAnnotations. True on paths stored as local overrides before that
 	Protected bool `json:"Protected,omitempty" yaml:"Protected,omitempty"`
 
-	// Value Removed configuration data if MutationType is Delete and otherwise the new data. Empty on the resource-level entry of a Unit's or Revision's stored MutationSources, which records which Mutation added, replaced or deleted a resource but not its body: read the body from the data of that Mutation's Revision, or of the Revision before it for a Delete
+	// Value Removed configuration data if MutationType is Delete and otherwise the new data. Empty on the resource-level entry of a Unit's or Revision's stored MutationSources, which records which Mutation added, replaced or deleted a resource, or, as an Update, which push of an external source took over a resource that was already there, but not its body: read the body from the data of that Mutation's Revision, or of the Revision before it for a Delete
 	Value string `json:"Value,omitempty" yaml:"Value,omitempty"`
 }
 
@@ -6336,7 +6318,7 @@ type ParameterizedFunction struct {
 	// FunctionInvocation Mutating function invocation to run on the downstream Unit. Functions served on a Channel are not supported.
 	FunctionInvocation *FunctionInvocation `json:"FunctionInvocation,omitempty" yaml:"FunctionInvocation,omitempty"`
 
-	// Key Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
+	// Key Identifies the entry within DownstreamSetters, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the function's name. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
 	Key string `json:"Key,omitempty" yaml:"Key,omitempty"`
 
 	// Parameters Names of upstream values whose values are exposed to string-argument template expansion. Each entry must match a Name in UpstreamPaths or UpstreamGetters.
@@ -6403,7 +6385,7 @@ type PathExpression struct {
 	// Expression Go template or CEL expression that evaluates to the value to write. Parameters and FunctionContext fields are in scope.
 	Expression string `json:"Expression,omitempty" yaml:"Expression,omitempty"`
 
-	// Key Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Optional, and unique within the list when present. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
+	// Key Identifies the entry within DownstreamPaths, so that a merge of two versions of the Link matches entries by Key rather than by position. Unique within the list. Left out, the server derives one from the resource and Path the entry writes. Letters, digits, '-' and '_', starting with a letter or digit; at most 128 characters.
 	Key string `json:"Key,omitempty" yaml:"Key,omitempty"`
 
 	// Parameters Names of upstream values referenced by Expression. Each entry must be a legal identifier and must match a Name in UpstreamPaths or UpstreamGetters.
@@ -8051,10 +8033,10 @@ type Trigger struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	OrganizationID openapi_types.UUID `json:"OrganizationID,omitempty,omitzero" yaml:"OrganizationID,omitempty"`
 
-	// OtherUnitIDs Other Units to pass to the trigger's function as OtherData, by the key the function reads each under, such as policy for vet-validating-admission-policy. Each Unit's head data is passed, and a change to it re-runs the trigger on the Units it applies to. A Unit named here cannot be deleted while the trigger names it. Naming a Unit requires Use permission on it. Empty on a trigger that references an Invocation, which takes the Invocation's.
+	// OtherUnitIDs Other Units to pass to the trigger's function as OtherData, by the key the function reads each under, such as policy for vet-validating-admission-policy. Each Unit's head data is passed, and a change to it re-runs the trigger on the Units it applies to; a Release trigger is passed each Unit as it was last released, or as the Release bundles it. A Unit named here cannot be deleted while the trigger names it. Naming a Unit requires Use permission on it. Empty on a trigger that references an Invocation, which takes the Invocation's.
 	OtherUnitIDs map[string]UUID `json:"OtherUnitIDs,omitempty" yaml:"OtherUnitIDs,omitempty"`
 
-	// OtherUnitSelections Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A key is in either OtherUnitIDs or OtherUnitSelections.
+	// OtherUnitSelections Selections of other Units to pass to the trigger's function as OtherData, by the key the function reads them under. Each Space and Target that selects the trigger evaluates them when it evaluates its triggers -- when it is created, when its WhereTrigger or TriggerFilterID changes, and on refresh_triggers -- and records the Units each picked in its TriggerOtherUnitIDs. A change to the data of a Unit recorded re-runs the trigger on the Units it applies to there, and a Unit recorded can be deleted, which removes it from the record and re-runs the trigger the same way; which Units a selection picks changes only when the Space or Target evaluates it again. A selection's Where may name that Space as EvaluatingSpace, as in `Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID`, or that Target as EvaluatingTarget, as in `Space.ReleaseTargetID = EvaluatingTarget.TargetID`; the one not evaluating it is NULL, and no comparison with it holds. Only Units of the trigger's ToolchainType are selected, and whoever makes the Space's or Target's write needs Use permission on each. The function is passed the selected Units' head data as one entry, only the resources the selection's WhereResource matches if it has one, with each document's origin in OtherDataOrigins; it runs with whatever was selected, nothing included. A Release trigger evaluates its selections when a Release is checked instead, for the Space publishing it and, if the Release's Target selects the trigger, for the Target: a Unit already recorded is read whoever publishes, a Unit newly picked is read if the publisher has Use permission on it and is otherwise left out, with a note on the trigger's failures saying how many were, and each is read as it was last released, or as the Release bundles it; a Unit never released is left out, as are the Units the trigger checks in the Release. A key is in either OtherUnitIDs or OtherUnitSelections.
 	OtherUnitSelections map[string]OtherUnitSelection `json:"OtherUnitSelections,omitempty" yaml:"OtherUnitSelections,omitempty"`
 
 	// Permissions Permissions to access this trigger.
@@ -8154,6 +8136,11 @@ type UUID = openapi_types.UUID
 
 // UnarchiveResponse Response to unarchiving an entity.
 type UnarchiveResponse struct {
+	// ClearedUpstreamLinkID For a Link copied from a Link that is now archived or deleted, the ID of that Link. The unarchived Link no longer names it as its upstream, so promotion leaves the Link in its Space rather than archive it again.
+	//
+	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	ClearedUpstreamLinkID *openapi_types.UUID `json:"ClearedUpstreamLinkID,omitempty" yaml:"ClearedUpstreamLinkID,omitempty"`
+
 	// Error Error information if the unarchive failed.
 	Error *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
 
@@ -8347,7 +8334,7 @@ type UnitConflictSelector struct {
 	// Guards Match Guarded and GuardWithheld conflicts every one of whose guards is named here, as key or key=value; empty matches any conflict, guarded or not
 	Guards []string `json:"Guards,omitempty" yaml:"Guards,omitempty"`
 
-	// Path Match conflicts at this path; empty matches any path, including resource-level conflicts. An element of a list may be named by position (spec.data.0.secretKey), by merge key (containers.?name=main.image), or as the conflict records it, and * matches any one list element or map key (spec.data.*.secretKey). With Undismiss, the path names dismissals as Permanent recorded them: empty, the one on the resource as a whole; *, every one; a path, the one recorded at that path, a pattern included.
+	// Path Match conflicts at this path; empty matches any path, including resource-level conflicts. An element of a list may be named by position (spec.data.0.secretKey), by merge key (containers.?name=main.image), or as the conflict records it, and * matches any one list element or map key (spec.data.*.secretKey).
 	Path string `json:"Path,omitempty" yaml:"Path,omitempty"`
 
 	// Reason Match conflicts dropped for this reason, as their Reason names it; empty matches any reason
@@ -8356,7 +8343,7 @@ type UnitConflictSelector struct {
 	// ResourceName Match conflicts on this resource, by its whole name (namespace/name, or /name for a cluster-scoped Kubernetes resource) or a name it had before a rename; empty matches any resource
 	ResourceName string `json:"ResourceName,omitempty" yaml:"ResourceName,omitempty"`
 
-	// ResourceNameWithoutScope Match conflicts on every resource with this name without its namespace, now or before a rename; empty matches any. With Permanent or Undismiss it has to match only one resource.
+	// ResourceNameWithoutScope Match conflicts on every resource with this name without its namespace, now or before a rename; empty matches any.
 	ResourceNameWithoutScope string `json:"ResourceNameWithoutScope,omitempty" yaml:"ResourceNameWithoutScope,omitempty"`
 
 	// ResourceType Match conflicts on resources of this type, in any API version; empty matches any type. With ResourceName, it picks out one of several resources of that name.
@@ -8365,7 +8352,7 @@ type UnitConflictSelector struct {
 
 // UnitConflictsRequest defines model for UnitConflictsRequest.
 type UnitConflictsRequest struct {
-	// Action Apply re-applies the withheld change; Dismiss drops the conflict without changing the configuration data; Undismiss removes dismissals recorded with Permanent
+	// Action Apply re-applies the withheld change; Dismiss drops the conflict without changing the configuration data
 	Action string `json:"Action,omitempty" yaml:"Action,omitempty"`
 
 	// ChangeSetID The ChangeSet open on the Unit, which a request that creates a Revision of a Unit in a ChangeSet has to name: a ChangeSet locks the Units it is open on.
@@ -8373,16 +8360,13 @@ type UnitConflictsRequest struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	ChangeSetID *openapi_types.UUID `json:"ChangeSetID,omitempty" yaml:"ChangeSetID,omitempty"`
 
-	// Clearance With Apply, the classes of guarded reason the applied changes are cleared for, as a list of {Key, Operator, Values} requirements. A withheld value is written only where the guards at its path admit this clearance, and a withheld guard change only where the guards already at its path do; the request is refused otherwise. Not taken by Dismiss or Undismiss, which write no configuration data and no guards.
+	// Clearance With Apply, the classes of guarded reason the applied changes are cleared for, as a list of {Key, Operator, Values} requirements. A withheld value is written only where the guards at its path admit this clearance, and a withheld guard change only where the guards already at its path do; the request is refused otherwise. Not taken by Dismiss, which writes no configuration data and no guards.
 	Clearance *Clearance `json:"Clearance,omitempty" yaml:"Clearance,omitempty"`
 
 	// DryRun Report what the request would do without writing anything. The response carries the Unit as it would be.
 	DryRun bool `json:"DryRun,omitempty" yaml:"DryRun,omitempty"`
 
-	// Permanent With Dismiss, also dismiss the conflicts each selector matches whenever a later merge reports them. Each selector names one resource, by ResourceName or ResourceNameWithoutScope, and a Reason, and Guards for a guard-caused reason; an empty Path covers every path of the resource.
-	Permanent bool `json:"Permanent,omitempty" yaml:"Permanent,omitempty"`
-
-	// Select Which outstanding conflicts to act on. Empty acts on all of them. Permanent and Undismiss need at least one, each naming a ResourceName or ResourceNameWithoutScope, and for Permanent a Reason.
+	// Select Which outstanding conflicts to act on. Empty acts on all of them.
 	Select []UnitConflictSelector `json:"Select,omitempty" yaml:"Select,omitempty"`
 }
 
@@ -8400,12 +8384,6 @@ type UnitConflictsResponse struct {
 	// Dismissed Number of conflicts dropped without changing the configuration data
 	Dismissed int            `json:"Dismissed,omitempty" yaml:"Dismissed,omitempty"`
 	Error     *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
-
-	// Recorded Number of permanent dismissals recorded, each a reason (or a reason and a guard) at one path of one resource
-	Recorded int `json:"Recorded,omitempty" yaml:"Recorded,omitempty"`
-
-	// Removed Number of permanent dismissals removed by Undismiss
-	Removed int `json:"Removed,omitempty" yaml:"Removed,omitempty"`
 
 	// Unit The Unit as the request left it, or would have left it for a dry run
 	Unit *Unit `json:"Unit,omitempty" yaml:"Unit,omitempty"`
@@ -8559,7 +8537,7 @@ type UnitMutationSources struct {
 
 // UnitPathReport defines model for UnitPathReport.
 type UnitPathReport struct {
-	// Annotations The path's own annotations other than guards, their inheritance and conflict dismissals, by kind. The field's Guards are those that apply to it, its ancestors' and its resource's included.
+	// Annotations The path's own annotations other than guards and their inheritance, by kind. The field's Guards are those that apply to it, its ancestors' and its resource's included.
 	Annotations map[string]map[string]string `json:"Annotations,omitempty" yaml:"Annotations,omitempty"`
 
 	// Changes The field's chain: the changes that put the value here, from this unit out to where it was set, each with the Mutation and Revision it was read from.
@@ -8567,9 +8545,6 @@ type UnitPathReport struct {
 
 	// ConfigComments The comments the unit's configuration has about the field: above it, at the end of its line, and below it. Absent when it has none.
 	ConfigComments *BlameConfigComments `json:"ConfigComments,omitempty" yaml:"ConfigComments,omitempty"`
-
-	// ConflictDismissals Every conflict dismissal covering the field, each with the Path it is recorded at: the field's, a pattern naming it, or empty for one on its resource as a whole.
-	ConflictDismissals []BlameConflictDismissal `json:"ConflictDismissals,omitempty" yaml:"ConflictDismissals,omitempty"`
 
 	// Field The field, as the unit's blame reports it, without its Chain: Changes carries the chain with its records.
 	Field *BlameField `json:"Field,omitempty" yaml:"Field,omitempty"`
@@ -8829,7 +8804,10 @@ type UploadRequest struct {
 	Files []UploadRequestFile `json:"Files,omitempty" yaml:"Files,omitempty"`
 
 	// Partial The bundle is part of what its source owns: Units the source owns that it leaves out are left alone rather than emptied.
-	Partial bool              `json:"Partial,omitempty" yaml:"Partial,omitempty"`
+	Partial bool `json:"Partial,omitempty" yaml:"Partial,omitempty"`
+
+	// Replace Replace each Unit of a file in the bundle with what the file states, rather than merging the file's changes since the last upload into it: a change made in ConfigHub since, by a function, an edit or a Link, is overwritten unless it is guarded, and a Unit is written even when the file has not changed. Entity documents are always merged.
+	Replace bool              `json:"Replace,omitempty" yaml:"Replace,omitempty"`
 	Source  *UploadSourceInfo `json:"Source,omitempty" yaml:"Source,omitempty"`
 
 	// SpaceLabels Labels applied to every Space, merge-patch: keys given are set, keys omitted are left alone.
@@ -17932,7 +17910,7 @@ type GetUnitBlameParams struct {
 
 	// Flags Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.
 	//
-	// Supported values: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.
+	// Supported values: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.
 	Flags *string `form:"flags,omitempty" json:"flags,omitempty" yaml:"flags,omitempty"`
 
 	// Upstream Follow each merge and Link resolve into the unit it took the value from, to where the value was set. Default true; false reports each unit's own record, which names the upstream unit without reading it.
@@ -20544,7 +20522,7 @@ type SearchUnitBlameParams struct {
 
 	// Flags Only the fields with at least one of these flags, comma-separated. Conflict,Absent,Finding,ValidationError,ValidationWarning selects the fields that need attention.
 	//
-	// Supported values: Protected, Guarded, Conflict, ConflictDismissed, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.
+	// Supported values: Protected, Guarded, Conflict, Absent, Deleted, Finding, ValidationError, ValidationWarning, Upgraded, SetByLink, SetByTrigger, ChangeOrder, Unreleased, Needed, Provided.
 	Flags *string `form:"flags,omitempty" json:"flags,omitempty" yaml:"flags,omitempty"`
 
 	// Upstream Follow each merge and Link resolve into the unit it took the value from, to where the value was set. Default true; false reports each unit's own record, which names the upstream unit without reading it.

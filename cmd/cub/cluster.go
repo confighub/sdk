@@ -81,8 +81,8 @@ const (
 	// clusterAnnotationClusterUnitID is set on each Space a cluster's controller
 	// deploys (the apps Space and every deployment variant): the UnitID of the
 	// Unit in the apps Space holding the Argo CD Application, Sveltos
-	// ClusterProfile or Flux Kustomization that deploys it. Like UpstreamSpaceID,
-	// it is an ID, so a client finds the Unit without knowing its Space.
+	// ClusterProfile or Flux Kustomization that deploys it. It is an ID, so a
+	// client finds the Unit without knowing its Space.
 	clusterAnnotationClusterUnitID = "ClusterUnitID"
 
 	// clusterAnnotationAppsSpace is stamped on the OCI target and names the

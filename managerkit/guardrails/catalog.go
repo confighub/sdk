@@ -107,6 +107,10 @@ type Check struct {
 	ResourceTypes []string
 	// AppliedTo is AppliedToTarget for a check of released Units only.
 	AppliedTo string
+	// Event is when the check's rule runs: EventMutation, which empty means, or EventRelease, for
+	// a check across Units, which then sees everything the Release bundles as resources. The
+	// checks naming one rule run at the same event.
+	Event string
 	// ExceptFrom are other rules whose exceptions except a resource from this check too, since
 	// a resource excepted from them cannot pass it: a workload excepted from running as non-root
 	// cannot meet the restricted Pod Security Standard. A rule honors the exceptions of each,
@@ -215,6 +219,9 @@ func (p Pack) Validate() error {
 		if err := validateOtherData("rule "+r.Slug, r.OtherData); err != nil {
 			return err
 		}
+		if err := validateEvent("rule "+r.Slug, r.Event); err != nil {
+			return err
+		}
 		if err := validateIntents("rule "+r.Slug, r.ExceptIntents, r.OptInIntent); err != nil {
 			return err
 		}
@@ -280,6 +287,9 @@ func (p Pack) Validate() error {
 			return fmt.Errorf("check %s: only cel checks take parameters", c.Name)
 		}
 		if err := validateOtherData("check "+c.Name, c.OtherData); err != nil {
+			return err
+		}
+		if err := validateEvent("check "+c.Name, c.Event); err != nil {
 			return err
 		}
 		if err := validateIntents("check "+c.Name, c.ExceptIntents, c.OptInIntent); err != nil {
@@ -350,6 +360,8 @@ func cannotShareRule(a, b Check) string {
 		return "their resource types differ"
 	case a.AppliedTo != b.AppliedTo:
 		return "one applies to Targets and the other does not"
+	case eventOf(a.Event) != eventOf(b.Event):
+		return "they run at different events"
 	case !slices.Equal(sortedTypes(a.ExceptFrom), sortedTypes(b.ExceptFrom)):
 		return "they honor the exceptions of different rules"
 	case !slices.Equal(sortedTypes(a.ExceptIntents), sortedTypes(b.ExceptIntents)):
@@ -362,6 +374,19 @@ func cannotShareRule(a, b Check) string {
 		return "they read different other data"
 	}
 	return ""
+}
+
+// eventOf is event, EventMutation when empty.
+func eventOf(event string) string {
+	return Rule{Event: event}.event()
+}
+
+// validateEvent checks the Event of a check or rule named owner.
+func validateEvent(owner, event string) error {
+	if e := eventOf(event); e != EventMutation && e != EventRelease {
+		return fmt.Errorf("%s: event %q is not %s or %s", owner, event, EventMutation, EventRelease)
+	}
+	return nil
 }
 
 func sortedTypes(types []string) []string {
@@ -491,6 +516,7 @@ func (p Pack) ruleOf(slug string, checks []Check, params map[string]string) (Rul
 		DisplayName:   info.DisplayName,
 		Description:   info.Description,
 		AppliedTo:     first.AppliedTo,
+		Event:         first.Event,
 		ResourceTypes: sortedTypes(first.ResourceTypes),
 		ExceptFrom:    sortedTypes(first.ExceptFrom),
 		ExceptIntents: sortedTypes(first.ExceptIntents),
