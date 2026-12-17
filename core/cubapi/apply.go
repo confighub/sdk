@@ -30,6 +30,22 @@ type ApplyRequest struct {
 	// Documents are the entities' documents, each a value that marshals to one with EntityType and
 	// Slug, as `cub apply` takes them.
 	Documents []any
+	// DryRun reports what the apply would do, and writes nothing.
+	DryRun bool
+	// Diff asks for each entity's Diff.
+	Diff bool
+}
+
+// AppliedEntity is what became of one document's entity, or on a dry run what would.
+type AppliedEntity struct {
+	goclientnew.UploadEntityResult
+	// BackingUnitAction is what became of the entity's backing Unit, such as Adopt for one the
+	// source writes for the first time.
+	BackingUnitAction string
+	// Diff is what the apply changed in the entity's backing Unit, or would change, path by path
+	// with the values on both sides; set when the request asked for it. A Unit the apply leaves
+	// as it is has none.
+	Diff *goclientnew.ConfigDiff
 }
 
 // ApplyEntities applies entity documents, as `cub apply` does: each is merged into its entity's
@@ -47,7 +63,7 @@ type ApplyRequest struct {
 // The upload is partial: an entity the source applied before that the documents leave out is left
 // alone. It returns what became of each document's entity, and an error naming every entity not
 // written, with the results.
-func ApplyEntities(ctx context.Context, c *Client, req ApplyRequest) ([]goclientnew.UploadEntityResult, error) {
+func ApplyEntities(ctx context.Context, c *Client, req ApplyRequest) ([]AppliedEntity, error) {
 	var bundle strings.Builder
 	for i, doc := range req.Documents {
 		data, err := yaml.Marshal(doc)
@@ -57,6 +73,10 @@ func ApplyEntities(ctx context.Context, c *Client, req ApplyRequest) ([]goclient
 		bundle.WriteString("---\n")
 		bundle.Write(data)
 	}
+	var with []func(*goclientnew.UploadParams)
+	if req.Diff {
+		with = append(with, WithUploadDiff)
+	}
 	result, err := Upload(ctx, c, goclientnew.UploadRequest{
 		Files:                []goclientnew.UploadRequestFile{{Path: req.Source + ".yaml", Content: bundle.String()}},
 		Partial:              true,
@@ -64,11 +84,11 @@ func ApplyEntities(ctx context.Context, c *Client, req ApplyRequest) ([]goclient
 		ChangeSetDescription: req.Description,
 		Source:               &goclientnew.UploadSourceInfo{Ref: req.Source, Client: req.Client},
 		Components:           []goclientnew.UploadComponentRequest{{Space: req.Space, SourceName: req.Source}},
-	}, false)
+	}, req.DryRun, with...)
 	if err != nil {
 		return nil, err
 	}
-	var entities []goclientnew.UploadEntityResult
+	var entities []AppliedEntity
 	var failures []string
 	for _, component := range result.Components {
 		for _, space := range component.Spaces {
@@ -77,14 +97,18 @@ func ApplyEntities(ctx context.Context, c *Client, req ApplyRequest) ([]goclient
 				if e == nil {
 					continue
 				}
-				entities = append(entities, *e)
+				applied := AppliedEntity{UploadEntityResult: *e, BackingUnitAction: unit.Action}
+				if unit.Action != "Unchanged" {
+					applied.Diff = unit.Diff
+				}
+				entities = append(entities, applied)
 				name := e.EntityType + " " + e.Slug
 				switch {
 				case unit.Error != nil:
 					failures = append(failures, fmt.Sprintf("%s: its backing Unit %s: %s", name, unit.Slug, errString(unit.Error)))
 				case e.Error != nil:
 					failures = append(failures, fmt.Sprintf("%s: %s", name, errString(e.Error)))
-				case e.Action == "Pending":
+				case e.Action == "Pending" && !req.DryRun:
 					failures = append(failures, fmt.Sprintf("%s: the Triggers of its backing Unit %s had not finished; apply again", name, unit.Slug))
 				case e.Action == "Skipped":
 					failures = append(failures, fmt.Sprintf("%s: an entity it names was not written", name))

@@ -5,6 +5,8 @@ package api
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/cockroachdb/errors"
@@ -100,6 +102,40 @@ func ArgumentsForExecution(arguments []FunctionArgument) []FunctionArgument {
 		stripped[i].ParameterName = ArgumentParameterName(argument.ParameterName)
 	}
 	return stripped
+}
+
+// SuffixRepeatedArguments returns a copy of arguments with each repeated argument named as a
+// stored Trigger or Invocation names it: the first by its parameter alone, and the others values#2,
+// values#3 and on, skipping a suffix another argument already has. A document applied over a
+// stored entity, which merges arguments by name, then matches each one, where unsuffixed repeats
+// would all match the first.
+func SuffixRepeatedArguments(arguments []FunctionArgument) []FunctionArgument {
+	if arguments == nil {
+		return nil
+	}
+	suffixed := slices.Clone(arguments)
+	taken := map[string]bool{}
+	for _, argument := range suffixed {
+		taken[argument.ParameterName] = true
+	}
+	bare := map[string]bool{}
+	for i, argument := range suffixed {
+		name := argument.ParameterName
+		if name == "" || name != ArgumentParameterName(name) {
+			continue
+		}
+		if !bare[name] {
+			bare[name] = true
+			continue
+		}
+		next := 2
+		for taken[name+ArgumentSuffixSeparator+strconv.Itoa(next)] {
+			next++
+		}
+		suffixed[i].ParameterName = name + ArgumentSuffixSeparator + strconv.Itoa(next)
+		taken[suffixed[i].ParameterName] = true
+	}
+	return suffixed
 }
 
 // Valid function names. By convention we use kabob-case to match cub's convention.

@@ -255,14 +255,18 @@ func TestValidateRejectsChecksThatCannotRunTogether(t *testing.T) {
 func TestInstalledRulesReadsControlsAndParameters(t *testing.T) {
 	param := goclientnew.FunctionArgument{ParameterName: ptr("param"), Value: &goclientnew.FunctionArgument_Value{}}
 	_ = param.Value.FromFunctionArgumentValue0("max-replicas.max=7")
+	// A Trigger stores the second argument of a parameter as param#2.
+	param2 := goclientnew.FunctionArgument{ParameterName: ptr("param#2"), Value: &goclientnew.FunctionArgument_Value{}}
+	_ = param2.Value.FromFunctionArgumentValue0("max-replicas.min=3")
 	expression := goclientnew.FunctionArgument{ParameterName: ptr("expression"), Value: &goclientnew.FunctionArgument_Value{}}
 	_ = expression.Value.FromFunctionArgumentValue0("a=b")
 	got := installedRules([]*goclientnew.Trigger{{
 		Slug:        "test-baseline",
 		Annotations: map[string]string{ControlsAnnotation: "CH-0301, CH-0303"},
-		Arguments:   []goclientnew.FunctionArgument{expression, param},
+		Arguments:   []goclientnew.FunctionArgument{expression, param, param2},
 	}})
-	if len(got) != 1 || !slices.Equal(got[0].Controls, []string{"CH-0301", "CH-0303"}) || len(got[0].Params) != 1 || got[0].Params["max-replicas.max"] != "7" {
+	if len(got) != 1 || !slices.Equal(got[0].Controls, []string{"CH-0301", "CH-0303"}) || len(got[0].Params) != 2 ||
+		got[0].Params["max-replicas.max"] != "7" || got[0].Params["max-replicas.min"] != "3" {
 		t.Errorf("installedRules = %+v", got)
 	}
 }

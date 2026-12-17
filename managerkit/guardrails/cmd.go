@@ -9,6 +9,7 @@ package guardrails
 import (
 	"context"
 	"fmt"
+	"io"
 	"slices"
 	"strings"
 	"text/tabwriter"
@@ -56,7 +57,9 @@ Triggers another way are reported, not modified. Narrow which Spaces get wired w
 the Triggers to this version of the rules, and leaves a rule promoted with
 --unwarn blocking. It changes only what this version of the rules changed, so a
 change made to a rule's Trigger since, such as an argument set by hand, is kept
-unless the rules now change the same field.
+unless the rules now change the same field. The plan lists each Trigger install
+creates, and each field it changes in the others, with the values on both sides;
+-o yaml shows the values too long for the table.
 
 --priority and --enforced-by record how urgent the rules are and when they are
 due to be enforced; 'guardrails status --by-rule' reports them, with where each rule
@@ -182,13 +185,20 @@ func bindDryRun(cmd *cobra.Command, dryRun *bool, usage string) {
 func (p Pack) Report(cmd *cobra.Command, client *cubapi.Client, plan Plan, commit bool, output string) error {
 	if commit {
 		out := managerkit.ProgressWriter(cmd, output)
-		failed, err := p.Execute(cmd.Context(), client, plan.PolicySpace, plan,
+		changes, failed, err := p.execute(cmd.Context(), client, plan.PolicySpace, plan,
 			func(line string) { cliutil.Fprintln(out, line) })
 		if err != nil {
 			return err
 		}
 		plan.Committed = true
 		plan.Failed = failed
+		plan.TriggerChanges = changes
+	} else {
+		changes, err := p.previewRules(cmd.Context(), client, plan)
+		if err != nil {
+			return err
+		}
+		plan.TriggerChanges = changes
 	}
 	done, err := managerkit.Render(cmd.OutOrStdout(), output, plan)
 	if err != nil {
@@ -348,6 +358,71 @@ func frameworkNames(frameworks []Framework) []string {
 	return names
 }
 
+// printTriggerChanges lists the Triggers an install creates and updates, each updated field on a
+// line of its own, and counts those it leaves as they are.
+func printTriggerChanges(out io.Writer, changes []TriggerChange, committed bool) {
+	unchanged := 0
+	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+	header := false
+	for _, c := range changes {
+		if c.Action == "Unchanged" || (c.Action != actionCreate && len(c.Fields) == 0) {
+			unchanged++
+			continue
+		}
+		if !header {
+			fmt.Fprintln(tw, "  TRIGGER\tCHANGE")
+			header = true
+		}
+		lines := fieldChangeLines(c)
+		for i, line := range lines {
+			name := c.Trigger
+			if i > 0 {
+				name = ""
+			}
+			fmt.Fprintf(tw, "  %s\t%s\n", name, line)
+		}
+	}
+	_ = tw.Flush()
+	if unchanged > 0 {
+		verb := "would be unchanged"
+		if committed {
+			verb = "unchanged"
+		}
+		cliutil.Fprintln(out, fmt.Sprintf("  %d trigger(s) %s", unchanged, verb))
+	}
+}
+
+// fieldChangeLines describe c for a table: its action, or each field it changes, with the values
+// on both sides when they fit on the line.
+func fieldChangeLines(c TriggerChange) []string {
+	if len(c.Fields) == 0 {
+		return []string{strings.ToLower(c.Action)}
+	}
+	lines := make([]string, 0, len(c.Fields))
+	for _, f := range c.Fields {
+		switch {
+		case f.Change == "Add" && fits(f.To):
+			lines = append(lines, fmt.Sprintf("%s: added %s", f.Path, f.To))
+		case f.Change == "Add":
+			lines = append(lines, f.Path+": added")
+		case f.Change == "Delete" && fits(f.From):
+			lines = append(lines, fmt.Sprintf("%s: removed (was %s)", f.Path, f.From))
+		case f.Change == "Delete":
+			lines = append(lines, f.Path+": removed")
+		case fits(f.From) && fits(f.To):
+			lines = append(lines, fmt.Sprintf("%s: %s → %s", f.Path, f.From, f.To))
+		default:
+			lines = append(lines, f.Path+": changed (-o yaml shows the values)")
+		}
+	}
+	return lines
+}
+
+// fits says whether a value is short enough to show on a line of the table.
+func fits(value string) bool {
+	return len(value) <= 40 && !strings.Contains(value, "\n")
+}
+
 // PrintPlan renders an install plan as a table.
 func PrintPlan(cmd *cobra.Command, plan Plan) {
 	out := cmd.OutOrStdout()
@@ -363,6 +438,7 @@ func PrintPlan(cmd *cobra.Command, plan Plan) {
 	if plan.NarrowPolicySpace {
 		cliutil.Fprintln(out, fmt.Sprintf("  policy space selection: %s's own Triggers in no group (WhereTrigger \"SpaceID = '<id>' AND Labels.%s IS NULL\"), so the rules skip the policy units", plan.PolicySpace, GroupLabel))
 	}
+	printTriggerChanges(out, plan.TriggerChanges, plan.Committed)
 	if len(plan.Wire) == 0 {
 		cliutil.Fprintln(out, "  to wire: none")
 	} else {

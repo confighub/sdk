@@ -387,9 +387,60 @@ type Plan struct {
 	// NarrowPolicySpace says the install narrows the policy Space's selection from its own
 	// Triggers to those in no group, so that the rules do not check the PolicyUnits.
 	NarrowPolicySpace bool `json:"narrowPolicySpace,omitempty"`
+	// TriggerChanges are what the install does, or would do, to each rule's Trigger.
+	TriggerChanges []TriggerChange `json:"triggerChanges,omitempty"`
 
 	// rules are the rules the install writes.
 	rules []Rule
+}
+
+// actionCreate is an apply's action for an entity it creates.
+const actionCreate = "Create"
+
+// TriggerChange is what an install does, or on a dry run would do, to one rule's Trigger.
+type TriggerChange struct {
+	Trigger string `json:"trigger"`
+	// Action is the apply's: Create, Update or Unchanged. The first install through a Trigger's
+	// backing Unit updates it, though it may change no field.
+	Action string `json:"action"`
+	// Fields are the fields of the Trigger an update changes. An install changes only what this
+	// version of the rules changed since the last, so a field set by hand since is not among them
+	// unless the rules change it too.
+	Fields []FieldChange `json:"fields,omitempty"`
+}
+
+// FieldChange is one changed field of a Trigger, by its path in the Trigger's document.
+type FieldChange struct {
+	Path string `json:"path"`
+	// Change is Add, Delete, Update or Replace.
+	Change string `json:"change"`
+	From   string `json:"from,omitempty"`
+	To     string `json:"to,omitempty"`
+}
+
+// triggerChanges are the TriggerChanges of an apply's results.
+func triggerChanges(results []cubapi.AppliedEntity) []TriggerChange {
+	var changes []TriggerChange
+	for _, e := range results {
+		if e.EntityType != "Trigger" {
+			continue
+		}
+		c := TriggerChange{Trigger: e.Slug, Action: e.Action}
+		if e.Diff != nil {
+			for _, r := range e.Diff.Resources {
+				for _, pc := range r.Changes {
+					// A comment on the backing Unit's document is no field of the Trigger.
+					if pc.ChangeType == "None" || pc.Comment != "" {
+						continue
+					}
+					c.Fields = append(c.Fields, FieldChange{Path: pc.DisplayPath, Change: pc.ChangeType,
+						From: strings.TrimSpace(pc.FromValue), To: strings.TrimSpace(pc.ToValue)})
+				}
+			}
+		}
+		changes = append(changes, c)
+	}
+	return changes
 }
 
 // enforcementAnnotations are the annotations the plan writes on each rule's
@@ -621,6 +672,12 @@ func (p Pack) decide(plan *Plan, w Wiring, policySpace, where, triggerFilterID s
 //
 // progress, when non-nil, is called with a line per step for a CLI to print.
 func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace string, plan Plan, progress func(string)) ([]Skip, error) {
+	_, failed, err := p.execute(ctx, client, policySpace, plan, progress)
+	return failed, err
+}
+
+// execute is Execute, and also returns what it did to each rule's Trigger.
+func (p Pack) execute(ctx context.Context, client *cubapi.Client, policySpace string, plan Plan, progress func(string)) ([]TriggerChange, []Skip, error) {
 	say := func(s string) {
 		if progress != nil {
 			progress(s)
@@ -633,29 +690,27 @@ func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace st
 		Labels: map[string]string{"role": "policy"},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("create policy space %s: %w", policySpace, err)
+		return nil, nil, fmt.Errorf("create policy space %s: %w", policySpace, err)
 	}
-	rules := plan.rules
-	if rules == nil {
-		// A plan not built by PlanFor installs the declared rules and the default checks.
-		if rules, _, err = p.layout(nil, CheckSelection{}); err != nil {
-			return nil, err
-		}
+	rules, err := p.planRules(plan)
+	if err != nil {
+		return nil, nil, err
 	}
-	rules = slices.Clone(rules)
 	if err := p.ensureLibraries(ctx, client, ps.SpaceID, rules); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if _, err := p.ensureRules(ctx, client, ps.Slug, ps.SpaceID, rules, nil, plan.enforcementAnnotations()); err != nil {
-		return nil, err
+	results, err := p.applyRules(ctx, client, ps.Slug, ps.SpaceID, rules, nil, plan.enforcementAnnotations(), false)
+	if err != nil {
+		return nil, nil, err
 	}
+	changes := triggerChanges(results)
 	say(fmt.Sprintf("Guardrail group %q ready in %s.", p.Group, policySpace))
 
 	failed, err := updateSelections(ctx, client, plan.Wire, "wiring it", say,
 		func(w Wiring) map[string]any { return map[string]any{"WhereTrigger": w.WhereTrigger} },
 		func(w Wiring) { say("  wired " + w.Name()) })
 	if err != nil {
-		return failed, err
+		return changes, failed, err
 	}
 	relisted := 0
 	notRelisted, err := updateSelections(ctx, client, plan.AlreadyWired, "re-listing its Triggers", say,
@@ -665,7 +720,81 @@ func (p Pack) Execute(ctx context.Context, client *cubapi.Client, policySpace st
 	if relisted > 0 {
 		say(fmt.Sprintf("  re-listed the Triggers of %d already wired", relisted))
 	}
-	return failed, err
+	return changes, failed, err
+}
+
+// planRules are the rules plan installs.
+func (p Pack) planRules(plan Plan) ([]Rule, error) {
+	if plan.rules != nil {
+		return slices.Clone(plan.rules), nil
+	}
+	// A plan not built by PlanFor installs the declared rules and the default checks.
+	rules, _, err := p.layout(nil, CheckSelection{})
+	return rules, err
+}
+
+// previewRules are what installing plan would do to each rule's Trigger, which it writes none of.
+// A policy Space that does not exist yet has no Triggers, so each would be created.
+func (p Pack) previewRules(ctx context.Context, client *cubapi.Client, plan Plan) ([]TriggerChange, error) {
+	rules, err := p.planRules(plan)
+	if err != nil {
+		return nil, err
+	}
+	if !plan.PolicySpaceExists {
+		changes := make([]TriggerChange, len(rules))
+		for i, r := range rules {
+			changes[i] = TriggerChange{Trigger: r.Slug, Action: actionCreate}
+		}
+		return changes, nil
+	}
+	ps, err := cubapi.ResolveSpace(ctx, client, cubapi.ParseRef(plan.PolicySpace), cubapi.ResolveOpts{Select: "SpaceID,Slug"})
+	if err != nil {
+		return nil, fmt.Errorf("read policy space %s: %w", plan.PolicySpace, err)
+	}
+	// Install writes the libraries' Units first; their names are all the rules' documents need.
+	if err := p.nameLibraries(rules); err != nil {
+		return nil, err
+	}
+	// The apply refuses a document naming a Unit that does not exist, so a rule of a library whose
+	// Units install has yet to write is reported without it.
+	unwritten, err := p.unwrittenLibraries(ctx, client, ps.Space.SpaceID, rules)
+	if err != nil {
+		return nil, err
+	}
+	byRule := map[string]TriggerChange{}
+	var previewed []Rule
+	for _, r := range rules {
+		if !unwritten[r.Library] {
+			previewed = append(previewed, r)
+			continue
+		}
+		c := TriggerChange{Trigger: r.Slug, Action: actionCreate}
+		_, err := cubapi.ResolveTrigger(ctx, client, cubapi.NewRef("", r.Slug), cubapi.ResolveOpts{Space: ps.Space.SpaceID, Select: "TriggerID"})
+		switch {
+		case err == nil:
+			c = TriggerChange{Trigger: r.Slug, Action: "Update", Fields: []FieldChange{{Path: "OtherUnits", Change: "Update",
+				To: fmt.Sprintf("the %s library's Units, which install writes first", r.Library)}}}
+		case !cubapi.IsNotFoundError(err):
+			return nil, fmt.Errorf("read trigger %s: %w", r.Slug, err)
+		}
+		byRule[r.Slug] = c
+	}
+	if len(previewed) > 0 {
+		results, err := p.applyRules(ctx, client, ps.Space.Slug, ps.Space.SpaceID, previewed, nil, plan.enforcementAnnotations(), true)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range triggerChanges(results) {
+			byRule[c.Trigger] = c
+		}
+	}
+	changes := make([]TriggerChange, 0, len(rules))
+	for _, r := range rules {
+		if c, ok := byRule[r.Slug]; ok {
+			changes = append(changes, c)
+		}
+	}
+	return changes, nil
 }
 
 // updateSelections merge-patches each of wirings with what fields gives for it, which re-lists its
@@ -738,6 +867,23 @@ func RuleSource(group string) string {
 // the priority and enforcement dates it has, which a rerun without them keeps.
 func (p Pack) ensureRules(ctx context.Context, client *cubapi.Client, policySpace string, policySpaceID goclientnew.UUID,
 	rules []Rule, like func(Rule) *goclientnew.Trigger, annotations map[string]string) (map[string]goclientnew.UUID, error) {
+	results, err := p.applyRules(ctx, client, policySpace, policySpaceID, rules, like, annotations, false)
+	if err != nil {
+		return nil, err
+	}
+	ids := make(map[string]goclientnew.UUID, len(results))
+	for _, e := range results {
+		if e.EntityType == "Trigger" && e.EntityID != nil {
+			ids[e.Slug] = *e.EntityID
+		}
+	}
+	return ids, nil
+}
+
+// applyRules writes the Triggers of rules as ensureRules does, or with dryRun reports what it
+// would write and writes nothing, and returns what became of each, with its Diff.
+func (p Pack) applyRules(ctx context.Context, client *cubapi.Client, policySpace string, policySpaceID goclientnew.UUID,
+	rules []Rule, like func(Rule) *goclientnew.Trigger, annotations map[string]string, dryRun bool) ([]cubapi.AppliedEntity, error) {
 	docs := make([]any, 0, len(rules))
 	for _, r := range rules {
 		var from *goclientnew.Trigger
@@ -759,17 +905,17 @@ func (p Pack) ensureRules(ctx context.Context, client *cubapi.Client, policySpac
 		Client:      "guardrails",
 		Description: fmt.Sprintf("Install the %s guardrails", p.Group),
 		Documents:   docs,
+		DryRun:      dryRun,
+		Diff:        true,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("write the triggers of the %s rules: %w", p.Group, err)
-	}
-	ids := make(map[string]goclientnew.UUID, len(results))
-	for _, e := range results {
-		if e.EntityType == "Trigger" && e.EntityID != nil {
-			ids[e.Slug] = *e.EntityID
+		verb := "write"
+		if dryRun {
+			verb = "preview"
 		}
+		return nil, fmt.Errorf("%s the triggers of the %s rules: %w", verb, p.Group, err)
 	}
-	return ids, nil
+	return results, nil
 }
 
 // triggerDocument is the document of a rule's Trigger: what the rule states, and nothing else,
@@ -829,14 +975,16 @@ func (p Pack) ruleDocument(ctx context.Context, client *cubapi.Client, policySpa
 		selections[key] = selectionDocument{Where: s.Where, WhereResource: s.WhereResource}
 	}
 	return triggerDocument{
-		EntityType:          "Trigger",
-		Slug:                r.Slug,
-		DisplayName:         r.DisplayName,
-		Description:         r.Description,
-		Event:               r.event(),
-		ToolchainType:       "Kubernetes/YAML",
-		FunctionName:        fn,
-		Arguments:           args,
+		EntityType:    "Trigger",
+		Slug:          r.Slug,
+		DisplayName:   r.DisplayName,
+		Description:   r.Description,
+		Event:         r.event(),
+		ToolchainType: "Kubernetes/YAML",
+		FunctionName:  fn,
+		// Named as the Trigger stores them, so that the apply's merge matches each argument of a
+		// repeated parameter, such as param, to its own.
+		Arguments:           api.SuffixRepeatedArguments(args),
 		OtherUnits:          r.OtherUnits,
 		OtherUnitSelections: selections,
 		WhereResource:       r.whereResource(),

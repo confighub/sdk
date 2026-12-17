@@ -246,9 +246,8 @@ func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySp
 	if err != nil {
 		return nil, fmt.Errorf("write library unit %s: %w", p.LibraryUnit(name), err)
 	}
-	names := map[string]string{PolicyOtherData: p.LibraryUnit(name)}
 	if l.Params == "" {
-		return names, nil
+		return p.libraryUnits(l), nil
 	}
 	_, err = cubapi.EnsureUnitData(ctx, client, goclientnew.Unit{
 		SpaceID: policySpaceID, Slug: ParamsUnit(name), ToolchainType: toolchain,
@@ -257,6 +256,68 @@ func (p Pack) ensureLibrary(ctx context.Context, client *cubapi.Client, policySp
 	if err != nil {
 		return nil, fmt.Errorf("write params unit %s: %w", ParamsUnit(name), err)
 	}
-	names[ParamsOtherData] = ParamsUnit(name)
-	return names, nil
+	return p.libraryUnits(l), nil
+}
+
+// libraryUnits are the slugs of library l's Units, by the OtherData key a rule reads each as.
+func (p Pack) libraryUnits(l PolicyLibrary) map[string]string {
+	names := map[string]string{PolicyOtherData: p.LibraryUnit(l.Name)}
+	if l.Params != "" {
+		names[ParamsOtherData] = ParamsUnit(l.Name)
+	}
+	return names
+}
+
+// unwrittenLibraries are the libraries rules run that are missing one of their Units from the
+// policy Space.
+func (p Pack) unwrittenLibraries(ctx context.Context, client *cubapi.Client, policySpaceID goclientnew.UUID, rules []Rule) (map[string]bool, error) {
+	var slugs []string
+	for _, r := range rules {
+		if r.Library == "" {
+			continue
+		}
+		for _, slug := range r.OtherUnits {
+			if !slices.Contains(slugs, slug) {
+				slugs = append(slugs, slug)
+			}
+		}
+	}
+	if len(slugs) == 0 {
+		return nil, nil
+	}
+	units, err := cubapi.ListUnits(ctx, client, cubapi.Where{}.SpaceID(policySpaceID).InStrings("Slug", slugs), cubapi.ListOpts{Select: "UnitID,Slug"})
+	if err != nil {
+		return nil, fmt.Errorf("list the library units: %w", err)
+	}
+	written := map[string]bool{}
+	for _, u := range units {
+		if u.Unit != nil {
+			written[u.Unit.Slug] = true
+		}
+	}
+	unwritten := map[string]bool{}
+	for _, r := range rules {
+		for _, slug := range r.OtherUnits {
+			if r.Library != "" && !written[slug] {
+				unwritten[r.Library] = true
+			}
+		}
+	}
+	return unwritten, nil
+}
+
+// nameLibraries sets the OtherUnits of each of rules that runs a library to the library's Units,
+// as ensureLibraries does, without writing them.
+func (p Pack) nameLibraries(rules []Rule) error {
+	for i, r := range rules {
+		if r.Library == "" {
+			continue
+		}
+		l, ok := p.library(r.Library)
+		if !ok {
+			return fmt.Errorf("the %s pack has no library %s", p.Group, r.Library)
+		}
+		rules[i].OtherUnits = p.libraryUnits(l)
+	}
+	return nil
 }

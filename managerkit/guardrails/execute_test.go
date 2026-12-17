@@ -21,6 +21,7 @@ import (
 
 	"github.com/confighub/sdk/core/constants"
 	"github.com/confighub/sdk/core/cubapi"
+	api "github.com/confighub/sdk/core/function/api"
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
 
@@ -44,6 +45,13 @@ const (
 // "space app", and updating the others fails: the one with brokenAppID with a 500, deniedAppID
 // with a 403, downAppID with a 503, and signedOutID with a 401.
 func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
+	t.Helper()
+	return fakeServerWith(t, true)
+}
+
+// fakeServerWith is fakeServer, where the policy Space holds the Units of the testlib library
+// when librariesWritten.
+func fakeServerWith(t *testing.T, librariesWritten bool) (*cubapi.Client, map[string]map[string]any) {
 	t.Helper()
 	var mu sync.Mutex
 	sent := map[string]map[string]any{}
@@ -84,6 +92,13 @@ func fakeServer(t *testing.T) (*cubapi.Client, map[string]map[string]any) {
 		case r.Method == http.MethodPatch && path == "/space/"+signedOutID:
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(`{"Code":401,"Message":"token expired"}`))
+		case r.Method == http.MethodGet && path == "/unit":
+			if !librariesWritten {
+				_, _ = w.Write([]byte(`[]`))
+				return
+			}
+			fmt.Fprintf(w, `[{"Unit":{"UnitID":%q,"Slug":"guardrails-test-testlib"}},{"Unit":{"UnitID":%q,"Slug":"guardrails-testlib-params"}}]`,
+				uuid.NewString(), uuid.NewString())
 		case r.Method == http.MethodGet && path == "/trigger":
 			for slug, trigger := range existing {
 				if strings.Contains(where, "'"+slug+"'") {
@@ -458,5 +473,26 @@ func TestEnforcingReportsAUnitNotEvaluated(t *testing.T) {
 	err := ExecuteEnforcementUpdate(context.Background(), c, enforceChange())
 	if err == nil || !strings.Contains(err.Error(), "prod/web: function failed") {
 		t.Fatalf("err = %v, want it to name the Unit not evaluated", err)
+	}
+}
+
+// A rule's Trigger document names each repeated argument as the Trigger stores it, so that the
+// apply's merge, which matches arguments by name, updates each one rather than the first alone.
+func TestExecuteSuffixesRepeatedArguments(t *testing.T) {
+	c, sent := fakeServer(t)
+	pack := Pack{Group: "test", Rules: []Rule{{Slug: "new", Function: ValidatingFunction, Arguments: []api.FunctionArgument{
+		{ParameterName: "expression", Value: "true"},
+		{ParameterName: "param", Value: "replicas.min=2"},
+		{ParameterName: "param", Value: "replicas.environments=prod"},
+	}}}}
+	if _, err := pack.Execute(context.Background(), c, "common", Plan{}, nil); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	var names []string
+	for _, arg := range sent["new"]["Arguments"].([]any) {
+		names = append(names, arg.(map[string]any)["ParameterName"].(string))
+	}
+	if want := []string{"expression", "param", "param#2"}; !reflect.DeepEqual(names, want) {
+		t.Errorf("argument names = %v, want %v", names, want)
 	}
 }

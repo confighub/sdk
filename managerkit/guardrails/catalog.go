@@ -602,7 +602,7 @@ func installedRules(triggers []*goclientnew.Trigger) []installedRule {
 	for _, t := range triggers {
 		r := installedRule{Slug: t.Slug, Params: map[string]string{}, Trigger: t, Controls: controlsOf(t)}
 		for _, arg := range t.Arguments {
-			if arg.ParameterName == nil || *arg.ParameterName != "param" {
+			if arg.ParameterName == nil || api.ArgumentParameterName(*arg.ParameterName) != "param" {
 				continue
 			}
 			if arg.Value == nil {
