@@ -21,8 +21,10 @@ for gomod in $(find . -name go.mod -not -path './.git/*' -not -path '*/testdata/
   dir=$(dirname "$gomod")
   dir=${dir#./}
   group "$dir"
-  # go test -run '^$' compiles each package's tests and runs none of them.
-  if ! (cd "$dir" && go build ./... && go test -count=1 -run '^$' ./...); then
+  # -o /dev/null discards what it builds, so a module that is one command
+  # does not get its binary written into the checkout. go test -run '^$'
+  # compiles each package's tests and runs none of them.
+  if ! (cd "$dir" && go build -o /dev/null ./... && go test -count=1 -run '^$' ./...); then
     failed+=("$dir")
   fi
   endgroup
