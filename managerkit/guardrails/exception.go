@@ -260,7 +260,7 @@ Rules, and those installed with --policy-unit, named after their Units:
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "exception add", ref.SpaceSlug, change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "exception add", ref.SpaceSlug, change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)
@@ -334,7 +334,7 @@ Rules, and those installed with --policy-unit, named after their Units:
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "exception remove", ref.SpaceSlug, change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "exception remove", ref.SpaceSlug, change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)

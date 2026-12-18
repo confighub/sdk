@@ -262,7 +262,7 @@ func TestApplyScalarPatch_JSONThreeWayMerge(t *testing.T) {
 	patch := ComputeScalarPatch(base, upstream)
 	require.NotEmpty(t, patch)
 
-	result, ok := ApplyScalarPatch(downstream, patch)
+	result, ok, _ := applyScalarPatch(downstream, patch)
 	assert.True(t, ok)
 
 	// Both changes should be present: age=31, city=LA
@@ -288,7 +288,7 @@ func TestApplyScalarPatch_YAMLThreeWayMerge(t *testing.T) {
 	patch := ComputeScalarPatch(base, upstream)
 	require.NotEmpty(t, patch)
 
-	result, ok := ApplyScalarPatch(downstream, patch)
+	result, ok, _ := applyScalarPatch(downstream, patch)
 	assert.True(t, ok)
 
 	// Both changes should be present
@@ -304,7 +304,7 @@ func TestApplyScalarPatch_JSONFieldAddition(t *testing.T) {
 	patch := ComputeScalarPatch(base, upstream)
 	require.NotEmpty(t, patch)
 
-	result, ok := ApplyScalarPatch(downstream, patch)
+	result, ok, _ := applyScalarPatch(downstream, patch)
 	assert.True(t, ok)
 
 	// Downstream's name change and upstream's role addition should both be present
@@ -328,7 +328,7 @@ func TestApplyScalarPatch_JSONFieldDeletion(t *testing.T) {
 	patch := ComputeScalarPatch(base, upstream)
 	require.NotEmpty(t, patch)
 
-	result, ok := ApplyScalarPatch(downstream, patch)
+	result, ok, _ := applyScalarPatch(downstream, patch)
 	assert.True(t, ok)
 
 	ja := &JSONAccessor{}
@@ -384,6 +384,148 @@ func TestPatchMutations_JSONStructuralThreeWayMerge(t *testing.T) {
 	assert.Equal(t, 9090, port)
 }
 
+func TestApplyScalarPatch_JSONArrays(t *testing.T) {
+	// Elements of an array are recorded by their content, not their index, and have to be
+	// found in the target before the patch can change them.
+	cases := []struct {
+		name, base, upstream string
+	}{
+		{"object element field", `{"users":[{"name":"alice","role":"viewer"}]}`, `{"users":[{"name":"alice","role":"admin"}]}`},
+		{"object element without a name", `{"rules":[{"port":80},{"port":443}]}`, `{"rules":[{"port":80},{"port":8443}]}`},
+		{"string appended", `{"users":["alice"]}`, `{"users":["alice","bob"]}`},
+		{"string inserted", `{"users":["alice","carol"]}`, `{"users":["alice","bob","carol"]}`},
+		{"string removed", `{"users":["alice","bob"]}`, `{"users":["bob"]}`},
+		{"string changed", `{"users":["alice","bob"]}`, `{"users":["alice","carol"]}`},
+		{"nested array", `{"m":[["a"],["b"]]}`, `{"m":[["a"],["c"]]}`},
+		{"top-level array", `["a","b"]`, `["a","c"]`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			patch := ComputeScalarPatch(tc.base, tc.upstream)
+			require.True(t, strings.HasPrefix(patch, "{"), "expected a structural patch, got: %s", patch)
+			result, ok, _ := applyScalarPatch(tc.base, patch)
+			require.True(t, ok)
+			assert.JSONEq(t, tc.upstream, result)
+		})
+	}
+}
+
+func TestApplyScalarPatch_JSONArrayThreeWayMerge(t *testing.T) {
+	base := `{"users":[{"name":"alice","role":"viewer"},{"name":"bob","role":"viewer"}]}`
+	upstream := `{"users":[{"name":"alice","role":"admin"},{"name":"bob","role":"viewer"}]}`
+	downstream := `{"users":[{"name":"bob","role":"owner"},{"name":"alice","role":"viewer"}]}`
+
+	result, ok, _ := applyScalarPatch(downstream, ComputeScalarPatch(base, upstream))
+	require.True(t, ok)
+	assert.JSONEq(t, `{"users":[{"name":"bob","role":"owner"},{"name":"alice","role":"admin"}]}`, result,
+		"the upstream change lands on alice wherever the target has her, and the target's change to bob stays")
+}
+
+func TestApplyScalarPatch_JSONArrayElementGone(t *testing.T) {
+	// The target removed the element the patch changes. Reporting the patch as applied would
+	// drop the change without a word.
+	base := `{"users":[{"name":"alice","role":"viewer"}]}`
+	upstream := `{"users":[{"name":"alice","role":"admin"}]}`
+	downstream := `{"users":[{"name":"carol","role":"viewer"},{"name":"dave","role":"viewer"}]}`
+
+	result, ok, unplaced := applyScalarPatch(downstream, ComputeScalarPatch(base, upstream))
+	require.True(t, ok)
+	assert.JSONEq(t, downstream, result)
+	assert.Len(t, unplaced, 1, "the change is left out and named, for the caller to report")
+}
+
+func TestApplyScalarPatch_JSONArrayInsertionAlreadyMade(t *testing.T) {
+	// The target already has the element the patch inserts: the patch has been applied before,
+	// or both sides added it. JSON quotes the strings the patch's values leave plain, and the
+	// element is not added a second time.
+	cases := []struct {
+		name, base, upstream, downstream string
+	}{
+		{"inserted in the middle", `{"u":["a","c"]}`, `{"u":["a","b","c"]}`, `{"u":["a","b","c"]}`},
+		{"appended", `{"u":["a"]}`, `{"u":["a","b"]}`, `{"u":["a","b"]}`},
+		{"an object appended", `{"u":[{"n":"a"}]}`, `{"u":[{"n":"a"},{"n":"b"}]}`, `{"u":[{"n":"a"},{"n":"b"}],"x":1}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, ok, unplaced := applyScalarPatch(tc.downstream, ComputeScalarPatch(tc.base, tc.upstream))
+			require.True(t, ok)
+			assert.Empty(t, unplaced)
+			assert.JSONEq(t, tc.downstream, result)
+		})
+	}
+}
+
+func TestApplyScalarPatch_JSONArrayElementRemovedOnBothSides(t *testing.T) {
+	// Both sides removed the same element. The target already has what the patch wants, so
+	// the patch applies, and the target's other edits stay.
+	base := `{"users":["a","b","c"]}`
+	upstream := `{"users":["a","c"]}`
+	downstream := `{"users":["a","c"],"x":1}`
+
+	result, ok, unplaced := applyScalarPatch(downstream, ComputeScalarPatch(base, upstream))
+	require.True(t, ok)
+	assert.Empty(t, unplaced)
+	assert.JSONEq(t, downstream, result)
+}
+
+func TestPatchMutations_JSONArrayElementGoneIsAConflict(t *testing.T) {
+	// The upstream changes an element the target removed, and a field the target did not
+	// touch. The field change is applied, the target keeps its own edits, and the element
+	// change is reported, with the upstream's whole value to apply.
+	configMap := func(json string) string {
+		return "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app\ndata:\n  app.json: '" + json + "'\n"
+	}
+	base := `{"level":"info","users":[{"name":"alice","role":"viewer"}]}`
+	upstream := `{"level":"debug","users":[{"name":"alice","role":"admin"}]}`
+	target := `{"level":"info","users":[{"name":"carol","role":"viewer"},{"name":"dave","role":"viewer"}]}`
+
+	baseParsed, err := gaby.ParseAll([]byte(configMap(base)))
+	require.NoError(t, err)
+	upstreamParsed, err := gaby.ParseAll([]byte(configMap(upstream)))
+	require.NoError(t, err)
+	targetParsed, err := gaby.ParseAll([]byte(configMap(target)))
+	require.NoError(t, err)
+
+	mutations, err := ComputeMutations(baseParsed, upstreamParsed, 0, testProvider)
+	require.NoError(t, err)
+	result, conflicts, err := PatchMutations(targetParsed, nil, mutations, nil, testProvider, nil)
+	require.NoError(t, err)
+	require.Len(t, result, 1)
+	value, ok := result[0].Path("data.app~1json").Data().(string)
+	require.True(t, ok)
+	assert.JSONEq(t, `{"level":"debug","users":[{"name":"carol","role":"viewer"},{"name":"dave","role":"viewer"}]}`, value)
+
+	require.Len(t, conflicts, 1)
+	assert.Equal(t, api.ConflictReasonUnresolvedPath, conflicts[0].Reason)
+	assert.Equal(t, api.ResolvedPath("data.app~1json"), conflicts[0].Path)
+	assert.Empty(t, conflicts[0].Source.Patch, "applying the conflict takes the whole value")
+	sourceValue, err := gaby.ParseYAML([]byte(conflicts[0].Source.Value))
+	require.NoError(t, err)
+	assert.Equal(t, upstream, sourceValue.Data())
+	assert.Contains(t, conflicts[0].Details, "users.")
+}
+
+func TestPatchMutations_JSONArrayInConfigMap(t *testing.T) {
+	configMap := func(role string) string {
+		return "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app\n  namespace: demo\ndata:\n  app.json: |\n" +
+			"    {\n      \"users\": [\n        {\n          \"name\": \"alice\",\n          \"role\": \"" + role + "\"\n        }\n      ]\n    }\n"
+	}
+	baseParsed, err := gaby.ParseAll([]byte(configMap("viewer")))
+	require.NoError(t, err)
+	upstreamParsed, err := gaby.ParseAll([]byte(configMap("admin")))
+	require.NoError(t, err)
+	targetParsed, err := gaby.ParseAll([]byte(configMap("viewer")))
+	require.NoError(t, err)
+
+	mutations, err := ComputeMutations(baseParsed, upstreamParsed, 0, testProvider)
+	require.NoError(t, err)
+	result, conflicts, err := PatchMutations(targetParsed, nil, mutations, nil, testProvider, nil)
+	require.NoError(t, err)
+	assert.Empty(t, conflicts)
+	require.Len(t, result, 1)
+	assert.Equal(t, configMap("admin"), result.String())
+}
+
 func TestApplyScalarPatch_JSONKeepsTheTargetsLayout(t *testing.T) {
 	// A Grafana dashboard as a ConfigMap holds it: indented, keys in the author's order, a
 	// trailing newline, HTML in a description, and a float written with its decimal point.
@@ -394,18 +536,18 @@ func TestApplyScalarPatch_JSONKeepsTheTargetsLayout(t *testing.T) {
 	patch := ComputeScalarPatch(base, upstream)
 	require.True(t, strings.HasPrefix(patch, "{"), "expected a structural patch, got: %s", patch)
 
-	result, ok := ApplyScalarPatch(downstream, patch)
+	result, ok, _ := applyScalarPatch(downstream, patch)
 	require.True(t, ok)
 	assert.Equal(t, strings.Replace(downstream, `"title": "App"`, `"title": "App (prod)"`, 1), result,
 		"only the patched value changes; order, indentation, escaping, numbers and the final newline are the target's")
 
 	compact := `{"b":1,"a":2}`
-	result, ok = ApplyScalarPatch(compact, ComputeScalarPatch(compact, `{"b":1,"a":3}`))
+	result, ok, _ = applyScalarPatch(compact, ComputeScalarPatch(compact, `{"b":1,"a":3}`))
 	require.True(t, ok)
 	assert.Equal(t, `{"b":1,"a":3}`, result, "a target on one line stays on one line")
 
 	spaced := `{"debug": false, "name": "a, b: c"}` + "\n"
-	result, ok = ApplyScalarPatch(spaced, ComputeScalarPatch(spaced, `{"debug": true, "name": "a, b: c"}`+"\n"))
+	result, ok, _ = applyScalarPatch(spaced, ComputeScalarPatch(spaced, `{"debug": true, "name": "a, b: c"}`+"\n"))
 	require.True(t, ok)
 	assert.Equal(t, `{"debug": true, "name": "a, b: c"}`+"\n", result,
 		"a target on one line keeps the spaces after its separators, and its strings as they are")

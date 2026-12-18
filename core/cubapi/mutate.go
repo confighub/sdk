@@ -211,6 +211,9 @@ type UnitOutcome struct {
 	// Conflicts are what the change did not write, or on a dry run would not: above all each
 	// path whose guards [Change.Clearance] did not cover. The rest of the change is written.
 	Conflicts []goclientnew.MutationConflict
+	// HeadRevisionNum is the Unit's head Revision after the change: on a commit that changed
+	// the Unit, the Revision the change made.
+	HeadRevisionNum int64
 }
 
 // conflictList is the conflicts of a response, nil when there are none.
@@ -356,17 +359,18 @@ func invokeRequest(ctx context.Context, c *Client, sel Selector, ch Change, dryR
 		for i := range *responses {
 			fr := &(*responses)[i]
 			out.Outcomes = append(out.Outcomes, UnitOutcome{
-				UnitID:       fr.UnitID.String(),
-				SpaceID:      fr.SpaceID.String(),
-				SpaceSlug:    fr.SpaceSlug,
-				UnitSlug:     fr.UnitSlug,
-				Success:      fr.Success,
-				Error:        errString(fr.Error),
-				HasMutations: fr.HasNewMutations,
-				Mutations:    fr.Mutations,
-				Outputs:      fr.Outputs,
-				Diff:         fr.Diff,
-				Conflicts:    conflictList(fr.Conflicts),
+				UnitID:          fr.UnitID.String(),
+				SpaceID:         fr.SpaceID.String(),
+				SpaceSlug:       fr.SpaceSlug,
+				UnitSlug:        fr.UnitSlug,
+				Success:         fr.Success,
+				Error:           errString(fr.Error),
+				HasMutations:    fr.HasNewMutations,
+				Mutations:       fr.Mutations,
+				Outputs:         fr.Outputs,
+				Diff:            fr.Diff,
+				Conflicts:       conflictList(fr.Conflicts),
+				HeadRevisionNum: fr.HeadRevisionNum,
 			})
 		}
 	}
@@ -375,7 +379,8 @@ func invokeRequest(ctx context.Context, c *Client, sel Selector, ch Change, dryR
 
 // UpgradeUnits performs a bulk "--upgrade" patch over the units matching where:
 // each unit is reconciled with its upstream. It is a dry-run preview or a commit
-// per ch.
+// per ch. Each outcome's HasMutations says whether the upgrade changed the Unit only when
+// ch.Diff asks for its diff; without it, HasMutations is false.
 func UpgradeUnits(ctx context.Context, c *Client, where string, ch Change) (*Result, error) {
 	params := &goclientnew.BulkPatchUnitsParams{}
 	if where != "" {
@@ -420,12 +425,16 @@ func UpgradeUnits(ctx context.Context, c *Client, where string, ch Change) (*Res
 	if responses != nil {
 		for i := range *responses {
 			ur := &(*responses)[i]
-			oc := UnitOutcome{Success: ur.Error == nil, Error: errString(ur.Error), Diff: ur.Diff, Conflicts: conflictList(ur.Conflicts)}
+			// The response says whether the upgrade changed the Unit only in its diff, so
+			// HasMutations is known only when the Change asks for one.
+			oc := UnitOutcome{Success: ur.Error == nil, Error: errString(ur.Error), Diff: ur.Diff, Conflicts: conflictList(ur.Conflicts),
+				HasMutations: ur.Diff != nil && len(ur.Diff.Resources) > 0}
 			if ur.Unit != nil {
 				oc.UnitID = ur.Unit.UnitID.String()
 				oc.SpaceID = ur.Unit.SpaceID.String()
 				oc.UnitSlug = ur.Unit.Slug
 				oc.SpaceSlug = ur.Unit.SpaceSlug
+				oc.HeadRevisionNum = ur.Unit.HeadRevisionNum
 			}
 			out.Outcomes = append(out.Outcomes, oc)
 		}

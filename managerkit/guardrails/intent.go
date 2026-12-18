@@ -325,7 +325,7 @@ Intents: ` + strings.Join(intentNames(), ", "),
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "intent add", ref.SpaceSlug, change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "intent add", ref.SpaceSlug, change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)
@@ -393,7 +393,7 @@ An intent added with --guard is removed with --clearance for that guard.`,
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "intent remove", ref.SpaceSlug, change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "intent remove", ref.SpaceSlug, change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)

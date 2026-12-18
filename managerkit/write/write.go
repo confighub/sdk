@@ -21,6 +21,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
 	"github.com/confighub/sdk/cliutil"
@@ -91,6 +92,18 @@ type Outcome struct {
 	// the reason: above all each path whose guards the change's clearance did not cover. The
 	// rest of the change is written, so a Unit can be both mutated and withheld from.
 	Withheld []goclientnew.MutationConflict `json:"withheld,omitempty"`
+	// Validation is what the Unit's validating Triggers found after a write changed it (see
+	// [AwaitValidation]). A dry run, and a Unit the write did not change, have none.
+	Validation *Validation `json:"validation,omitempty"`
+	// WithheldAfterWrite is what was withheld on the Unit after the write, by the resolves of
+	// its Links the write set off, as a guard holds a value a resolve would have changed.
+	WithheldAfterWrite []goclientnew.MutationConflict `json:"withheldAfterWrite,omitempty"`
+
+	unitID, spaceID goclientnew.UUID
+	// firstRevision and lastRevision are the first and last Revisions the write made of the
+	// Unit, 0 if it made none: the Revision before the first says what the Unit's validation
+	// was before the write, and the last what was outstanding on it when the write was done.
+	firstRevision, lastRevision int64
 
 	// succeeded is every contributing invocation's Success, ANDed. It decides
 	// whether a mutation counts as committed. It is not the same question as
@@ -107,6 +120,10 @@ type Report struct {
 	Outcomes  []Outcome `json:"outcomes"`
 	Mutated   int       `json:"mutated"`
 	Committed int       `json:"committed"`
+	// ValidationUnread names each read after the write that failed, and what it leaves not
+	// known: a Unit's validation, what was withheld on it after the write, or which of its
+	// findings are new. The write itself is saved.
+	ValidationUnread []string `json:"validationUnread,omitempty"`
 	// sent is the clearance the change was sent with, for the --clearance WriteWithheld
 	// suggests.
 	sent goclientnew.Clearance
@@ -117,8 +134,12 @@ type Report struct {
 // the same Unit shows a single row, mutated if any function changed it. On a dry
 // run the mutated count is what would change; on a commit it is what did. The
 // table is followed by each changed Unit's diff, when the Change asked for one.
-func ReportMutations(cmd *cobra.Command, command, space string, dryRun bool, output string, results ...*cubapi.Result) error {
+//
+// After a write it waits for the Triggers of each Unit the write changed and reports what they
+// found ([AwaitValidation]), with c; a nil c reports none.
+func ReportMutations(cmd *cobra.Command, c *cubapi.Client, command, space string, dryRun bool, output string, results ...*cubapi.Result) error {
 	rep := Summarize(command, space, dryRun, results...)
+	AwaitValidation(cmd.Context(), c, &rep, cubapi.DefaultTriggersTimeout)
 	if done, err := managerkit.Render(cmd.OutOrStdout(), output, rep); done || err != nil {
 		return err
 	}
@@ -149,6 +170,7 @@ func ReportMutations(cmd *cobra.Command, command, space string, dryRun bool, out
 		command, rep.Mutated, len(rep.Outcomes), verb, DryRunSuffix(dryRun)))
 	WriteDiffs(cmd.OutOrStdout(), command, rep)
 	WriteWithheld(cmd.OutOrStdout(), rep)
+	WriteValidation(cmd.OutOrStdout(), rep)
 	if rep.Committed > 0 {
 		cliutil.Fprintln(cmd.OutOrStdout(), "\n"+ReleaseNote(space))
 	}
@@ -159,8 +181,11 @@ func ReportMutations(cmd *cobra.Command, command, space string, dryRun bool, out
 // change is, as ReportMutations would say it again, as a table of Units and each one's diff: the
 // Units it failed on, how many it changed or would, and after a write, that nothing is released.
 // It prints a table's lines; a command rendering another format puts the Report in its own value.
-func ReportOutcome(cmd *cobra.Command, command, space string, dryRun bool, results ...*cubapi.Result) {
-	rep := Summarize(command, space, dryRun, results...)
+//
+// rep is the write's Report, from [SummarizeWritten], whose validation it writes too: a command's
+// own report says what each Unit's change is, not what its Triggers found after it.
+func ReportOutcome(cmd *cobra.Command, rep Report) {
+	command, space, dryRun := rep.Command, rep.Space, rep.DryRun
 	out := cmd.OutOrStdout()
 	for _, o := range rep.Outcomes {
 		if o.Error != "" {
@@ -173,6 +198,7 @@ func ReportOutcome(cmd *cobra.Command, command, space string, dryRun bool, resul
 	}
 	cliutil.Fprintln(out, fmt.Sprintf("%s: %d of %d Unit(s) %s%s",
 		command, rep.Mutated, len(rep.Outcomes), verb, DryRunSuffix(dryRun)))
+	WriteValidation(out, rep)
 	if rep.Committed > 0 {
 		cliutil.Fprintln(out, ReleaseNote(space))
 	}
@@ -218,16 +244,7 @@ func WriteWithheld(w io.Writer, rep Report) {
 			verb = "Would withhold"
 		}
 		cliutil.Fprintln(w, fmt.Sprintf("\n%s %d change(s) on %s:", verb, len(o.Withheld), label))
-		tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(tw, "REASON\tRESOURCE\tPATH")
-		for _, c := range o.Withheld {
-			resource := ""
-			if c.Resource != nil {
-				resource = c.Resource.ResourceName
-			}
-			fmt.Fprintf(tw, "%s\t%s\t%s\n", c.Reason, cliutil.Dash(resource), c.Path)
-		}
-		_ = tw.Flush()
+		writeConflictTable(w, o.Withheld)
 		clearance := cubapi.ClearanceToRetry(o.Withheld, rep.sent)
 		if len(clearance) == 0 {
 			continue
@@ -238,6 +255,20 @@ func WriteWithheld(w io.Writer, rep Report) {
 		}
 		cliutil.Fprintln(w, "To write them, run it again with "+strings.Join(flags, " ")+".")
 	}
+}
+
+// writeConflictTable lists conflicts by reason, resource and path.
+func writeConflictTable(w io.Writer, conflicts []goclientnew.MutationConflict) {
+	tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "REASON\tRESOURCE\tPATH")
+	for _, c := range conflicts {
+		resource := ""
+		if c.Resource != nil {
+			resource = c.Resource.ResourceName
+		}
+		fmt.Fprintf(tw, "%s\t%s\t%s\n", c.Reason, cliutil.Dash(resource), c.Path)
+	}
+	_ = tw.Flush()
 }
 
 // UnitDiff is what a change did to one Unit, or on a dry run would do. A command
@@ -296,11 +327,19 @@ func Summarize(command, space string, dryRun bool, results ...*cubapi.Result) Re
 			out, ok := byUnit[o.UnitID]
 			if !ok {
 				out = &Outcome{Space: o.SpaceSlug, Unit: o.UnitSlug, succeeded: true}
+				out.unitID, _ = uuid.Parse(o.UnitID)
+				out.spaceID, _ = uuid.Parse(o.SpaceID)
 				byUnit[o.UnitID] = out
 				order = append(order, o.UnitID)
 			}
 			if o.HasMutations {
 				out.Mutated = true
+				if !res.DryRun && o.HeadRevisionNum > 0 {
+					if out.firstRevision == 0 || o.HeadRevisionNum < out.firstRevision {
+						out.firstRevision = o.HeadRevisionNum
+					}
+					out.lastRevision = max(out.lastRevision, o.HeadRevisionNum)
+				}
 			}
 			if !o.Success {
 				out.succeeded = false
@@ -337,6 +376,14 @@ func Summarize(command, space string, dryRun bool, results ...*cubapi.Result) Re
 			}
 		}
 	}
+	return rep
+}
+
+// SummarizeWritten is [Summarize] followed, after a write, by [AwaitValidation]: the Report of a
+// write as [ReportMutations] renders it, for a command that folds it into a report of its own.
+func SummarizeWritten(ctx context.Context, c *cubapi.Client, command, space string, dryRun bool, results ...*cubapi.Result) Report {
+	rep := Summarize(command, space, dryRun, results...)
+	AwaitValidation(ctx, c, &rep, cubapi.DefaultTriggersTimeout)
 	return rep
 }
 

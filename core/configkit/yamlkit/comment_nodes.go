@@ -90,7 +90,9 @@ func (c *patchComments) apply(path string, mutation *api.MutationInfo) bool {
 func (c *patchComments) text(path string, mutation *api.MutationInfo) (string, bool) {
 	if mutation.MutationType == api.MutationTypeUpdate && mutation.Patch != "" {
 		if current, found := c.doc.CommentP(path); found {
-			if patched, ok := ApplyScalarPatch(current, mutation.Patch); ok {
+			// A comment has no conflict to report a change left out, so only a patch that
+			// applied whole is used.
+			if patched, ok, unplaced := applyScalarPatch(current, mutation.Patch); ok && len(unplaced) == 0 {
 				return patched, true
 			}
 		}

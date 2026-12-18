@@ -107,7 +107,7 @@ func TestReportMutationsShowsDiffs(t *testing.T) {
 	var out bytes.Buffer
 	cmd := &cobra.Command{}
 	cmd.SetOut(&out)
-	if err := ReportMutations(cmd, "scale", "prod", true, "table", res); err != nil {
+	if err := ReportMutations(cmd, nil, "scale", "prod", true, "table", res); err != nil {
 		t.Fatal(err)
 	}
 	got := out.String()
@@ -132,7 +132,7 @@ func TestReportMutationsReleaseNote(t *testing.T) {
 		var out bytes.Buffer
 		cmd := &cobra.Command{}
 		cmd.SetOut(&out)
-		if err := ReportMutations(cmd, "scale", "prod", dryRun, "table", &cubapi.Result{DryRun: dryRun, Outcomes: outcomes}); err != nil {
+		if err := ReportMutations(cmd, nil, "scale", "prod", dryRun, "table", &cubapi.Result{DryRun: dryRun, Outcomes: outcomes}); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Contains(out.String(), ReleaseNote("prod")); got == dryRun {
@@ -153,7 +153,7 @@ func TestReportOutcomeOmitsWhatTheReportSaid(t *testing.T) {
 		var out bytes.Buffer
 		cmd := &cobra.Command{}
 		cmd.SetOut(&out)
-		ReportOutcome(cmd, "rightsize", "", dryRun, &cubapi.Result{DryRun: dryRun, Outcomes: outcomes})
+		ReportOutcome(cmd, Summarize("rightsize", "", dryRun, &cubapi.Result{DryRun: dryRun, Outcomes: outcomes}))
 		got := out.String()
 		if !strings.Contains(got, "prod/api failed: locked") || !strings.Contains(got, "rightsize: 1 of 2 Unit(s)") {
 			t.Errorf("dryRun=%v: output lacks the failure or the count:\n%s", dryRun, got)

@@ -4,7 +4,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -36,9 +35,6 @@ var (
 	triggersPendingNoted   = map[uuid.UUID]bool{}
 	waitSpaceSlugs         = map[uuid.UUID]string{}
 )
-
-// pollIntervalMax caps the interval between reads of a Unit whose Triggers have not finished.
-const pollIntervalMax = 500 * time.Millisecond
 
 // enableTriggersTimeoutFlags adds the flags that bound a command's wait for the Triggers of the
 // Units it writes.
@@ -87,6 +83,10 @@ func qualifiedUnitName(unit *goclientnew.Unit) string {
 	return prefixedSlug(waitSpaceSlug(unit.SpaceID), unit.Slug)
 }
 
+// pollIntervalMax caps the interval between reads of what a command waits on after a write, such
+// as a ChangeSet that closes once the Triggers and resolves after an upload finish.
+const pollIntervalMax = 500 * time.Millisecond
+
 // awaitTriggersRemoval waits for the Triggers of a Unit the command wrote to finish, and returns
 // the Unit as it last read it, for the command to display.
 //
@@ -95,34 +95,35 @@ func qualifiedUnitName(unit *goclientnew.Unit) string {
 // command's wait runs out, or that the wait cannot read, is noted (notePendingTriggers,
 // noteUnreadUnit), and the command goes on to report what it did.
 func awaitTriggersRemoval(unit *goclientnew.Unit) *goclientnew.Unit {
-	deadline := triggersWaitDeadline()
-	interval := 25 * time.Millisecond
-	read := false
-	for unitAwaitingTriggers(unit) {
-		// The Unit is read at least once, so that one the command wrote after its wait had run
-		// out is judged by its state rather than by what the write returned.
-		if read && !time.Now().Before(deadline) {
+	if unitAwaitingTriggers(unit) {
+		res := cubapi.AwaitWrittenUnits(ctx, cubClient,
+			[]cubapi.WrittenUnit{{UnitID: unit.UnitID, SpaceID: unit.SpaceID}},
+			cubapi.AwaitOptions{Deadline: triggersWaitDeadline()})
+		au := res.Units[0]
+		if au.Unit != nil {
+			unit = au.Unit
+		}
+		switch {
+		case au.ReadError != nil:
+			noteUnreadUnit(unit.UnitID, qualifiedUnitName(unit), au.ReadError)
+			return unit
+		case au.TriggersPending:
 			notePendingTriggers(unit)
 			return unit
 		}
-		if remaining := time.Until(deadline); remaining > 0 {
-			time.Sleep(min(interval, remaining))
-		}
-		interval = min(2*interval, pollIntervalMax)
-		resolved, err := resolveUnit(unit.UnitID.String(), unit.SpaceID.String(), "*")
-		if err != nil {
-			noteUnreadUnit(unit.UnitID, qualifiedUnitName(unit), err)
-			return unit
-		}
-		unit, read = resolved.Unit, true
 	}
+	printUnitValidation(unit)
+	return unit
+}
+
+// printUnitValidation says which validating Triggers failed on a Unit whose Triggers finished.
+func printUnitValidation(unit *goclientnew.Unit) {
 	if len(unit.ValidationErrors) > 0 && showProgress() {
 		tprint("Unit %s (%s) has validation errors: %s", qualifiedUnitName(unit), unit.UnitID.String(), validationErrorsToString(unit.ValidationErrors))
 	}
 	if len(unit.ValidationWarnings) > 0 && showProgress() {
 		tprint("Unit %s (%s) has validation warnings: %s", qualifiedUnitName(unit), unit.UnitID.String(), validationErrorsToString(unit.ValidationWarnings))
 	}
-	return unit
 }
 
 // notePendingTriggers records a Unit whose Triggers had not finished when the wait ran out, and
@@ -234,110 +235,65 @@ func awaitWrittenUnit(unit *goclientnew.Unit, revisionNum int64) *goclientnew.Un
 
 // waitForUnits is awaitUnitsTriggers without saying that it waits.
 func waitForUnits(units []unitToAwait) map[uuid.UUID]*goclientnew.Unit {
+	written := make([]cubapi.WrittenUnit, len(units))
+	for i, u := range units {
+		written[i] = cubapi.WrittenUnit{UnitID: u.unitID, SpaceID: u.spaceID, RevisionNum: u.revisionNum}
+	}
+	res := cubapi.AwaitWrittenUnits(ctx, cubClient, written, cubapi.AwaitOptions{
+		Deadline:            triggersWaitDeadline(),
+		Rounds:              maxTriggerAwaitRounds,
+		ConflictsSinceWrite: showWithheld(),
+	})
 	latest := map[uuid.UUID]*goclientnew.Unit{}
-	awaiting := units
-	for rounds := 0; len(awaiting) > 0; rounds++ {
-		last := rounds == maxTriggerAwaitRounds || !time.Now().Before(triggersWaitDeadline())
-		for _, u := range awaiting {
-			unitDetails, err := resolveUnit(u.unitID.String(), u.spaceID.String(), "*")
-			if err != nil {
-				noteUnreadUnit(u.unitID, prefixedSlug(waitSpaceSlug(u.spaceID), u.unitID.String()), err)
-				continue
-			}
-			unit := unitDetails.Unit
-			if last {
-				if unitAwaitingTriggers(unit) {
-					notePendingTriggers(unit)
-				}
-			} else {
-				unit = awaitTriggersRemoval(unit)
-			}
-			latest[u.unitID] = unit
+	for _, au := range res.Units {
+		if au.Unit != nil {
+			latest[au.UnitID] = au.Unit
 		}
-		if last {
-			break
-		}
-		var err error
-		if awaiting, err = unitsAwaitingTriggers(units); err != nil {
-			// Whether a Unit was written again, and its Triggers re-run, cannot be told.
-			for _, u := range units {
-				name := prefixedSlug(waitSpaceSlug(u.spaceID), u.unitID.String())
-				if unit := latest[u.unitID]; unit != nil {
-					name = qualifiedUnitName(unit)
-				}
-				noteUnreadUnit(u.unitID, name, err)
-			}
-			break
+		switch {
+		case au.ReadError != nil:
+			noteUnreadUnit(au.UnitID, awaitedUnitName(au), au.ReadError)
+		case au.TriggersPending:
+			notePendingTriggers(au.Unit)
+		default:
+			printUnitValidation(au.Unit)
 		}
 	}
-	reportConflictsSinceWrite(units, latest)
+	if res.RecheckError != nil {
+		// Whether a Unit was written again, and its Triggers re-run, cannot be told.
+		for _, au := range res.Units {
+			noteUnreadUnit(au.UnitID, awaitedUnitName(au), res.RecheckError)
+		}
+	}
+	reportConflictsSinceWrite(res.Units)
 	return latest
+}
+
+// awaitedUnitName is a waited-for Unit's name as messages give it: space/unit, or space/<id> for
+// one the wait never read.
+func awaitedUnitName(au cubapi.AwaitedUnit) string {
+	if au.Unit != nil {
+		return qualifiedUnitName(au.Unit)
+	}
+	return prefixedSlug(waitSpaceSlug(au.SpaceID), au.UnitID.String())
 }
 
 // reportConflictsSinceWrite reports, for each Unit the wait read, the conflicts it holds that the
 // Revision the command left it at did not: what was withheld on it since, by the resolves of its
-// Links the command set off. A Unit's Conflicts is everything outstanding, so what was already
-// outstanding at the command's Revision is earlier work, not the command's, and is not reported.
-func reportConflictsSinceWrite(units []unitToAwait, latest map[uuid.UUID]*goclientnew.Unit) {
+// Links the command set off.
+func reportConflictsSinceWrite(units []cubapi.AwaitedUnit) {
 	if !showWithheld() {
 		return
 	}
-	for _, u := range units {
-		unit := latest[u.unitID]
-		if u.revisionNum == 0 || unit == nil || unit.HeadRevisionNum <= u.revisionNum ||
-			unit.Conflicts == nil || len(*unit.Conflicts) == 0 {
-			continue
-		}
-		before, err := revisionConflicts(unit, u.revisionNum)
-		if err != nil {
+	for _, au := range units {
+		if au.ConflictsSinceWriteError != nil {
 			tprintErr("Warning: could not read revision %d of unit %s to tell what was withheld on it after the write: %s",
-				u.revisionNum, qualifiedUnitName(unit), err)
+				au.RevisionNum, qualifiedUnitName(au.Unit), au.ConflictsSinceWriteError)
 			continue
 		}
-		displayConflictsSinceWrite(waitSpaceSlug(unit.SpaceID), unit.Slug, newConflicts(*unit.Conflicts, before))
-	}
-}
-
-// revisionConflicts is what was outstanding on a Unit as of one of its Revisions.
-func revisionConflicts(unit *goclientnew.Unit, revisionNum int64) ([]goclientnew.MutationConflict, error) {
-	revisions, err := apiListRevisions(unit.SpaceID.String(), unit.UnitID.String(),
-		fmt.Sprintf("RevisionNum = %d", revisionNum), "RevisionNum,Conflicts", "")
-	if err != nil {
-		return nil, err
-	}
-	if len(revisions) == 0 || revisions[0].Revision == nil {
-		return nil, fmt.Errorf("no revision %d", revisionNum)
-	}
-	if conflicts := revisions[0].Revision.Conflicts; conflicts != nil {
-		return *conflicts, nil
-	}
-	return nil, nil
-}
-
-// newConflicts is the conflicts in now that were not in before. A conflict that took the place of
-// an earlier one about the same path differs from it, and is new.
-func newConflicts(now, before []goclientnew.MutationConflict) []goclientnew.MutationConflict {
-	seen := make(map[string]bool, len(before))
-	for i := range before {
-		seen[conflictKey(&before[i])] = true
-	}
-	var added []goclientnew.MutationConflict
-	for i := range now {
-		if !seen[conflictKey(&now[i])] {
-			added = append(added, now[i])
+		if len(au.ConflictsSinceWrite) > 0 {
+			displayConflictsSinceWrite(waitSpaceSlug(au.Unit.SpaceID), au.Unit.Slug, au.ConflictsSinceWrite)
 		}
 	}
-	return added
-}
-
-// conflictKey identifies a conflict by its whole content. One that cannot be encoded is keyed by
-// its address, which matches nothing else, so it is reported rather than hidden.
-func conflictKey(conflict *goclientnew.MutationConflict) string {
-	key, err := json.Marshal(conflict)
-	if err != nil {
-		return fmt.Sprintf("%p", conflict)
-	}
-	return string(key)
 }
 
 // unitHeadsChunk bounds how many Units one listing in unitHeads names.
@@ -407,31 +363,4 @@ func atRevisions(units []unitToAwait, heads map[uuid.UUID]int64) []unitToAwait {
 		units[i].revisionNum = heads[units[i].unitID]
 	}
 	return units
-}
-
-// unitsAwaitingTriggers lists, in one listing per Space, which of the Units are awaiting their
-// Triggers.
-func unitsAwaitingTriggers(units []unitToAwait) ([]unitToAwait, error) {
-	bySpace := map[uuid.UUID]map[uuid.UUID]bool{}
-	var spaces []uuid.UUID
-	for _, u := range units {
-		if bySpace[u.spaceID] == nil {
-			bySpace[u.spaceID] = map[uuid.UUID]bool{}
-			spaces = append(spaces, u.spaceID)
-		}
-		bySpace[u.spaceID][u.unitID] = true
-	}
-	var awaiting []unitToAwait
-	for _, spaceID := range spaces {
-		listed, err := apiListUnits(spaceID.String(), "ValidationErrors.awaiting/triggers = true", "UnitID")
-		if err != nil {
-			return nil, err
-		}
-		for _, u := range listed {
-			if bySpace[spaceID][u.UnitID] {
-				awaiting = append(awaiting, unitToAwait{unitID: u.UnitID, spaceID: spaceID})
-			}
-		}
-	}
-	return awaiting, nil
 }

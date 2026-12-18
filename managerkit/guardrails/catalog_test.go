@@ -397,6 +397,30 @@ func TestLayoutCarriesOtherData(t *testing.T) {
 	}
 }
 
+// A rule applied to Spaces that reads the cluster its Space releases to checks only the Units
+// released to a Target; one that reads other data selected otherwise, reads none, or is applied
+// to Targets checks every Unit it selects.
+func TestRuleReadingTheClusterChecksUnitsOnATarget(t *testing.T) {
+	byRegion := OtherData{Key: "namespaces", ResourceTypes: []string{"v1/Namespace"},
+		Where: "Space.Labels.Region = EvaluatingSpace.Labels.Region"}
+	for _, tc := range []struct {
+		name string
+		rule Rule
+		want string
+	}{
+		{"same cluster", Rule{OtherData: netpolData()}, OnATarget},
+		{"same cluster among others", Rule{OtherData: append([]OtherData{byRegion}, netpolData()...)}, OnATarget},
+		{"same cluster, stated", Rule{OtherData: []OtherData{{Key: "policies", ResourceTypes: []string{"v1/Service"}, Where: OnSameTarget}}}, OnATarget},
+		{"selected otherwise", Rule{OtherData: []OtherData{byRegion}}, ""},
+		{"no other data", Rule{}, ""},
+		{"applied to Targets", Rule{AppliedTo: AppliedToTarget, OtherData: netpolData()}, ""},
+	} {
+		if got := tc.rule.whereUnit(); got != tc.want {
+			t.Errorf("%s: whereUnit() = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
 // A rule applied to Targets reads other data too, selecting by default the resources released to
 // the Target evaluating it.
 func TestTargetRuleSelectsOnItsTarget(t *testing.T) {

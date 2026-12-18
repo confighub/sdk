@@ -20,7 +20,6 @@ import (
 	"k8s.io/client-go/discovery"
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/restmapper"
-	"k8s.io/client-go/tools/clientcmd"
 )
 
 var k8sSourceCmd = &cobra.Command{
@@ -83,31 +82,11 @@ func addK8sClusterFlags(cmd *cobra.Command) {
 }
 
 // newK8sClusterClients builds a dynamic client and a REST mapper from the kubeconfig,
-// with kubectl's loading precedence:
-//
-//  1. --kubeconfig flag (highest priority, no merging)
-//  2. KUBECONFIG environment variable (merges multiple files)
-//  3. $HOME/.kube/config (default)
+// loaded as loadKubeRESTConfig describes.
 func newK8sClusterClients() (dynamic.Interface, meta.RESTMapper, error) {
-	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
-
-	// If --kubeconfig flag is set, use only that file (highest priority)
-	if k8sKubeconfig != "" {
-		loadingRules.ExplicitPath = k8sKubeconfig
-	}
-	// Otherwise, NewDefaultClientConfigLoadingRules() already handles:
-	// - KUBECONFIG environment variable (with merging)
-	// - Default $HOME/.kube/config path
-
-	configOverrides := &clientcmd.ConfigOverrides{}
-	if k8sKubeContext != "" {
-		configOverrides.CurrentContext = k8sKubeContext
-	}
-
-	config := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, configOverrides)
-	restConfig, err := config.ClientConfig()
+	restConfig, err := loadKubeRESTConfig(k8sKubeconfig, k8sKubeContext)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to get Kubernetes config: %w", err)
+		return nil, nil, err
 	}
 
 	dynamicClient, err := dynamic.NewForConfig(restConfig)

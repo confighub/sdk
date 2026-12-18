@@ -239,3 +239,25 @@ func TestUpgradeUnitsDiff(t *testing.T) {
 		t.Fatalf("outcomes = %+v, want the server's diff", res.Outcomes)
 	}
 }
+
+// An upgrade's outcome says whether it changed the Unit, from its diff, and which Revision it
+// left the Unit at, so a write report waits for the Triggers of the Units it changed.
+func TestUpgradeUnitsReportsWhatChanged(t *testing.T) {
+	var cap mutCapture
+	c := invokeServer(t, &cap, "", `[
+		{"Unit":{"Slug":"checkout","SpaceSlug":"prod","HeadRevisionNum":8},"Diff":{"Resources":[{"ResourceName":"prod/checkout"}]}},
+		{"Unit":{"Slug":"cart","SpaceSlug":"prod","HeadRevisionNum":3},"Diff":{"Resources":[]}}]`)
+	res, err := UpgradeUnits(context.Background(), c, "SpaceID = '00000000-0000-0000-0000-000000000000'", Change{Description: "promote base", Diff: true})
+	if err != nil {
+		t.Fatalf("UpgradeUnits: %v", err)
+	}
+	if len(res.Outcomes) != 2 {
+		t.Fatalf("outcomes = %+v", res.Outcomes)
+	}
+	if o := res.Outcomes[0]; !o.HasMutations || o.HeadRevisionNum != 8 {
+		t.Errorf("checkout: HasMutations %v, HeadRevisionNum %d; want true, 8", o.HasMutations, o.HeadRevisionNum)
+	}
+	if o := res.Outcomes[1]; o.HasMutations {
+		t.Errorf("cart: an upgrade whose diff is empty changed nothing, got HasMutations")
+	}
+}

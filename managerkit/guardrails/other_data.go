@@ -18,9 +18,10 @@ import (
 // OtherUnitSelection for each key, which each Space or Target selecting the rule evaluates for
 // itself and records; the function then reads the resources as other[Key], with where each came
 // from as otherOrigins[Key]. By default the selection picks the Units on the same cluster: for a
-// rule applied to Spaces, those released to the Space's release Target, so a Space with no release
-// Target is passed nothing under the key, and its function decides what that means; for a rule
-// applied to Targets, those released to the Target.
+// rule applied to Spaces, those released to the Space's release Target; for a rule applied to
+// Targets, those released to the Target. A Space with no release Target, such as a base, is on no
+// cluster, so a rule applied to Spaces that reads the same cluster does not check its Units
+// (OnATarget).
 type OtherData struct {
 	// Key is the name the function reads the resources under: letters, digits, '-' and '_'.
 	Key string
@@ -41,6 +42,14 @@ const OnSameTarget = "Space.ReleaseTargetID = EvaluatingSpace.ReleaseTargetID"
 
 // OnThisTarget selects the Units released to the evaluating Target.
 const OnThisTarget = "Space.ReleaseTargetID = EvaluatingTarget.TargetID"
+
+// OnATarget is the WhereUnit of a rule applied to Spaces that reads other data OnSameTarget: the
+// Units released to a Target, which their Space's release Target sets. A Unit in a Space with no
+// release Target is on no cluster: the selection passes it nothing, and a check of what the
+// cluster holds would report everything it reads missing. An Unreleasable Unit has no TargetID
+// either, though its Space has a release Target, and is skipped too: it is never delivered to
+// the cluster.
+const OnATarget = "TargetID IS NOT NULL"
 
 var otherDataKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
@@ -110,4 +119,18 @@ func (r Rule) otherUnitSelections() map[string]goclientnew.OtherUnitSelection {
 		selections[data.Key] = data.selection(r.AppliedTo)
 	}
 	return selections
+}
+
+// whereUnit is the rule's Trigger's WhereUnit: OnATarget when the rule is applied to Spaces and
+// reads other data OnSameTarget, and empty otherwise, which applies the rule to every Unit.
+func (r Rule) whereUnit() string {
+	if r.AppliedTo == AppliedToTarget {
+		return ""
+	}
+	for _, data := range r.OtherData {
+		if data.where(r.AppliedTo) == OnSameTarget {
+			return OnATarget
+		}
+	}
+	return ""
 }

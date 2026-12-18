@@ -226,8 +226,10 @@ type MutationConflict struct {
 	// about ConfigHub units. Zero when not set or not applicable.
 	UnitID uuid.UUID `json:",omitempty,omitzero" description:"ID of the other unit involved in the conflict (upstream for upgrade/merge, link target for resolve)"`
 	// Details carries text the Reason alone cannot: which invocation failed and what it
-	// reported, for ReplayFailed. The path-level reasons need no explanation beyond Reason,
-	// Resource, and Path, and leave this empty.
+	// reported, for ReplayFailed, and for UnresolvedPath at a string holding a document, such as
+	// JSON in a ConfigMap, which paths inside the document had no place in the target. The other
+	// path-level conflicts need no explanation beyond Reason, Resource, and Path, and leave this
+	// empty.
 	Details string `json:",omitempty" description:"Explanation the Reason alone cannot carry, such as the error text of a failed replay"`
 	// Guard is the guard that withheld the write, for Guarded. Typed rather than folded into
 	// Details because it is matched on, not only read: deciding what to do about a withheld

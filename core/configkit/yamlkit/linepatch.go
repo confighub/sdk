@@ -6,6 +6,7 @@ package yamlkit
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"strings"
 
@@ -102,80 +103,74 @@ func computeStructuralPatch(previous, modified, format string) string {
 	return string(data)
 }
 
-// ApplyScalarPatch applies a patch (produced by ComputeScalarPatch) to a target string.
-// It auto-detects the patch format: structural patches (JSON-encoded, start with '{')
-// are applied structurally; line-level text patches (unified diff) are applied with
-// fuzzy context matching.
+// applyScalarPatch applies a patch (produced by ComputeScalarPatch) to a target string. It
+// auto-detects the patch format: structural patches (JSON-encoded, start with '{') are applied
+// structurally; line-level text patches (unified diff) are applied with fuzzy context matching.
 //
-// Returns the patched string and true if the patch applied cleanly.
-// On failure, returns the original target string and false.
-func ApplyScalarPatch(target, patch string) (string, bool) {
+// The bool is false when the patch could not be applied at all, and the target is returned as it
+// was. Otherwise the patched string is returned with the paths, within the embedded document, of
+// the changes of a structural patch the target has no place for, which were left out and the
+// caller has to report or treat as a failure.
+func applyScalarPatch(target, patch string) (string, bool, []string) {
 	if strings.HasPrefix(patch, "{") {
 		return applyStructuralPatch(target, patch)
 	}
-	return ApplyLinePatch(target, patch)
+	patched, ok := ApplyLinePatch(target, patch)
+	return patched, ok, nil
 }
 
-// applyStructuralPatch applies a JSON-encoded structural patch to the target string.
-func applyStructuralPatch(target, patchStr string) (string, bool) {
-	var patch structuralPatch
-	if err := json.Unmarshal([]byte(patchStr), &patch); err != nil {
-		return target, false
-	}
-
-	var targetDoc *gaby.YamlDoc
-	var err error
-	switch patch.Format {
+// parseEmbeddedDocument parses a string holding a document in the given format.
+func parseEmbeddedDocument(text, format string) (*gaby.YamlDoc, error) {
+	switch format {
 	case PatchFormatJSON:
 		// Read as YAML, which JSON is, so that the document keeps its keys in the order the
-		// target has them. ParseJSON reads it through a map. JSON that YAML does not take, an
+		// text has them. ParseJSON reads it through a map. JSON that YAML does not take, an
 		// escaped "/" for one, is read as JSON and loses its order.
-		targetDoc, err = gaby.ParseYAML([]byte(target))
+		doc, err := gaby.ParseYAML([]byte(text))
 		if err != nil {
-			targetDoc, err = gaby.ParseJSON([]byte(target))
+			doc, err = gaby.ParseJSON([]byte(text))
 		}
+		return doc, err
 	case PatchFormatYAML:
-		targetDoc, err = gaby.ParseYAML([]byte(target))
-	default:
-		return target, false
+		return gaby.ParseYAML([]byte(text))
 	}
+	return nil, fmt.Errorf("unknown structural patch format %q", format)
+}
+
+// applyStructuralPatch applies a JSON-encoded structural patch to the target string, as
+// applyScalarPatch describes.
+func applyStructuralPatch(target, patchStr string) (string, bool, []string) {
+	var patch structuralPatch
+	if err := json.Unmarshal([]byte(patchStr), &patch); err != nil {
+		return target, false, nil
+	}
+	targetDoc, err := parseEmbeddedDocument(target, patch.Format)
 	if err != nil {
-		return target, false
+		return target, false, nil
 	}
 
-	// Apply each sub-path mutation to the parsed document.
-	// Sort paths so parents are processed before children.
-	patches := api.SortedMutationMapEntries(patch.Mutations)
-	for _, entry := range patches {
-		subPath := string(entry.Path)
-		mutation := entry.MutationInfo
-
-		switch mutation.MutationType {
-		case api.MutationTypeAdd, api.MutationTypeReplace:
-			valueDoc, parseErr := gaby.ParseYAML([]byte(mutation.Value))
-			if parseErr != nil {
-				slog.Debug("structural patch: error parsing value", "path", subPath, "error", parseErr)
+	// Apply the mutations the way a resource's are applied, so that a path naming an element of
+	// an array by its content, as ComputeMutationsForDocs records one, is resolved against the
+	// target, and whole elements are inserted and removed in order.
+	errs, conflicts := applyPathMutations(targetDoc, patch.Mutations,
+		false, nil, 0, api.ResourceInfo{}, nil, nil, nil, nil, nil, nil, nil, nil)
+	if len(errs) > 0 {
+		slog.Debug("structural patch did not apply", "errors", errs)
+		return target, false, nil
+	}
+	var unplaced []string
+	if len(conflicts) > 0 {
+		// Looked up in the target as it was: the patch has since changed it.
+		original, err := parseEmbeddedDocument(target, patch.Format)
+		if err != nil {
+			return target, false, nil
+		}
+		for _, conflict := range conflicts {
+			if conflict.Source.MutationType == api.MutationTypeDelete && !elementStillThere(original, conflict.Path) {
+				// The target removed the element too, so it already has what the patch wants.
 				continue
 			}
-			_, setErr := targetDoc.SetDocP(valueDoc, subPath)
-			if setErr != nil {
-				slog.Debug("structural patch: error setting value", "path", subPath, "error", setErr)
-			}
-		case api.MutationTypeUpdate:
-			valueDoc, parseErr := gaby.ParseYAML([]byte(mutation.Value))
-			if parseErr != nil {
-				slog.Debug("structural patch: error parsing value", "path", subPath, "error", parseErr)
-				continue
-			}
-			_, setErr := targetDoc.SetDocP(valueDoc, subPath)
-			if setErr != nil {
-				slog.Debug("structural patch: error setting value", "path", subPath, "error", setErr)
-			}
-		case api.MutationTypeDelete:
-			delErr := targetDoc.DeleteP(subPath)
-			if delErr != nil {
-				slog.Debug("structural patch: error deleting path", "path", subPath, "error", delErr)
-			}
+			unplaced = append(unplaced, string(conflict.Path))
 		}
 	}
 
@@ -183,15 +178,24 @@ func applyStructuralPatch(target, patchStr string) (string, bool) {
 	if patch.Format == PatchFormatJSON {
 		out, err := jsonLaidOutLike(target, targetDoc)
 		if err != nil {
-			return target, false
+			return target, false, nil
 		}
-		return out, true
+		return out, true, unplaced
 	}
 	out, err := targetDoc.MarshalYAML()
 	if err != nil {
-		return target, false
+		return target, false, nil
 	}
-	return string(out), true
+	return string(out), true, unplaced
+}
+
+// elementStillThere reports whether doc still holds the element a path that did not resolve
+// names, edited so that its content no longer matches. Such an element is found by the
+// neighbors the path recorded (see ResolveAnchorSegments): when nothing sits between them, the
+// element is gone.
+func elementStillThere(doc *gaby.YamlDoc, path api.ResolvedPath) bool {
+	resolved, ok := ResolveAnchorSegments(doc, string(path))
+	return ok && doc.ExistsP(resolved)
 }
 
 // jsonLaidOutLike writes doc as JSON laid out the way target is: in the order the document has its

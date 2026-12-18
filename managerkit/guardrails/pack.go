@@ -931,6 +931,7 @@ type triggerDocument struct {
 	Arguments           []api.FunctionArgument       `json:"Arguments,omitempty"`
 	OtherUnits          map[string]string            `json:"OtherUnits,omitempty"`
 	OtherUnitSelections map[string]selectionDocument `json:"OtherUnitSelections,omitempty"`
+	WhereUnit           string                       `json:"WhereUnit,omitempty"`
 	WhereResource       string                       `json:"WhereResource,omitempty"`
 	Warn                bool                         `json:"Warn"`
 	Labels              map[string]string            `json:"Labels,omitempty"`
@@ -987,6 +988,7 @@ func (p Pack) ruleDocument(ctx context.Context, client *cubapi.Client, policySpa
 		Arguments:           api.SuffixRepeatedArguments(args),
 		OtherUnits:          r.OtherUnits,
 		OtherUnitSelections: selections,
+		WhereUnit:           r.whereUnit(),
 		WhereResource:       r.whereResource(),
 		Warn:                warn,
 		Labels:              r.labels(p.Group),

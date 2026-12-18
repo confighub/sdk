@@ -9,7 +9,6 @@ import (
 
 	"github.com/confighub/sdk/k8sutil/collect"
 	"github.com/spf13/cobra"
-	"k8s.io/client-go/tools/clientcmd"
 )
 
 var (
@@ -75,18 +74,9 @@ func k8sCollectCmdRun(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("a target slug or ID is required unless --dry-run is set")
 	}
 
-	// Build a rest.Config with the same kubeconfig precedence as `cub k8s source`.
-	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
-	if k8sCollectKubeconfig != "" {
-		loadingRules.ExplicitPath = k8sCollectKubeconfig
-	}
-	overrides := &clientcmd.ConfigOverrides{}
-	if k8sCollectKubeContext != "" {
-		overrides.CurrentContext = k8sCollectKubeContext
-	}
-	restConfig, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, overrides).ClientConfig()
+	restConfig, err := loadKubeRESTConfig(k8sCollectKubeconfig, k8sCollectKubeContext)
 	if err != nil {
-		return fmt.Errorf("failed to get Kubernetes config: %w", err)
+		return err
 	}
 
 	facts, err := collect.Facts(ctx, restConfig)

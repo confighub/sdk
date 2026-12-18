@@ -4113,6 +4113,8 @@ func sameChange(a, b *api.MutationInfo) bool {
 // arrayInsertionsAreInPlace reports whether every element one patch inserts into one array
 // already sits at the index it names. ops must start at that array's first insertion; the
 // array's own ops are contiguous, so the scan stops at the first op belonging to another.
+// Elements are compared by value: the patch's value is rendered on its own, and the target's is
+// written as its document writes it, which for JSON held in a string quotes every string.
 func arrayInsertionsAreInPlace(doc *gaby.YamlDoc, ops []arrayElementOp, arrayPath string) bool {
 	for _, op := range ops {
 		if op.arrayPath != arrayPath {
@@ -4122,7 +4124,7 @@ func arrayInsertionsAreInPlace(doc *gaby.YamlDoc, ops []arrayElementOp, arrayPat
 			continue
 		}
 		existing := doc.Path(arrayPath + "." + strconv.Itoa(op.index))
-		if existing == nil || existing.String() != op.value.String() {
+		if existing == nil || !SameRecordedValue(existing.String(), op.value.String()) {
 			return false
 		}
 	}
@@ -5023,7 +5025,7 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 					currentField := doc.Path(string(patchPath))
 					if currentField != nil {
 						if currentStr, ok := currentField.Data().(string); ok {
-							patched, ok := ApplyScalarPatch(currentStr, patchMutation.Patch)
+							patched, ok, unplaced := applyScalarPatch(currentStr, patchMutation.Patch)
 							if ok {
 								// Set the patched string directly as a scalar value
 								// rather than parsing it as YAML, which would lose
@@ -5031,6 +5033,22 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 								_, setErr := doc.SetExpandP(patched, string(patchPath))
 								if setErr != nil {
 									errs = append(errs, fmt.Errorf("error setting patched value at path %s: %w", patchPath, setErr))
+								}
+								// A change inside an embedded document whose element the target
+								// no longer has is withheld, the way one inside a resource is,
+								// rather than taking the whole value over the target's own
+								// edits. Applying the conflict takes the whole value.
+								if len(unplaced) > 0 {
+									wholeValue := *patchMutation
+									wholeValue.Patch = ""
+									conflicts = append(conflicts, api.MutationConflict{
+										Reason:   api.ConflictReasonUnresolvedPath,
+										Resource: resource,
+										Path:     patches[i].Path,
+										Source:   wholeValue,
+										Details: "no place in the target for the change at " +
+											strings.Join(unplaced, ", ") + " in the embedded document",
+									})
 								}
 								continue
 							}

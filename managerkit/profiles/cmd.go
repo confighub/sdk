@@ -210,7 +210,7 @@ ValidationErrors.`,
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "profile apply "+profileSlug, ref.SpaceSlug, change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "profile apply "+profileSlug, ref.SpaceSlug, change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)
@@ -284,7 +284,7 @@ Writes with --change-desc, or previews with --dry-run.%s`,
 			if err != nil {
 				return err
 			}
-			return write.ReportMutations(cmd, "fleet-edit "+profileSlug, "", change.DryRun(), output, res)
+			return write.ReportMutations(cmd, client, "fleet-edit "+profileSlug, "", change.DryRun(), output, res)
 		},
 	}
 	managerkit.AddOutputFlag(cmd, &output)
