@@ -1,0 +1,43 @@
+name: Build every module
+
+# Builds every Go module in the SDK, its commands and its tests, from its own
+# go.mod and go.sum (.github/scripts/build-all.sh), so that a release whose
+# modules do not build from their own files fails here rather than for whoever
+# builds from it.
+#
+# It runs on each release tag and on pull requests. It does not run on every
+# push to main: a release reaches main in several commits, and the ones before
+# its last are not meant to build on their own. Run it by hand on any branch or
+# tag from the Actions tab.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The sdk modules of a release are tagged minutes before its tag, and the
+      # module proxy and checksum database may not have them yet. Fetch them
+      # from GitHub and skip the checksum database for them.
+      GOPRIVATE: github.com/confighub/sdk
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: "**/go.sum"
+
+      - name: Build every module
+        run: .github/scripts/build-all.sh
