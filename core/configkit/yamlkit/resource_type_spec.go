@@ -128,6 +128,13 @@ type AttributePath struct {
 	//
 	// Like Default it is per path and not per attribute, for the same reason: a type's
 	// reference paths point at different types, so the descriptor cannot hold it.
+	//
+	// A path with a Target that also says Provided names a resource the declaring resource
+	// creates, rather than one it refers to: a cert-manager Certificate's spec.secretName names
+	// the Secret cert-manager writes, which exists because the Certificate does. It offers that
+	// name as the created resource's own metadata.name would, so a reference to the created
+	// resource is satisfied by its creator, and nothing is expected to provide it to the
+	// creator.
 	Target api.ResourceType `json:"target,omitempty"`
 
 	// TargetScope is where a reference names the scope its target is in, for a reference that
@@ -500,6 +507,12 @@ func (c *CompiledSpecs) addDeclaration(
 				return fmt.Errorf("attribute %q path %q declares defaultTarget without target; "+
 					"only a reference has a target to default to", attributeName, attributePath.Path)
 			}
+			if attributePath.Target != "" && attributePath.Provided &&
+				(attributePath.Needed || attributePath.TargetScope != "" || attributePath.DefaultTarget || attributePath.Optional) {
+				return fmt.Errorf("attribute %q path %q declares a provided target with needed, targetScope, "+
+					"defaultTarget or optional; a provided target names a resource the declaring resource creates, "+
+					"which it does not refer to", attributeName, attributePath.Path)
+			}
 			if attributePath.Selects != "" && attributePath.Target != "" {
 				return fmt.Errorf("attribute %q path %q declares both selects and target; "+
 					"a path holds either a selector or a reference", attributeName, attributePath.Path)
@@ -757,12 +770,16 @@ type DeclaredReference struct {
 	DefaultTarget bool
 	// Optional is AttributePath.Optional.
 	Optional bool
+	// Provided is AttributePath.Provided: the path names a resource of the Target type that the
+	// declaring resource creates, rather than one it refers to.
+	Provided bool
 }
 
 // ReferencePaths returns every declared attribute path carrying a Target, sorted by resource
 // type, then attribute name, then path, then target. A path that several targets are declared
 // for -- a field naming any of three workload controllers -- appears once per target, which is
-// how the requirement is registered and how it is unioned.
+// how the requirement is registered and how it is unioned. A path naming a resource the declaring
+// resource creates is among them, marked Provided.
 //
 // Sorted because a registry assembled by ranging over maps differs run to run, and it is
 // served that way on a function server's /paths route.
@@ -783,6 +800,7 @@ func (c *CompiledSpecs) ReferencePaths(toolchainType workerapi.ToolchainType) []
 					TargetScope:   declared.TargetScope,
 					DefaultTarget: declared.DefaultTarget,
 					Optional:      declared.Optional,
+					Provided:      declared.Provided,
 				})
 			}
 		}
@@ -880,7 +898,7 @@ func (c *CompiledSpecs) RenderAttributes(toolchainType workerapi.ToolchainType) 
 	var b strings.Builder
 	// A target or a selected type is written only where there is one, so that adding references
 	// or selectors to a type leaves every line that has none untouched in the capture.
-	b.WriteString("# declared attributes: resourceType\tattributeName\tpath\tdataType[\ttarget[,default]][\tselects=type[,prefixes]]\n")
+	b.WriteString("# declared attributes: resourceType\tattributeName\tpath\tdataType[\ttarget[,default|,provided]][\tselects=type[,prefixes]]\n")
 	for _, rt := range resourceTypesFor(toolchainType, c.attributes) {
 		byAttribute := c.attributes[specKey{toolchainType, rt}]
 		for _, attributeName := range sortedAttributeNames(byAttribute) {
@@ -897,6 +915,9 @@ func (c *CompiledSpecs) RenderAttributes(toolchainType workerapi.ToolchainType) 
 					fmt.Fprintf(&b, "\t%s", path.Target)
 					if path.DefaultTarget {
 						b.WriteString(",default")
+					}
+					if path.Provided {
+						b.WriteString(",provided")
 					}
 				}
 				if path.Selects != "" {

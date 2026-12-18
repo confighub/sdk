@@ -67,6 +67,16 @@
 #                    The built-in types' references were transcribed from kustomize's
 #                    NameReferenceFieldSpecs; see function-impl/third_party/kustomize.
 #
+#                    A field naming a resource the declaring resource creates, rather than one it
+#                    refers to, declares `provided: true` beside its target: a cert-manager
+#                    Certificate's spec.secretName names the Secret cert-manager writes, and an
+#                    ExternalSecret's spec.target.name the Secret the operator writes. It offers
+#                    the name as the created resource's metadata.name would, so a reference to
+#                    that Secret -- an IngressRoute's TLS secret -- is satisfied by its creator, which
+#                    upload and link create --from-refs link it to, and the creator is not
+#                    checked for a Secret nobody is expected to provide. An ExternalSecret with
+#                    no spec.target.name creates a Secret of its own name, which this cannot say.
+#
 #                    A namespace field is declared twice, once here and once as a
 #                    namespace-name-reference, because it is two things: a reference to a
 #                    Namespace, and the namespace of the resource holding it. get-namespace and
@@ -2004,7 +2014,7 @@ resourceTypes:
     attributes:
       resource-name:
         - {path: spec.issuerRef.name, target: cert-manager.io/v1/Issuer}
-        - {path: spec.secretName, target: v1/Secret}
+        - {path: spec.secretName, target: v1/Secret, provided: true}
       hostname:
         - {path: spec.commonName}
         - {path: spec.dnsNames.*}
@@ -2254,7 +2264,7 @@ resourceTypes:
         - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1/SecretStore, defaultTarget: true}
         - {path: spec.secretStoreRef.name, target: external-secrets.io/v1/ClusterSecretStore}
         - {path: spec.secretStoreRef.name, target: external-secrets.io/v1/SecretStore, defaultTarget: true}
-        - {path: spec.target.name, target: v1/Secret}
+        - {path: spec.target.name, target: v1/Secret, provided: true}
         - {path: spec.target.template.templateFrom.*.configMap.name, target: v1/ConfigMap}
         - {path: spec.target.template.templateFrom.*.secret.name, target: v1/Secret}
 
@@ -2280,7 +2290,7 @@ resourceTypes:
         - {path: spec.dataFrom.*.sourceRef.storeRef.name, target: external-secrets.io/v1beta1/SecretStore, defaultTarget: true}
         - {path: spec.secretStoreRef.name, target: external-secrets.io/v1beta1/ClusterSecretStore}
         - {path: spec.secretStoreRef.name, target: external-secrets.io/v1beta1/SecretStore, defaultTarget: true}
-        - {path: spec.target.name, target: v1/Secret}
+        - {path: spec.target.name, target: v1/Secret, provided: true}
         - {path: spec.target.template.templateFrom.*.configMap.name, target: v1/ConfigMap}
         - {path: spec.target.template.templateFrom.*.secret.name, target: v1/Secret}
 

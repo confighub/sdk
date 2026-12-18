@@ -61711,8 +61711,11 @@ components:
     PromoteLinkResult:
       properties:
         Action:
-          description: Create, Unchanged, Skip, or Archive (the Link was copied from
-            one that is archived or no longer exists).
+          description: Create, Update (the upstream Link changed, and the change is
+            applied to the copy), Unchanged, Diverged (an older copy that differs
+            from the upstream Link keeps its values, which are now guarded), Blocked
+            (the change can't be applied yet; see Error), Skip, or Archive (the Link
+            was copied from one that is archived or no longer exists).
           type: string
           x-go-type-skip-optional-pointer: true
         Error:
@@ -61726,13 +61729,24 @@ components:
           format: uuid
           type: string
         Message:
-          description: Why the Link was skipped or archived, in words.
+          description: Why the Link was skipped or archived, or which Link has its
+            slug, in words.
           type: string
+          x-go-type-skip-optional-pointer: true
+        Paths:
+          description: For an Update, the fields of the Link it changes, or on a dry
+            run would change; for a Diverged Link, the fields where the copy keeps
+            its own values.
+          items:
+            type: string
+          type: array
           x-go-type-skip-optional-pointer: true
         Reason:
           description: Adopted for an Unchanged Link, TargetUnitMissing for a Skip,
             or UpstreamLinkArchived or UpstreamLinkDeleted for an Archive; Deferred
-            for a Create whose Unit a Resumable request has not yet cloned.
+            for a Create or Update a Resumable request has not yet written; SlugTaken
+            for a copy that can't have the upstream Link's slug because another Link
+            of the Space has it.
           type: string
           x-go-type-skip-optional-pointer: true
         Slug:
@@ -61748,6 +61762,13 @@ components:
           example: 248df4b7-aa70-47b8-a036-33ac447e668d
           format: uuid
           type: string
+        Withheld:
+          description: For an Update, the fields the upstream Link changed that the
+            copy's guards hold, withheld as conflicts on its backing Unit.
+          items:
+            type: string
+          type: array
+          x-go-type-skip-optional-pointer: true
       type: object
     PromoteRequest:
       properties:
@@ -65284,6 +65305,13 @@ components:
       type: object
     TriggerOtherUnits:
       properties:
+        Hashes:
+          description: A hash, at the position of each Unit in UnitIDs, of the resources
+            the selection passes from it, as of its head. Empty where not yet computed.
+          items:
+            type: string
+          type: array
+          x-go-type-skip-optional-pointer: true
         Key:
           type: string
           x-go-type-skip-optional-pointer: true

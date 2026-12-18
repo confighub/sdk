@@ -525,6 +525,46 @@ func TestCompileSpecsRejectsDefaultTargetWithoutTarget(t *testing.T) {
 	assert.Contains(t, err.Error(), "defaultTarget without target")
 }
 
+// A provided target names a resource the declaring resource creates, so what describes a
+// reference -- that it is needed, where its target's scope is, which target an omitted kind
+// means, that it may be left unset -- says nothing about it.
+func TestCompileSpecsRejectsReferenceFieldsOnAProvidedTarget(t *testing.T) {
+	for name, path := range map[string]AttributePath{
+		"needed":        {Path: "spec.secretName", Target: "v1/Secret", Provided: true, Needed: true},
+		"targetScope":   {Path: "spec.secretName", Target: "v1/Secret", Provided: true, TargetScope: "namespace"},
+		"defaultTarget": {Path: "spec.secretName", Target: "v1/Secret", Provided: true, DefaultTarget: true},
+		"optional":      {Path: "spec.secretName", Target: "v1/Secret", Provided: true, Optional: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := CompileSpecSets(SpecSet{
+				ToolchainType: testToolchain,
+				ResourceTypes: []ResourceTypeSpec{{
+					Type: api.ResourceType("example.com/v1/Widget"),
+					Declaration: Declaration{Attributes: map[api.AttributeName][]AttributePath{
+						"resource-name": {path},
+					}},
+				}},
+			})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "provided target")
+		})
+	}
+
+	compiled, err := CompileSpecSets(SpecSet{
+		ToolchainType: testToolchain,
+		ResourceTypes: []ResourceTypeSpec{{
+			Type: api.ResourceType("example.com/v1/Widget"),
+			Declaration: Declaration{Attributes: map[api.AttributeName][]AttributePath{
+				"resource-name": {{Path: "spec.secretName", Target: "v1/Secret", Provided: true}},
+			}},
+		}},
+	})
+	require.NoError(t, err)
+	references := compiled.ReferencePaths(testToolchain)
+	require.Len(t, references, 1)
+	assert.True(t, references[0].Provided)
+}
+
 func TestCompileSpecsRejectsWildcardTargetScope(t *testing.T) {
 	_, err := CompileSpecSets(SpecSet{
 		ToolchainType: testToolchain,

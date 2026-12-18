@@ -22,6 +22,11 @@ import (
 // For each declared path we register a Needs; for each type named by one we register
 // metadata.name as a Provides, so a resource of that type can satisfy references to it. Both
 // sides carry a ResourceType property naming the target, which is what the resolver matches on.
+//
+// A path declared as provided names a resource its resource creates -- the Secret a cert-manager
+// Certificate's spec.secretName names, which cert-manager writes -- and is registered as a
+// Provides of that type rather than a Needs, so a reference to the created resource is satisfied
+// by what creates it, and the creator is not expected to find it provided.
 
 // referenceSpec describes a single referring field path and the resource type it points at.
 // attributeName is the attribute the path is a path of: resource-name for a plain reference,
@@ -43,7 +48,7 @@ type referenceSpec struct {
 // initReferenceFunctions registers the needs and provides for every reference the
 // resource-type specs declare.
 func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
-	var needs []referenceSpec
+	var needs, created []referenceSpec
 	// targets is the set of every referenced resource type. Each provides its own
 	// metadata.name so that a resource of that type can satisfy a reference to it.
 	targets := map[api.ResourceType]struct{}{}
@@ -64,14 +69,19 @@ func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
 		if reference.TargetScope != "" {
 			namespacedTargets[reference.Target] = struct{}{}
 		}
-		needs = append(needs, referenceSpec{
+		spec := referenceSpec{
 			referrer:      reference.ResourceType,
 			attributeName: reference.AttributeName,
 			path:          api.UnresolvedPath(reference.Path),
 			target:        reference.Target,
 			targetScope:   reference.TargetScope,
 			defaultTarget: reference.DefaultTarget,
-		})
+		}
+		if reference.Provided {
+			created = append(created, spec)
+			continue
+		}
+		needs = append(needs, spec)
 	}
 
 	// Register metadata.name as a Provides for every referenced resource type.
@@ -106,6 +116,28 @@ func initReferenceFunctions(rp *k8skit.K8sResourceProviderType) {
 			Enricher: enricher,
 			AttributeNeedsProvidesDetails: api.AttributeNeedsProvidesDetails{
 				ProvidedProperties: map[string]string{"ResourceType": string(target)},
+			},
+		}, false, true)
+	}
+
+	// Register each path naming a resource its resource creates as a Provides of the created type.
+	// DeclaredReferences is sorted, so created is too.
+	for _, spec := range created {
+		var enricher yamlkit.AttributeEnricher
+		if _, named := namespacedTargets[spec.target]; named {
+			enricher = providedNamespaceEnricher(spec.referrer)
+		}
+		pathInfos := api.PathToVisitorInfoType{
+			spec.path: {
+				Path:          spec.path,
+				AttributeName: api.AttributeNameResourceName,
+				DataType:      api.DataTypeString,
+			},
+		}
+		yamlkit.RegisterPathsByAttributeName(rp, spec.attributeName, spec.referrer, pathInfos, &yamlkit.AttributeRegistrationDetails{
+			Enricher: enricher,
+			AttributeNeedsProvidesDetails: api.AttributeNeedsProvidesDetails{
+				ProvidedProperties: map[string]string{"ResourceType": string(spec.target)},
 			},
 		}, false, true)
 	}
@@ -287,10 +319,11 @@ func requireResourceType(attr *api.AttributeValue, resourceType api.ResourceType
 // providedNamespaceEnricher offers a target's namespace on its name, for a type some reference
 // names by namespace as well as by name, so that reference's Namespace requirement has
 // something to match. A placeholder offers nothing, matching what a reference in the placeholder
-// requires.
-func providedNamespaceEnricher(target api.ResourceType) yamlkit.AttributeEnricher {
+// requires. provider is the type of the resources offering the name: the target itself, or what
+// creates one, whose namespace is the created resource's.
+func providedNamespaceEnricher(provider api.ResourceType) yamlkit.AttributeEnricher {
 	return func(doc *gaby.YamlDoc, attr *api.AttributeValue, isProvided bool) error {
-		if !isProvided || doc == nil || attr.ResourceType != target {
+		if !isProvided || doc == nil || attr.ResourceType != provider {
 			return nil
 		}
 		namespace, found, _ := yamlkit.YamlSafePathGetValue[string](doc, "metadata.namespace", true)

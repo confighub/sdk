@@ -33,9 +33,14 @@ const (
 	promoteUnitActionSkip    = "Skip"
 
 	promoteLinkActionCreate    = "Create"
+	promoteLinkActionUpdate    = "Update"
 	promoteLinkActionUnchanged = "Unchanged"
+	promoteLinkActionDiverged  = "Diverged"
+	promoteLinkActionBlocked   = "Blocked"
 	promoteLinkActionSkip      = "Skip"
 	promoteLinkActionArchive   = "Archive"
+
+	promoteReasonSlugTaken = "SlugTaken"
 )
 
 // promoteChangeOrderSlug is the slug of the change order being promoted, for messages.
@@ -96,9 +101,25 @@ The server reconciles each variant with that upstream:
      keep it, unarchive it with "cub link unarchive": it then becomes the variant's own link,
      which promoting again leaves in place.
 
+     A copy keeps its upstream link's slug. When another link of the variant has it, the copy is
+     named with the first number free, such as web-to-db-2, and the output says so.
+  4. Update each copy with its upstream link's changes, renames included. Each copy has a backing
+     unit downstream of its upstream link's, which the promotion upgrades, as it upgrades units,
+     and the copy is updated from it. A copy keeps its own AutoUpdate, Permissions and DeleteGates,
+     a name "cub unit create --name-prefix" gave it, and the values that differed from its
+     upstream link when it got its backing unit: those paths are guarded on the backing unit,
+     and the copy is reported as differing. An upstream rename to a slug another link of the
+     variant has is left out, and reported. A copy whose backing unit, or whose upstream link's,
+     holds a change its link has not taken is not updated, and is reported as failed while the
+     others go on. Take the change with "cub link update --patch <link> --from-backing-units"
+     on that link, or discard it with "cub unit restore <unit> LastReleasedRevisionNum" on its
+     backing unit followed by the same update, which records that the link holds the unit's
+     head again.
+
 The output counts the units upgraded, added, emptied, and revived in each space, and reports
-the links copied and archived, and any that failed; --verbose also counts the units marked, lists
-the units added and those left out, and reports the links adopted and those not copied.
+the links copied, updated and archived, and any that failed; --verbose also counts the units
+marked, lists the units added and those left out, and reports the links adopted and those not
+copied.
 
 Promoting again changes nothing. Use --dry-run to preview what would be upgraded and added, and
 add -o mutations to see the changes, including the content of the units that would be added. To
@@ -653,17 +674,26 @@ func displayPromoteSpaceSummary(space *goclientnew.PromoteSpaceResult, withChang
 	displayPromoteSpaceLinks(space, dryRun)
 }
 
-// displayPromoteSpaceLinks reports the links copied and archived, which change the variant as
-// upgrading units does, and with --verbose the links adopted and those not copied. A link that
-// failed is reported without --verbose too: promoteResultError returns it.
+// displayPromoteSpaceLinks reports the links copied, updated and archived, which change the
+// variant as upgrading units does, the copies that keep values of their own and the ones that
+// can't have their upstream's name, and with --verbose the links adopted and those not copied. A
+// link that failed or is blocked is reported without --verbose too: promoteResultError returns it.
 func displayPromoteSpaceLinks(space *goclientnew.PromoteSpaceResult, dryRun bool) {
 	links, adopted := 0, 0
-	var skippedLinks, archived []string
+	var skippedLinks, archived, updated, diverged, slugsTaken []string
 	for _, link := range space.Links {
 		switch {
 		case link.Reason == cubapi.PromoteReasonDeferred:
 		case link.Action == promoteLinkActionCreate:
 			links++
+		case link.Action == promoteLinkActionUpdate:
+			line := fmt.Sprintf("%s: %s", link.Slug, strings.Join(link.Paths, ", "))
+			if len(link.Withheld) > 0 {
+				line += fmt.Sprintf(" (held by guards: %s)", strings.Join(link.Withheld, ", "))
+			}
+			updated = append(updated, line)
+		case link.Action == promoteLinkActionDiverged:
+			diverged = append(diverged, fmt.Sprintf("%s: %s", link.Slug, strings.Join(link.Paths, ", ")))
 		case link.Action == promoteLinkActionUnchanged && link.Reason == "Adopted":
 			adopted++
 		case link.Action == promoteLinkActionSkip:
@@ -671,12 +701,11 @@ func displayPromoteSpaceLinks(space *goclientnew.PromoteSpaceResult, dryRun bool
 		case link.Action == promoteLinkActionArchive:
 			archived = append(archived, fmt.Sprintf("%s: %s", link.Slug, reasonMessage(link.Message, link.Reason)))
 		}
+		if link.Reason == promoteReasonSlugTaken {
+			slugsTaken = append(slugsTaken, fmt.Sprintf("%s: %s", link.Slug, link.Message))
+		}
 		if link.Error != nil && verbose {
-			if link.Action == promoteLinkActionArchive {
-				tprint("Failed to archive link %s", link.Slug)
-			} else {
-				tprint("Failed to copy link %s", link.Slug)
-			}
+			tprint("Failed to %s link %s", promoteLinkVerb(link.Action), link.Slug)
 			displayResponseError(link.Error)
 		}
 	}
@@ -685,6 +714,32 @@ func displayPromoteSpaceLinks(space *goclientnew.PromoteSpaceResult, dryRun bool
 			tprint("Would copy %d link(s) from upstream", links)
 		} else {
 			tprint("Copied %d link(s) from upstream", links)
+		}
+	}
+	if len(updated) > 0 {
+		if dryRun {
+			tprint("Would update %d link(s) with their upstream links' changes:", len(updated))
+		} else {
+			tprint("Updated %d link(s) with their upstream links' changes:", len(updated))
+		}
+		for _, line := range updated {
+			tprint("  - %s", line)
+		}
+	}
+	if len(diverged) > 0 {
+		if dryRun {
+			tprint("%d link(s) differ from their upstream links and would keep their values:", len(diverged))
+		} else {
+			tprint("%d link(s) differ from their upstream links and keep their values, now guarded:", len(diverged))
+		}
+		for _, line := range diverged {
+			tprint("  - %s", line)
+		}
+	}
+	if len(slugsTaken) > 0 {
+		tprint("%d link(s) can't have their upstream links' names:", len(slugsTaken))
+		for _, line := range slugsTaken {
+			tprint("  - %s", line)
 		}
 	}
 	if len(archived) > 0 {
@@ -713,6 +768,19 @@ func displayPromoteSpaceLinks(space *goclientnew.PromoteSpaceResult, dryRun bool
 			tprint("  - %s", line)
 		}
 	}
+}
+
+// promoteLinkVerb is what the promotion was doing to a link, for an error about it.
+func promoteLinkVerb(action string) string {
+	switch action {
+	case promoteLinkActionArchive:
+		return "archive"
+	case promoteLinkActionUpdate, promoteLinkActionBlocked:
+		return "update"
+	case promoteLinkActionCreate:
+		return "copy"
+	}
+	return "promote"
 }
 
 // displayPromoteSpaceMutations prints what each unit's write changed, or would change.
@@ -785,7 +853,8 @@ func promoteResultError(result *goclientnew.PromoteResult, namedSpace bool) erro
 		for _, link := range space.Links {
 			if link.Error != nil {
 				failed = true
-				errs = append(errs, errors.Newf("failed to copy link %s into %s: %s", link.Slug, space.SpaceSlug, link.Error.Message))
+				errs = append(errs, errors.Newf("failed to %s link %s in %s: %s",
+					promoteLinkVerb(link.Action), link.Slug, space.SpaceSlug, link.Error.Message))
 			}
 		}
 		if !failed && space.Reason != cubapi.PromoteReasonDeferred {

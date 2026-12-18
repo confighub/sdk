@@ -462,8 +462,14 @@ func (idx *ResourceMutationIndex) Counterparts(resources []ResourceInfo) {
 //  1. Its type and name, as ResourceIndex matches them
 //  2. callerAliases against indexed mutation names
 //  3. Indexed mutation aliases against the caller's name
+//  4. callerAliases against indexed mutation aliases
 //
-// A name that matches several resources without its scope matches none of them.
+// The last step pairs a resource that both sides renamed from a name they shared, as when a
+// copy was given a prefixed name and its original was renamed later: neither side's current
+// name is among the other's names, but both record the one they started from.
+//
+// A name that matches several resources without its scope matches none of them, and so do
+// aliases that lead to several.
 func (idx *ResourceMutationIndex) Find(resource ResourceInfo, callerAliases map[ResourceName]struct{}) (int, bool) {
 	// 1. Type and name
 	if i, ok := idx.resources.Find(resource); ok {
@@ -481,6 +487,19 @@ func (idx *ResourceMutationIndex) Find(resource ResourceInfo, callerAliases map[
 		return 0, false
 	}
 	if match := idx.resources.unique(idx.aliases[key]); match.Found {
+		return match.Position, true
+	}
+	// 4. Caller's aliases against indexed aliases
+	var positions []int
+	for alias := range callerAliases {
+		for _, position := range idx.aliases[idx.keyWithoutScope(resource, alias)] {
+			if !slices.Contains(positions, position) {
+				positions = append(positions, position)
+			}
+		}
+	}
+	slices.Sort(positions)
+	if match := idx.resources.unique(positions); match.Found {
 		return match.Position, true
 	}
 	return 0, false

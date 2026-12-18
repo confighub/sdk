@@ -6474,7 +6474,7 @@ type PromoteGateResult struct {
 
 // PromoteLinkResult defines model for PromoteLinkResult.
 type PromoteLinkResult struct {
-	// Action Create, Unchanged, Skip, or Archive (the Link was copied from one that is archived or no longer exists).
+	// Action Create, Update (the upstream Link changed, and the change is applied to the copy), Unchanged, Diverged (an older copy that differs from the upstream Link keeps its values, which are now guarded), Blocked (the change can't be applied yet; see Error), Skip, or Archive (the Link was copied from one that is archived or no longer exists).
 	Action       string         `json:"Action,omitempty" yaml:"Action,omitempty"`
 	Error        *ResponseError `json:"Error,omitempty" yaml:"Error,omitempty"`
 	FromUnitSlug string         `json:"FromUnitSlug,omitempty" yaml:"FromUnitSlug,omitempty"`
@@ -6484,10 +6484,13 @@ type PromoteLinkResult struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	LinkID *openapi_types.UUID `json:"LinkID,omitempty" yaml:"LinkID,omitempty"`
 
-	// Message Why the Link was skipped or archived, in words.
+	// Message Why the Link was skipped or archived, or which Link has its slug, in words.
 	Message string `json:"Message,omitempty" yaml:"Message,omitempty"`
 
-	// Reason Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkArchived or UpstreamLinkDeleted for an Archive; Deferred for a Create whose Unit a Resumable request has not yet cloned.
+	// Paths For an Update, the fields of the Link it changes, or on a dry run would change; for a Diverged Link, the fields where the copy keeps its own values.
+	Paths []string `json:"Paths,omitempty" yaml:"Paths,omitempty"`
+
+	// Reason Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkArchived or UpstreamLinkDeleted for an Archive; Deferred for a Create or Update a Resumable request has not yet written; SlugTaken for a copy that can't have the upstream Link's slug because another Link of the Space has it.
 	Reason      string `json:"Reason,omitempty" yaml:"Reason,omitempty"`
 	Slug        string `json:"Slug,omitempty" yaml:"Slug,omitempty"`
 	ToSpaceSlug string `json:"ToSpaceSlug,omitempty" yaml:"ToSpaceSlug,omitempty"`
@@ -6495,6 +6498,9 @@ type PromoteLinkResult struct {
 
 	// UpstreamLinkID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	UpstreamLinkID *openapi_types.UUID `json:"UpstreamLinkID,omitempty" yaml:"UpstreamLinkID,omitempty"`
+
+	// Withheld For an Update, the fields the upstream Link changed that the copy's guards hold, withheld as conflicts on its backing Unit.
+	Withheld []string `json:"Withheld,omitempty" yaml:"Withheld,omitempty"`
 }
 
 // PromoteRequest defines model for PromoteRequest.
@@ -8124,7 +8130,9 @@ type TriggerCreateOrUpdateResponse struct {
 
 // TriggerOtherUnits defines model for TriggerOtherUnits.
 type TriggerOtherUnits struct {
-	Key string `json:"Key,omitempty" yaml:"Key,omitempty"`
+	// Hashes A hash, at the position of each Unit in UnitIDs, of the resources the selection passes from it, as of its head. Empty where not yet computed.
+	Hashes []string `json:"Hashes,omitempty" yaml:"Hashes,omitempty"`
+	Key    string   `json:"Key,omitempty" yaml:"Key,omitempty"`
 
 	// TriggerID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	TriggerID openapi_types.UUID `json:"TriggerID,omitempty" yaml:"TriggerID,omitempty"`

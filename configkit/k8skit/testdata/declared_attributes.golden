@@ -1,4 +1,4 @@
-# declared attributes: resourceType	attributeName	path	dataType[	target[,default]][	selects=type[,prefixes]]
+# declared attributes: resourceType	attributeName	path	dataType[	target[,default|,provided]][	selects=type[,prefixes]]
 attribute	actions.github.com/v1alpha1/AutoscalingListener	automount-service-account-token	spec.template.spec.automountServiceAccountToken	bool
 attribute	actions.github.com/v1alpha1/AutoscalingListener	configmap-hash	spec.template.metadata.annotations.confighub~1com/Hash	
 attribute	actions.github.com/v1alpha1/AutoscalingListener	configmap-hash	spec.template.metadata.annotations.hash~1confighub~1com/*	
@@ -752,7 +752,7 @@ attribute	batch/v1/Job	resource-name	spec.template.spec.volumes.*.secret.secretN
 attribute	cert-manager.io/v1/Certificate	hostname	spec.commonName	
 attribute	cert-manager.io/v1/Certificate	hostname	spec.dnsNames.*	
 attribute	cert-manager.io/v1/Certificate	resource-name	spec.issuerRef.name		cert-manager.io/v1/Issuer
-attribute	cert-manager.io/v1/Certificate	resource-name	spec.secretName		v1/Secret
+attribute	cert-manager.io/v1/Certificate	resource-name	spec.secretName		v1/Secret,provided
 attribute	cert-manager.io/v1/ClusterIssuer	resource-name	spec.acme.solvers.*.http01.ingress.podTemplate.spec.serviceAccountName		v1/ServiceAccount
 attribute	cert-manager.io/v1/ClusterIssuer	resource-name	spec.ca.secretName		v1/Secret
 attribute	cert-manager.io/v1/ClusterIssuer	resource-name	spec.vault.auth.clientCertificate.secretName		v1/Secret
@@ -2142,7 +2142,7 @@ attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.dataFrom.*.so
 attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.dataFrom.*.sourceRef.storeRef.name		external-secrets.io/v1/SecretStore,default
 attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.secretStoreRef.name		external-secrets.io/v1/ClusterSecretStore
 attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.secretStoreRef.name		external-secrets.io/v1/SecretStore,default
-attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.target.name		v1/Secret
+attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.target.name		v1/Secret,provided
 attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.target.template.templateFrom.*.configMap.name		v1/ConfigMap
 attribute	external-secrets.io/v1/ExternalSecret	resource-name	spec.target.template.templateFrom.*.secret.name		v1/Secret
 attribute	external-secrets.io/v1/SecretStore	resource-name	spec.provider.kubernetes.auth.serviceAccount.name		v1/ServiceAccount
@@ -2153,7 +2153,7 @@ attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.dataFrom
 attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.dataFrom.*.sourceRef.storeRef.name		external-secrets.io/v1beta1/SecretStore,default
 attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.secretStoreRef.name		external-secrets.io/v1beta1/ClusterSecretStore
 attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.secretStoreRef.name		external-secrets.io/v1beta1/SecretStore,default
-attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.target.name		v1/Secret
+attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.target.name		v1/Secret,provided
 attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.target.template.templateFrom.*.configMap.name		v1/ConfigMap
 attribute	external-secrets.io/v1beta1/ExternalSecret	resource-name	spec.target.template.templateFrom.*.secret.name		v1/Secret
 attribute	external-secrets.io/v1beta1/SecretStore	resource-name	spec.provider.kubernetes.auth.serviceAccount.name		v1/ServiceAccount

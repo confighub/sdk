@@ -515,3 +515,61 @@ data:
 	assert.True(t, api.PropertyValueSatisfiedBy(envFrom, offered["rendered"]))
 	assert.False(t, api.PropertyValueSatisfiedBy(volume, offered["rendered"]), "a key/value rendering is not the file one")
 }
+
+// A Certificate's spec.secretName and an ExternalSecret's spec.target.name name the Secret
+// their operators write. They offer that Secret's name, as a Secret's metadata.name does, so a
+// reference to it -- an IngressRoute's TLS secret -- is satisfied by what creates it; and they
+// are not references, so nothing is expected to provide the Secret to its creator.
+func TestCreatedSecretsAreProvidedNotReferenced(t *testing.T) {
+	const bundle = `apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: web-tls
+  namespace: web
+spec:
+  secretName: web-tls-secret
+  issuerRef:
+    name: issuer
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: web-env
+  namespace: web
+spec:
+  secretStoreRef:
+    name: vault
+  target:
+    name: web-env-secret
+`
+	invoke := func(functionName string) api.AttributeValueList {
+		resp, err := testFunctionHandler.InvokeCore(context.Background(), &api.FunctionInvocationRequest{
+			ConfigData:          bundle,
+			FunctionInvocations: []api.FunctionInvocation{{FunctionName: functionName}},
+		})
+		require.NoError(t, err)
+		require.True(t, resp.Success, "%s should succeed; errors: %v", functionName, resp.ErrorMessages)
+		var values api.AttributeValueList
+		require.NoError(t, json.Unmarshal(resp.Outputs[api.OutputTypeAttributeValueList], &values))
+		return values
+	}
+
+	provided := map[string]any{}
+	for _, v := range invoke("get-provided") {
+		if v.AttributeName == api.AttributeNameResourceName && v.Details != nil &&
+			v.Details.ProvidedProperties[api.PropertyKeyResourceType] == "v1/Secret" {
+			provided[string(v.ResourceName)+" "+string(v.Path)] = v.Value
+		}
+	}
+	assert.Equal(t, map[string]any{
+		"web/web-tls spec.secretName":  "web-tls-secret",
+		"web/web-env spec.target.name": "web-env-secret",
+	}, provided)
+
+	for _, v := range invoke("get-references") {
+		if v.Details != nil {
+			assert.NotEqual(t, "v1/Secret", v.Details.NeededRequired[api.PropertyKeyResourceType],
+				"%s %s names the Secret its resource creates, and is not a reference", v.ResourceName, v.Path)
+		}
+	}
+}

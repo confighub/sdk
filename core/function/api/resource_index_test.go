@@ -105,3 +105,34 @@ func TestResourceMutationIndexKeepsNamespacesApart(t *testing.T) {
 	assert.True(t, found)
 	assert.Equal(t, 2, position)
 }
+
+func aliases(names ...api.ResourceName) map[api.ResourceName]struct{} {
+	set := make(map[api.ResourceName]struct{}, len(names))
+	for _, name := range names {
+		set[name] = struct{}{}
+	}
+	return set
+}
+
+// A resource both sides renamed from one name is found by that name, when it leads to one
+// resource; a name that leads to several finds none of them.
+func TestResourceMutationIndexFindsAResourceBothSidesRenamed(t *testing.T) {
+	mutations := api.ResourceMutationList{
+		{Resource: role("prod/reader-v2"), AliasesWithoutScopes: aliases("reader", "reader-v2")},
+		{Resource: role("prod/writer"), AliasesWithoutScopes: aliases("writer")},
+	}
+	index := api.NewResourceMutationIndex(k8s, mutations)
+
+	_, found := index.Find(role("prod/eu-reader"), nil)
+	assert.False(t, found, "no name in common")
+	position, found := index.Find(role("prod/eu-reader"), aliases("reader", "eu-reader"))
+	assert.True(t, found, "both renamed from reader")
+	assert.Equal(t, 0, position)
+	_, found = index.Find(api.ResourceInfo{ResourceType: "v1/ServiceAccount", ResourceName: "prod/eu-reader"}, aliases("reader", "eu-reader"))
+	assert.False(t, found, "another type")
+
+	mutations = append(mutations, api.ResourceMutation{Resource: role("prod/auditor"), AliasesWithoutScopes: aliases("reader", "auditor")})
+	index = api.NewResourceMutationIndex(k8s, mutations)
+	_, found = index.Find(role("prod/eu-reader"), aliases("reader", "eu-reader"))
+	assert.False(t, found, "reader was the name of two resources")
+}

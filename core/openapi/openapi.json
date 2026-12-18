@@ -76252,7 +76252,7 @@
         "properties": {
           "Action": {
             "type": "string",
-            "description": "Create, Unchanged, Skip, or Archive (the Link was copied from one that is archived or no longer exists).",
+            "description": "Create, Update (the upstream Link changed, and the change is applied to the copy), Unchanged, Diverged (an older copy that differs from the upstream Link keeps its values, which are now guarded), Blocked (the change can't be applied yet; see Error), Skip, or Archive (the Link was copied from one that is archived or no longer exists).",
             "x-go-type-skip-optional-pointer": true
           },
           "Error": {
@@ -76270,12 +76270,20 @@
           },
           "Message": {
             "type": "string",
-            "description": "Why the Link was skipped or archived, in words.",
+            "description": "Why the Link was skipped or archived, or which Link has its slug, in words.",
+            "x-go-type-skip-optional-pointer": true
+          },
+          "Paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For an Update, the fields of the Link it changes, or on a dry run would change; for a Diverged Link, the fields where the copy keeps its own values.",
             "x-go-type-skip-optional-pointer": true
           },
           "Reason": {
             "type": "string",
-            "description": "Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkArchived or UpstreamLinkDeleted for an Archive; Deferred for a Create whose Unit a Resumable request has not yet cloned.",
+            "description": "Adopted for an Unchanged Link, TargetUnitMissing for a Skip, or UpstreamLinkArchived or UpstreamLinkDeleted for an Archive; Deferred for a Create or Update a Resumable request has not yet written; SlugTaken for a copy that can't have the upstream Link's slug because another Link of the Space has it.",
             "x-go-type-skip-optional-pointer": true
           },
           "Slug": {
@@ -76294,6 +76302,14 @@
             "type": "string",
             "format": "uuid",
             "example": "248df4b7-aa70-47b8-a036-33ac447e668d"
+          },
+          "Withheld": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For an Update, the fields the upstream Link changed that the copy's guards hold, withheld as conflicts on its backing Unit.",
+            "x-go-type-skip-optional-pointer": true
           }
         }
       },
@@ -80146,6 +80162,14 @@
       "TriggerOtherUnits": {
         "type": "object",
         "properties": {
+          "Hashes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "A hash, at the position of each Unit in UnitIDs, of the resources the selection passes from it, as of its head. Empty where not yet computed.",
+            "x-go-type-skip-optional-pointer": true
+          },
           "Key": {
             "type": "string",
             "x-go-type-skip-optional-pointer": true
