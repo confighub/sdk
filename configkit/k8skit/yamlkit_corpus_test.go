@@ -267,6 +267,292 @@ func TestMergeCorpusKeyedArrays(t *testing.T) {
 			},
 		},
 		{
+			// An env var renamed upstream with its value kept is a rename, however small the
+			// element, so the value the downstream gave it follows it to the new name.
+			name: "env var renamed upstream, its value changed downstream",
+			base: baseDep().String(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "name: REGION", "name: AWS_REGION", 1)
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "value: us-east", "value: eu-west", 1)
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.env.1.name":  "AWS_REGION",
+				"spec.template.spec.containers.0.env.1.value": "eu-west",
+				"spec.template.spec.containers.0.env.2":       absent,
+			},
+		},
+		{
+			// Two env vars with the same value removed and one with that value added: either
+			// could be the one renamed, so neither is, and the downstream's change to one of
+			// them goes with its removal.
+			name: "env vars with the same value removed, one added",
+			base: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "value: us-east", "value: info", 1)
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer,
+					"        - name: LOG_LEVEL\n          value: info\n        - name: REGION\n          value: us-east\n",
+					"        - name: LEVEL\n          value: info\n", 1)
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "value: us-east", "value: debug", 1)
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.env.0.name":  "LEVEL",
+				"spec.template.spec.containers.0.env.0.value": "info",
+				"spec.template.spec.containers.0.env.1":       absent,
+			},
+			wantConflictsSubtracted: []api.ConflictReason{api.ConflictReasonDeleteShadowed},
+		},
+		{
+			// An element that holds nothing but its merge key has nothing a downstream could have
+			// changed, so replacing it is a swap of references, not a rename: a downstream that
+			// removed the old secret is given the new one.
+			name: "imagePullSecret replaced upstream, the old one removed downstream",
+			base: func() string {
+				d := baseDep()
+				d.PodExtra = "      imagePullSecrets:\n      - name: regcred\n      - name: mirror\n"
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      imagePullSecrets:\n      - name: regcred-v2\n      - name: mirror\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      imagePullSecrets:\n      - name: mirror\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.imagePullSecrets.0.name": "regcred-v2",
+				"spec.template.spec.imagePullSecrets.1.name": "mirror",
+				"spec.template.spec.imagePullSecrets.2":      absent,
+			},
+		},
+		{
+			// A volumeMount's merge key is its mountPath. Moving the mount upstream keeps the
+			// field the downstream added to it.
+			name: "volumeMount moved upstream, readOnly added downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: data\n          mountPath: /data\n"
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: data\n          mountPath: /var/data\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer +
+					"        volumeMounts:\n        - name: data\n          mountPath: /data\n          readOnly: true\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.volumeMounts.0.mountPath": "/var/data",
+				"spec.template.spec.containers.0.volumeMounts.0.readOnly":  "true",
+				"spec.template.spec.containers.0.volumeMounts.1":           absent,
+			},
+		},
+		{
+			// A port's merge key is its containerPort and protocol. Changing the port upstream
+			// keeps the name the downstream gave it.
+			name: "containerPort changed upstream, port renamed downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "          protocol: TCP\n", "          protocol: TCP\n          name: http\n", 1)
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(
+					strings.Replace(oneContainer, "          protocol: TCP\n", "          protocol: TCP\n          name: http\n", 1),
+					"containerPort: 8080", "containerPort: 9090", 1)
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "          protocol: TCP\n", "          protocol: TCP\n          name: web\n", 1)
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.ports.0.containerPort": "9090",
+				"spec.template.spec.containers.0.ports.0.name":          "web",
+				"spec.template.spec.containers.0.ports.1":               absent,
+			},
+		},
+		{
+			// The upstream removes its only volume and mount, so each list is removed whole
+			// upstream. Downstream, the lists also hold a volume and mount of its own, which
+			// stay: the removal takes the elements the upstream had.
+			name: "volume and volumeMount removed upstream beside the downstream's own",
+			base: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			upstream: baseDep().String(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n      - name: secrets\n        secret:\n          secretName: app\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n" +
+					"        - name: secrets\n          mountPath: /secrets\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name":                        "secrets",
+				"spec.template.spec.volumes.1":                             absent,
+				"spec.template.spec.containers.0.volumeMounts.0.mountPath": "/secrets",
+				"spec.template.spec.containers.0.volumeMounts.1":           absent,
+			},
+		},
+		{
+			// With nothing of the downstream's own in them, the lists go.
+			name: "volume and volumeMount removed upstream",
+			base: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			upstream:   baseDep().String(),
+			downstream: func() string { d := baseDep(); d.Replicas = 4; return d.String() }(),
+			want: map[string]string{
+				"spec.template.spec.volumes":                   absent,
+				"spec.template.spec.containers.0.volumeMounts": absent,
+				"spec.replicas":                                "4",
+			},
+		},
+		{
+			// An element the downstream changed is still the upstream's to remove; the
+			// downstream's own element stays.
+			name: "volume the downstream changed, removed upstream with its list",
+			base: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir:\n          sizeLimit: 1Gi\n" +
+					"      - name: secrets\n        secret:\n          secretName: app\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name": "secrets",
+				"spec.template.spec.volumes.1":      absent,
+			},
+			wantConflictsSubtracted: []api.ConflictReason{api.ConflictReasonDeleteShadowed},
+		},
+		{
+			// A map removed upstream keeps the key the downstream added to it.
+			name: "annotations removed upstream beside the downstream's own",
+			base: func() string {
+				d := baseDep()
+				d.Meta = "  annotations:\n    owner: platform\n"
+				return d.String()
+			}(),
+			upstream: baseDep().String(),
+			downstream: func() string {
+				d := baseDep()
+				d.Meta = "  annotations:\n    owner: platform\n    team: infra\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"metadata.annotations.owner": absent,
+				"metadata.annotations.team":  "infra",
+			},
+		},
+		{
+			// Below a map removed upstream, a map the downstream added to keeps what it added.
+			name: "resources removed upstream, requests added downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        resources:\n          limits:\n            cpu: \"1\"\n"
+				return d.String()
+			}(),
+			upstream: baseDep().String(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        resources:\n          limits:\n            cpu: \"1\"\n            memory: 1Gi\n" +
+					"          requests:\n            cpu: 500m\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.resources.limits.cpu":    absent,
+				"spec.template.spec.containers.0.resources.limits.memory": "1Gi",
+				"spec.template.spec.containers.0.resources.requests.cpu":  "500m",
+			},
+		},
+		{
+			// An empty map the upstream removes held nothing of the upstream's, so what the
+			// downstream set in it stays.
+			name: "empty resources removed upstream, limits set downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        resources: {}\n"
+				return d.String()
+			}(),
+			upstream: baseDep().String(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        resources:\n          limits:\n            cpu: \"1\"\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.resources.limits.cpu": "1",
+			},
+		},
+		{
+			// A single element removed upstream goes whole, with the field the downstream added
+			// to it: what is left of an element without its merge key is not an element.
+			name: "volumeMount removed upstream, readOnly added to it downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n" +
+					"        - name: data\n          mountPath: /data\n"
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: data\n          mountPath: /data\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n          readOnly: true\n" +
+					"        - name: data\n          mountPath: /data\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.containers.0.volumeMounts.0.mountPath": "/data",
+				"spec.template.spec.containers.0.volumeMounts.1":           absent,
+			},
+			wantConflictsSubtracted: []api.ConflictReason{api.ConflictReasonDeleteShadowed},
+		},
+		{
 			// A volume and its mount added together upstream.
 			name: "volume and volumeMount added upstream",
 			base: baseDep().String(),
@@ -281,6 +567,98 @@ func TestMergeCorpusKeyedArrays(t *testing.T) {
 				"spec.template.spec.volumes.0.name":                        "cache",
 				"spec.template.spec.containers.0.volumeMounts.0.mountPath": "/cache",
 				"spec.replicas": "4",
+			},
+		},
+		{
+			// Several volumes added upstream where the downstream has none make a list, in the
+			// upstream's order, whatever order their paths are applied in.
+			name: "volumes added upstream where the downstream has none",
+			base: baseDep().String(),
+			upstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: d\n        emptyDir: {}\n      - name: b\n        emptyDir: {}\n" +
+					"      - name: a\n        emptyDir: {}\n      - name: c\n        emptyDir: {}\n"
+				return d.String()
+			}(),
+			downstream: func() string { d := baseDep(); d.Replicas = 4; return d.String() }(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name": "d",
+				"spec.template.spec.volumes.1.name": "b",
+				"spec.template.spec.volumes.2.name": "a",
+				"spec.template.spec.volumes.3.name": "c",
+				"spec.template.spec.volumes.4":      absent,
+				"spec.replicas":                     "4",
+			},
+		},
+		{
+			// A volume and its mount added upstream where the downstream already has its own:
+			// each list is new upstream but not downstream, and keeps the downstream's
+			// element. The upstream's come first, as they do beside the elements a downstream
+			// adds to a list both sides have.
+			name: "volume and volumeMount added upstream beside the downstream's own",
+			base: baseDep().String(),
+			upstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: cache\n          mountPath: /cache\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: secrets\n        secret:\n          secretName: app\n"
+				d.Containers = oneContainer + "        volumeMounts:\n        - name: secrets\n          mountPath: /secrets\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name":                        "cache",
+				"spec.template.spec.volumes.1.name":                        "secrets",
+				"spec.template.spec.volumes.1.secret.secretName":           "app",
+				"spec.template.spec.volumes.2":                             absent,
+				"spec.template.spec.containers.0.volumeMounts.0.mountPath": "/cache",
+				"spec.template.spec.containers.0.volumeMounts.1.mountPath": "/secrets",
+				"spec.template.spec.containers.0.volumeMounts.2":           absent,
+			},
+		},
+		{
+			// Two volumes added upstream to a list the downstream started with one of its own
+			// keep the upstream's order between them.
+			name: "two volumes added upstream beside the downstream's own",
+			base: baseDep().String(),
+			upstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: zeta\n        emptyDir: {}\n      - name: alpha\n        emptyDir: {}\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: secrets\n        secret:\n          secretName: app\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name": "zeta",
+				"spec.template.spec.volumes.1.name": "alpha",
+				"spec.template.spec.volumes.2.name": "secrets",
+				"spec.template.spec.volumes.3":      absent,
+			},
+		},
+		{
+			// The same volume added on both sides is there once.
+			name: "the same volume added on both sides",
+			base: baseDep().String(),
+			upstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+				return d.String()
+			}(),
+			downstream: func() string {
+				d := baseDep()
+				d.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n      - name: secrets\n        secret:\n          secretName: app\n"
+				return d.String()
+			}(),
+			want: map[string]string{
+				"spec.template.spec.volumes.0.name": "cache",
+				"spec.template.spec.volumes.1.name": "secrets",
+				"spec.template.spec.volumes.2":      absent,
 			},
 		},
 	})
@@ -2761,7 +3139,7 @@ func checkMergeProperties(t *testing.T, mode string, provider yamlkit.ResourcePr
 				resourceMutation.AliasesWithoutScopes, path)
 			switch info.MutationType {
 			case api.MutationTypeDelete:
-				assert.Falsef(t, gotFound,
+				assert.Truef(t, !gotFound || holdsNoneOf(got, info.Value),
 					"[%s] conservation: the patch deletes %s but it is still present and no conflict was reported",
 					mode, path)
 			default:
@@ -2793,10 +3171,12 @@ func checkMergeProperties(t *testing.T, mode string, provider yamlkit.ResourcePr
 		// the element sat on the side the path came from, and the two sides disagree
 		// whenever one of them added or removed an earlier element.
 		patchPaths := api.MutationMap{}
+		var renames api.ArrayElementAliasMap
 		if found {
 			for patchPath, patchInfo := range patch[patchResource].PathMutationMap {
 				patchPaths[yamlkit.CanonicalMutationPath(patchPath)] = patchInfo
 			}
+			renames = patch[patchResource].ArrayElementAliases
 		}
 		for path, info := range resourceMutation.PathMutationMap {
 			if !isStablePath(string(path)) || info.MutationType == api.MutationTypeDelete {
@@ -2811,7 +3191,7 @@ func checkMergeProperties(t *testing.T, mode string, provider yamlkit.ResourcePr
 				continue
 			}
 			got, gotFound := dataAtPath(t, provider, merged, resourceMutation.Resource,
-				resourceMutation.AliasesWithoutScopes, path)
+				resourceMutation.AliasesWithoutScopes, renamedPath(path, renames))
 			if !assert.Truef(t, gotFound,
 				"[%s] override preservation: the downstream set %s and the upstream change did not touch it, but it is gone",
 				mode, path) {
@@ -2910,8 +3290,86 @@ func docForResource(t *testing.T, provider yamlkit.ResourceProvider, docs gaby.C
 	return nil
 }
 
+// holdsNoneOf reports whether got, what is left at a path a Delete removed, holds nothing the
+// Delete recorded removing. A map or a keyed list is removed entry by entry, so what a target
+// added to one is left: the Delete is applied when no key it recorded is left, below the maps
+// it recorded, and no element equal to one it recorded. An empty map or list it recorded is left
+// only if the target has filled it.
+func holdsNoneOf(got any, deleted string) bool {
+	if deleted == "" {
+		return false
+	}
+	recorded, err := gaby.ParseYAML([]byte(deleted))
+	if err != nil {
+		return false
+	}
+	return holdsNoneOfData(yamlkit.StripCommentKeys(got), yamlkit.StripCommentKeys(recorded.Data()))
+}
+
+func holdsNoneOfData(got, recorded any) bool {
+	switch recordedValue := recorded.(type) {
+	case map[string]any:
+		gotMap, ok := got.(map[string]any)
+		if !ok || len(recordedValue) == 0 && len(gotMap) == 0 {
+			return false
+		}
+		for key, value := range recordedValue {
+			if gotValue, present := gotMap[key]; present && !holdsNoneOfData(gotValue, value) {
+				return false
+			}
+		}
+		return true
+	case []any:
+		gotList, ok := got.([]any)
+		if !ok || len(recordedValue) == 0 && len(gotList) == 0 {
+			return false
+		}
+		for _, element := range recordedValue {
+			for _, gotElement := range gotList {
+				if reflect.DeepEqual(element, gotElement) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	return false
+}
+
 // dataAtPath returns the decoded value at a resolved path of a resource, and whether the
 // path exists.
+// renamedPath returns path with each element the patch renames named by its new merge-key
+// value, which is where a change to the element is found once the patch is applied.
+func renamedPath(path api.ResolvedPath, renames api.ArrayElementAliasMap) api.ResolvedPath {
+	if len(renames) == 0 {
+		return path
+	}
+	segments := gaby.DotPathToSlice(string(path))
+	for i, segment := range segments {
+		if !strings.HasPrefix(segment, "?") {
+			continue
+		}
+		arrayPath := yamlkit.CanonicalMutationPath(api.ResolvedPath(yamlkit.JoinPathSegments(slices.Clone(segments[:i]))))
+		for renamedArray, aliases := range renames {
+			if yamlkit.CanonicalMutationPath(renamedArray) != arrayPath {
+				continue
+			}
+			pairs, indexText, _ := strings.Cut(strings.TrimPrefix(segment, "?"), ";@")
+			var keys, values []string
+			for _, pair := range strings.Split(pairs, ",") {
+				key, value, _ := strings.Cut(pair, "=")
+				keys = append(keys, key)
+				values = append(values, value)
+			}
+			if renamed, found := aliases[strings.Join(values, ",")]; found {
+				index, _ := strconv.Atoi(indexText)
+				segments[i] = yamlkit.AssociativePathSegment(keys, strings.SplitN(renamed, ",", len(keys)), index)
+			}
+		}
+	}
+	return api.ResolvedPath(yamlkit.JoinPathSegments(segments))
+}
+
 func dataAtPath(t *testing.T, provider yamlkit.ResourceProvider, docs gaby.Container,
 	resource api.ResourceInfo, aliases map[api.ResourceName]struct{}, path api.ResolvedPath) (any, bool) {
 	t.Helper()
@@ -2987,6 +3445,27 @@ func assertWantedValues(t *testing.T, mode string, merged gaby.Container, want m
 		}
 		assert.Equalf(t, wanted, strings.TrimSpace(fmt.Sprintf("%v", node.Data())),
 			"[%s] value at %s", mode, path)
+		assertIndexesAreLists(t, mode, merged[0], path)
+	}
+}
+
+// assertIndexesAreLists checks that each numeric segment of path indexes a list. A path
+// resolves through a map whose key is "0" as it does through a list's first element, so a
+// merge that built a map where a list belongs would otherwise pass.
+func assertIndexesAreLists(t *testing.T, mode string, doc *gaby.YamlDoc, path string) {
+	t.Helper()
+	segments := gaby.DotPathToSlice(path)
+	for i, segment := range segments {
+		if _, err := strconv.Atoi(segment); err != nil {
+			continue
+		}
+		parent := doc
+		if i > 0 {
+			parent = doc.Path(yamlkit.JoinPathSegments(slices.Clone(segments[:i])))
+		}
+		if parent != nil {
+			assert.Truef(t, parent.IsArray(), "[%s] %s indexes a map, not a list, in %s", mode, segment, path)
+		}
 	}
 }
 
@@ -3001,5 +3480,175 @@ func assertConflictReasons(t *testing.T, conflicts api.MutationConflictList, wan
 	}
 	for _, reason := range want {
 		assert.Truef(t, got[reason], "expected a %s conflict, got %v", reason, conflicts)
+	}
+}
+
+// TestMergeWithheldKeyedAddLeavesNoList holds that an element the target's protection withholds
+// leaves nothing behind where the target has no list: the list is created only for an element
+// that is written. The downstream removed the base's volumes and protected the path, and the next
+// upstream revision adds a volume.
+func TestMergeWithheldKeyedAddLeavesNoList(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	withVolumes := func(volumes string) string {
+		d := baseDep()
+		d.PodExtra = "      volumes:\n" + volumes
+		return d.String()
+	}
+	base := withVolumes("      - name: cache\n        emptyDir: {}\n")
+	upstream := withVolumes("      - name: cache\n        emptyDir: {}\n      - name: new\n        emptyDir: {}\n")
+	downstream := baseDep().String()
+
+	protection, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, downstream), 1, provider)
+	require.NoError(t, err)
+	for i := range protection {
+		for path, info := range protection[i].PathMutationMap {
+			info.Protected = true
+			protection[i].PathMutationMap[path] = info
+		}
+	}
+	patch, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, upstream), 2, provider)
+	require.NoError(t, err)
+	merged, conflicts, err := yamlkit.PatchMutations(parseCorpus(t, downstream), protection, patch, nil, provider, nil)
+	require.NoError(t, err)
+	assertConflictReasons(t, conflicts, []api.ConflictReason{api.ConflictReasonProtectedPath})
+	assert.Nil(t, merged[0].Path("spec.template.spec.volumes"), "a withheld element leaves no list behind")
+}
+
+// TestMergeReplayLeavesAPositionalArrayAlone covers replaying a patch onto a result that already
+// has it, for arrays with no merge key. The patch names each element by its content before the
+// change, and the change is what stops the element matching, so each of these used to put the
+// change, or the element, somewhere a second time.
+func TestMergeReplayLeavesAPositionalArrayAlone(t *testing.T) {
+	widget := func(items string) string {
+		return "apiVersion: example.com/v1\nkind: Widget\nmetadata:\n  name: w\n  namespace: ns\nspec:\n  items:\n" + items
+	}
+	cases := []struct {
+		name, base, upstream, downstream, want string
+	}{
+		{
+			// The insertion lands at the end of the shorter array, not at the index it names.
+			name:       "element appended past the end of an array the target shortened",
+			base:       widget("  - a\n  - b\n"),
+			upstream:   widget("  - a\n  - b\n  - c\n"),
+			downstream: widget("  - b\n"),
+			want:       "[b c]",
+		},
+		{
+			// Once the second v is changed, the first still matches its digest.
+			name:       "one of two duplicate elements changed",
+			base:       widget("  - v\n  - v\n  - q\n"),
+			upstream:   widget("  - v\n  - l\n  - q\n"),
+			downstream: widget("  - v\n  - v\n  - q\n"),
+			want:       "[v l q]",
+		},
+		{
+			// Once changed, the flag matches nothing, and the array is the length the patch
+			// recorded, so its old index held --flag-2.
+			name:       "bare flag the target moved, changed",
+			base:       widget("  - --flag-0\n  - --flag-1\n  - --flag-2\n"),
+			upstream:   widget("  - --flag-0=23\n  - --flag-1\n  - --flag-2\n"),
+			downstream: widget("  - --flag-2\n  - --flag-0\n  - --flag-1\n"),
+			want:       "[--flag-2 --flag-0=23 --flag-1]",
+		},
+		{
+			// A removal and an insertion aligned as renames along the list: once applied, the
+			// second element has the third's old content, and the third's anchor matches it.
+			// Whether the replay finds it first depends on the order the paths' digests sort in,
+			// so these are the names it was found with.
+			name:       "renames along the list",
+			base:       widget("  - {name: user-0, role: viewer}\n  - {name: user-1, role: viewer}\n  - {name: user-2, role: viewer}\n"),
+			upstream:   widget("  - {name: user-0, role: viewer}\n  - {name: user-2, role: viewer}\n  - {name: new-595, role: viewer}\n"),
+			downstream: widget("  - {name: user-0, role: viewer}\n  - {name: user-1, role: viewer}\n  - {name: user-2, role: viewer}\n"),
+			want:       "[map[name:user-0 role:viewer] map[name:user-2 role:viewer] map[name:new-595 role:viewer]]",
+		},
+		{
+			// An element removed and another inserted leave the array at the length the
+			// removal recorded, and the target edited the element beside the one removed, so
+			// nothing around the removal's index says the array has moved.
+			name:       "element removed and another inserted beside one the target edited",
+			base:       widget("  - --flag-0\n  - --flag-1\n  - --flag-2\n"),
+			upstream:   widget("  - --flag-1\n  - --added\n  - --flag-2\n"),
+			downstream: widget("  - --flag-0\n  - --flag-1=4\n  - --flag-2\n"),
+			want:       "[--flag-1=4 --added --flag-2]",
+		},
+	}
+	provider := k8skit.NewK8sResourceProvider()
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			patch, err := yamlkit.ComputeMutations(parseCorpus(t, c.base), parseCorpus(t, c.upstream), 1, provider)
+			require.NoError(t, err)
+			merged, _, err := yamlkit.PatchMutations(parseCorpus(t, c.downstream), nil, patch, nil, provider, nil)
+			require.NoError(t, err)
+			assert.Equal(t, c.want, fmt.Sprintf("%v", merged[0].Path("spec.items").Data()))
+
+			again, _, err := yamlkit.PatchMutations(reparse(t, merged), nil, patch, nil, provider, nil)
+			require.NoError(t, err)
+			assert.Equal(t, merged.String(), again.String(), "replaying the patch changes nothing")
+		})
+	}
+}
+
+// TestMergeWritesAPositionalEditBesideACoincidence holds first merges into a positional array
+// where the target already has, elsewhere, what a replay would find there: an element holding the
+// value a field edit writes, or the shape a removal and an insertion leave. A first merge has to
+// apply the patch, so none of it can be taken as evidence that it was applied.
+func TestMergeWritesAPositionalEditBesideACoincidence(t *testing.T) {
+	widget := func(items string) string {
+		return "apiVersion: example.com/v1\nkind: Widget\nmetadata:\n  name: w\n  namespace: ns\nspec:\n  items:\n" + items
+	}
+	cases := []struct {
+		name, base, upstream, downstream, want string
+		wantConflict                           bool
+	}{
+		{
+			// The target edited alice, so her index is trusted only for the array's length, and
+			// bob already has the role the upstream gives alice.
+			name:       "a sibling already holds the field value",
+			base:       widget("  - {n: alice, r: viewer}\n  - {n: bob, r: viewer}\n"),
+			upstream:   widget("  - {n: alice, r: admin}\n  - {n: bob, r: viewer}\n"),
+			downstream: widget("  - {n: alice, r: viewer, t: x}\n  - {n: bob, r: admin}\n"),
+			want:       "[map[n:alice r:admin t:x] map[n:bob r:admin]]",
+		},
+		{
+			name:       "a sibling already holds the field value, with every neighbor edited",
+			base:       widget("  - {n: alice, r: viewer}\n  - {n: bob, r: viewer}\n  - {n: carol, r: viewer}\n"),
+			upstream:   widget("  - {n: alice, r: viewer}\n  - {n: bob, r: admin}\n  - {n: carol, r: viewer}\n"),
+			downstream: widget("  - {n: alice, r: admin}\n  - {n: bob, r: viewer, t: x}\n  - {n: carol, r: viewer, t: y}\n"),
+			want:       "[map[n:alice r:admin] map[n:bob r:admin t:x] map[n:carol r:viewer t:y]]",
+		},
+		{
+			// The whole element the upstream writes is already in the target, beside the element at
+			// its index. Writing it there would make a duplicate, so it is reported instead.
+			name:         "the whole element is already elsewhere",
+			base:         widget("  - --f0\n  - --f1\n  - --f2\n"),
+			upstream:     widget("  - --f0=1\n  - --f1\n  - --f2\n"),
+			downstream:   widget("  - --g\n  - --f0=1\n  - --h\n"),
+			want:         "[--g --f0=1 --h]",
+			wantConflict: true,
+		},
+		{
+			// The target made the same insertion and removed another element, so the array has the
+			// shape the patch gives it, but still holds the element the patch removes.
+			name:       "the array has the patch's shape but the removed element is there",
+			base:       widget("  - a\n  - b\n  - c\n"),
+			upstream:   widget("  - x\n  - a\n  - c\n"),
+			downstream: widget("  - x\n  - a\n  - b\n"),
+			want:       "[x a]",
+		},
+	}
+	provider := k8skit.NewK8sResourceProvider()
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			patch, err := yamlkit.ComputeMutations(parseCorpus(t, c.base), parseCorpus(t, c.upstream), 1, provider)
+			require.NoError(t, err)
+			merged, conflicts, err := yamlkit.PatchMutations(parseCorpus(t, c.downstream), nil, patch, nil, provider, nil)
+			require.NoError(t, err)
+			assert.Equal(t, c.want, fmt.Sprintf("%v", merged[0].Path("spec.items").Data()))
+			if c.wantConflict {
+				assertConflictReasons(t, conflicts, []api.ConflictReason{api.ConflictReasonUnresolvedPath})
+			} else {
+				assert.Empty(t, conflicts)
+			}
+		})
 	}
 }

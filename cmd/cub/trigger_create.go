@@ -312,19 +312,17 @@ func runSingleTriggerCreate(args []string) error {
 		newBody.Protect = true
 	}
 	if len(triggerClearance) > 0 {
-		clearance, err := parseClearanceSpecs(triggerClearance)
+		clearance, err := parseStoredClearance(triggerClearance)
 		if err != nil {
 			return err
 		}
 		newBody.Clearance = &clearance
 	}
-	if len(triggerGuards) > 0 {
-		guards, err := parseGuardStampSpecs(triggerGuards)
-		if err != nil {
-			return err
-		}
-		newBody.Guards = &guards
+	guards, err := parseGuardEdits(triggerGuards)
+	if err != nil {
+		return err
 	}
+	newBody.Guards = guards.apply(newBody.Guards)
 	if functionChannel != "" {
 		channelID, err := resolveChannelID(functionChannel)
 		if err != nil {

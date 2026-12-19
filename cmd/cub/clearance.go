@@ -113,13 +113,13 @@ var invocationClearance []string
 // addInvocationClearanceFlag registers --clearance on an invocation command.
 func addInvocationClearanceFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&invocationClearance, "clearance", nil,
-		"class of guarded reason this invocation's functions are cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Combined with the clearance of the trigger or command that runs it. Part of the invocation's Hash")
+		"class of guarded reason this invocation's functions are cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Combined with the clearance of the trigger or command that runs it. Part of the invocation's Hash. Replaces the whole clearance; - clears it")
 }
 
 // addTriggerClearanceFlag registers --clearance on a trigger command.
 func addTriggerClearanceFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&triggerClearance, "clearance", nil,
-		"class of guarded reason this trigger's function is cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Part of the trigger's Hash: changing it changes what a re-run lands")
+		"class of guarded reason this trigger's function is cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Part of the trigger's Hash: changing it changes what a re-run lands. Replaces the whole clearance; - clears it")
 }
 
 // clearanceErrorPhrase introduces the clearance a refusal names as the one that would cover what

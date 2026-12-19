@@ -5,7 +5,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -61,6 +64,96 @@ func parseGuardStampFlag(flag string, specs []string) (goclientnew.GuardStamp, e
 		return nil, nil
 	}
 	return stamp, nil
+}
+
+// guardEdits is what --guard asks of the guards an entity stores: a Link, a Trigger or an
+// Invocation. It takes the syntax --label does: KEY=VALUE sets one guard and KEY=- removes one,
+// and the guards it does not name stay. A whole value of - clears them all. A nil *guardEdits is
+// the flag not given, which changes nothing.
+type guardEdits struct {
+	clear bool
+	// values holds the new value of each guard named, nil to remove it, as a merge patch has it.
+	values map[string]any
+}
+
+// parseGuardEdits parses the --guard values of a command that writes an entity storing guards. An
+// empty value, such as an unset shell variable gives, is refused: clearing the guards takes -, and
+// ignoring the flag would report success on an update that did nothing with it.
+func parseGuardEdits(specs []string) (*guardEdits, error) {
+	if len(specs) == 0 {
+		return nil, nil
+	}
+	if slices.Contains(specs, "-") {
+		if len(specs) > 1 {
+			return nil, errors.New("--guard - clears every guard, and cannot be given with another --guard; use KEY=- to remove one")
+		}
+		return &guardEdits{clear: true}, nil
+	}
+	for _, spec := range specs {
+		if strings.TrimSpace(spec) == "" {
+			return nil, errors.New("--guard was given an empty value; use --guard KEY=VALUE to set a guard, KEY=- to remove one, or - to remove all")
+		}
+	}
+	stamp, err := parseGuardStampSpecs(specs)
+	if err != nil {
+		return nil, err
+	}
+	edits := &guardEdits{values: map[string]any{}}
+	for key, value := range stamp {
+		if value == "-" {
+			edits.values[key] = nil
+		} else {
+			edits.values[key] = value
+		}
+	}
+	return edits, nil
+}
+
+// apply returns the guards of an entity written whole, given those it has.
+func (e *guardEdits) apply(stored *goclientnew.GuardStamp) *goclientnew.GuardStamp {
+	if e == nil {
+		return stored
+	}
+	stamp := goclientnew.GuardStamp{}
+	if stored != nil && !e.clear {
+		maps.Copy(stamp, *stored)
+	}
+	for key, value := range e.values {
+		if v, ok := value.(string); ok {
+			stamp[key] = v
+		} else {
+			delete(stamp, key)
+		}
+	}
+	return &stamp
+}
+
+// addToPatch adds the edits to the Guards of a merge patch, which merges an object key by key: the
+// guards it does not name stay, null removes one, and null for the field clears them, where an
+// empty object would change nothing.
+func (e *guardEdits) addToPatch(patch map[string]any) {
+	if e == nil {
+		return
+	}
+	if e.clear {
+		patch["Guards"] = nil
+		return
+	}
+	guards, ok := patch["Guards"].(map[string]any)
+	if !ok {
+		guards = map[string]any{}
+		patch["Guards"] = guards
+	}
+	maps.Copy(guards, e.values)
+}
+
+// parseStoredClearance parses the --clearance values of a command that writes an entity storing a
+// clearance. The flag states the whole list, and - clears it, as an empty value does.
+func parseStoredClearance(specs []string) (goclientnew.Clearance, error) {
+	if len(specs) == 1 && specs[0] == "-" {
+		return goclientnew.Clearance{}, nil
+	}
+	return parseClearanceSpecs(specs)
 }
 
 // formatGuardStamp renders guards back in the form the --guard flag takes, so what is displayed
@@ -149,14 +242,18 @@ var (
 	invocationGuards []string
 )
 
+// storedGuardFlagUsage ends the description of --guard on a command that writes an entity storing
+// guards.
+const storedGuardFlagUsage = "Guards not named are kept; KEY=- removes one, and - removes all"
+
 // addInvocationGuardFlag registers --guard on an invocation command.
 func addInvocationGuardFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&invocationGuards, "guard", nil,
-		"reason to record on the paths this invocation's functions write, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the invocation's next run included, so --clearance has to cover it. A trigger running the invocation can add its own, which win per key. Part of the invocation's Hash")
+		"reason to record on the paths this invocation's functions write, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the invocation's next run included, so --clearance has to cover it. A trigger running the invocation can add its own, which win per key. Part of the invocation's Hash. "+storedGuardFlagUsage)
 }
 
 // addTriggerGuardFlag registers --guard on a trigger command.
 func addTriggerGuardFlag(cmd *cobra.Command) {
 	cmd.Flags().StringArrayVar(&triggerGuards, "guard", nil,
-		"reason to record on the paths this trigger's function writes, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the trigger's next run included, so --clearance has to cover it. Part of the trigger's Hash: changing it changes what a re-run leaves behind")
+		"reason to record on the paths this trigger's function writes, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the trigger's next run included, so --clearance has to cover it. Part of the trigger's Hash: changing it changes what a re-run leaves behind. "+storedGuardFlagUsage)
 }

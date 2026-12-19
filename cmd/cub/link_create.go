@@ -383,7 +383,11 @@ func runBulkLinkCreate(cmd *cobra.Command) error {
 	}
 
 	// Build patch data using consolidated function with link-specific field enhancer
-	patchJSON, err := BuildPatchDataWithPermissions(linkFieldsEnhancer(cmd), permissionFlag)
+	enhancer, err := linkFieldsEnhancer(cmd)
+	if err != nil {
+		return err
+	}
+	patchJSON, err := BuildPatchDataWithPermissions(enhancer, permissionFlag)
 	if err != nil {
 		return err
 	}
@@ -434,7 +438,11 @@ func runBulkLinkCreate(cmd *cobra.Command) error {
 // runLinkCreateFromBackingUnits creates a link from each ConfigHub/YAML unit --where-unit,
 // --filter-unit and --space select that describes one, with the unit as its backing unit.
 func runLinkCreateFromBackingUnits(cmd *cobra.Command) error {
-	patchJSON, err := BuildPatchDataWithPermissions(linkFieldsEnhancer(cmd), permissionFlag)
+	enhancer, err := linkFieldsEnhancer(cmd)
+	if err != nil {
+		return err
+	}
+	patchJSON, err := BuildPatchDataWithPermissions(enhancer, permissionFlag)
 	if err != nil {
 		return err
 	}
@@ -465,7 +473,11 @@ func runLinkCreateFromBackingUnits(cmd *cobra.Command) error {
 // runLinkCreateFromRefs creates the NeedsProvides links between the Kubernetes/YAML units
 // --where-unit, --filter-unit and --space select that their configuration calls for.
 func runLinkCreateFromRefs(cmd *cobra.Command) error {
-	patchJSON, err := BuildPatchDataWithPermissions(linkFieldsEnhancer(cmd), permissionFlag)
+	enhancer, err := linkFieldsEnhancer(cmd)
+	if err != nil {
+		return err
+	}
+	patchJSON, err := BuildPatchDataWithPermissions(enhancer, permissionFlag)
 	if err != nil {
 		return err
 	}

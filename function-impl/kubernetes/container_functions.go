@@ -517,6 +517,14 @@ func registerContainerFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResou
 			Example:          "configMap",
 			ValueConstraints: api.ValueConstraints{EnumValues: []string{"emptyDir", "configMap", "secret", "persistentVolumeClaim"}},
 		},
+		{
+			ParameterName:    "size-limit",
+			Required:         false,
+			Description:      "Size limit of an emptyDir volume, represented as a Kubernetes resource quantity, such as 512Mi. Recommended for every emptyDir: one without a limit can fill the node's disk. A pod whose volume exceeds its limit is evicted, so leave room above what the container writes. If not specified, a new volume has no limit and an existing one is left as it is. Not valid for other volume sources",
+			DataType:         api.DataTypeString,
+			Example:          "512Mi",
+			ValueConstraints: api.ValueConstraints{Regexp: "^([0-9]+(\\.[0-9]+)?(([KMGTPE]i?)|[mk]|([eE][-+]?[0-9]+))?)?$"},
+		},
 	}
 	if err := fh.RegisterFunction("set-container-volume-mount-path", &handler.FunctionRegistration{
 		FunctionSignature: api.FunctionSignature{
@@ -526,7 +534,7 @@ func registerContainerFunctions(fh handler.FunctionRegistry, rp *k8skit.K8sResou
 			Validating:            false,
 			Hermetic:              true,
 			Idempotent:            true,
-			Description:           "Set a volume mount for a container and ensure the volume exists in the pod spec",
+			Description:           "Set a volume mount for a container and ensure the volume exists in the pod spec, optionally with a size limit if it is an emptyDir. Other volumes and volume mounts are kept",
 			FunctionType:          api.FunctionTypeCustom,
 			AffectedResourceTypes: k8skit.PodSpecResourceTypes(),
 		},
@@ -1465,9 +1473,20 @@ func k8sFnSetContainerVolumeMountPath(rp *k8skit.K8sResourceProviderType, option
 	containerName := args[0].Value.(string)
 	volumeName := args[1].Value.(string)
 	volumePath := args[2].Value.(string)
-	var volumeSource string
-	if len(args) > 3 && args[3].Value != nil {
-		volumeSource = args[3].Value.(string)
+	// The optional arguments are found by name: one that is not given is absent, so the position of
+	// those after it varies.
+	var volumeSource, sizeLimit string
+	for _, arg := range args[3:] {
+		value, _ := arg.Value.(string)
+		switch arg.ParameterName {
+		case "volume-source":
+			volumeSource = value
+		case "size-limit":
+			sizeLimit = value
+		}
+	}
+	if sizeLimit != "" && volumeSource != "" && volumeSource != "emptyDir" {
+		return parsedData, nil, errors.Newf("size-limit applies only to an emptyDir volume, not to %s", volumeSource)
 	}
 
 	_, err := yamlkit.VisitResourcesFiltered(parsedData, nil, rp, options, func(doc *gaby.YamlDoc, output any, index int, resourceInfo *api.ResourceInfo) (any, []error) {
@@ -1591,7 +1610,17 @@ func k8sFnSetContainerVolumeMountPath(rp *k8skit.K8sResourceProviderType, option
 								visitorErrs = append(visitorErrs, errors.Wrapf(err, "error setting volume source for volume %s", volumeName))
 							}
 						}
-						// If hasCorrectType is true, we don't modify the volume at all to preserve existing attributes
+						// If hasCorrectType is true, we don't modify the volume's source, to preserve existing attributes
+					}
+				}
+				if sizeLimit != "" {
+					volume, found, err := yamlkit.YamlSafePathGetDoc(podSpecDoc, volumePaths[0].Path, true)
+					if err != nil || !found || !volume.Exists("emptyDir") {
+						visitorErrs = append(visitorErrs, errors.Newf("size-limit applies only to an emptyDir volume, and volume %s is not one", volumeName))
+						continue
+					}
+					if _, err := volume.Set(sizeLimit, "emptyDir", "sizeLimit"); err != nil {
+						visitorErrs = append(visitorErrs, errors.Wrapf(err, "error setting the size limit of volume %s", volumeName))
 					}
 				}
 			} else {
@@ -1618,7 +1647,11 @@ func k8sFnSetContainerVolumeMountPath(rp *k8skit.K8sResourceProviderType, option
 
 				switch volumeSource {
 				case "emptyDir":
-					volume.Set("emptyDir", map[string]interface{}{})
+					emptyDirVolume := map[string]interface{}{}
+					if sizeLimit != "" {
+						emptyDirVolume["sizeLimit"] = sizeLimit
+					}
+					volume.Set("emptyDir", emptyDirVolume)
 				case "configMap":
 					configMapVolume := orderedmap.New[string, interface{}]()
 					configMapVolume.Set("name", "confighubplaceholder")

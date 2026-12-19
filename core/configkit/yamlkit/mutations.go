@@ -723,7 +723,15 @@ func matchArrayElement(elements []*gaby.YamlDoc, keys, values []string, fallback
 		if !context.present {
 			return index
 		}
-		if neighbors := context.matchingNeighbors(elements, index, digests); neighbors > matchNeighbors {
+		neighbors := context.matchingNeighbors(elements, index, digests)
+		// An element away from the recorded index that is identical to one recorded beside the
+		// element the path names may be that neighbor rather than the element: in [v, v, q],
+		// once the second v has been changed, the first still matches its digest. Only a
+		// neighbor where it should be says it is the one.
+		if neighbors == 0 && context.elementIsANeighbor(elements, index, digests) {
+			continue
+		}
+		if neighbors > matchNeighbors {
 			match, matchNeighbors = index, neighbors
 		}
 	}
@@ -848,7 +856,7 @@ func elementMatchesPairs(element *gaby.YamlDoc, keys, values []string, digests e
 // Returns the resolved path and a bool that is true only when every associative segment
 // was resolved (by merge-key match, by out-of-bounds index, or by legacy fallback).
 func ResolveAssociativeSegments(doc *gaby.YamlDoc, path string) (string, bool) {
-	return resolveAssociativeSegments(doc, path, false, nil, nil)
+	return resolveAssociativeSegments(doc, path, false, nil, nil, nil)
 }
 
 // ResolveAssociativeSegmentsForInsertion is ResolveAssociativeSegments for the path of an
@@ -861,7 +869,7 @@ func ResolveAssociativeSegments(doc *gaby.YamlDoc, path string) (string, bool) {
 // recorded index, which is the only thing that says where an insertion goes. Everything
 // ahead of it is a path to an element that does exist, and resolves as usual.
 func ResolveAssociativeSegmentsForInsertion(doc *gaby.YamlDoc, path string) (string, bool) {
-	return resolveAssociativeSegments(doc, path, true, nil, nil)
+	return resolveAssociativeSegments(doc, path, true, nil, nil, nil)
 }
 
 // anchorResolutions holds, for the paths of one patch, the element each path prefix ending in an
@@ -884,6 +892,144 @@ func newAnchorResolutions() anchorResolutions {
 // prefixes never share a key the way "a.b"+"c" and "a"+"b.c" would.
 func anchorResolutionKey(segments []string) string {
 	return strings.Join(segments, "\x00")
+}
+
+// anchorWrites holds, for the paths of one patch, what the patch writes under each element it
+// names by anchor, keyed as anchorResolutions is: the path, relative to the element, and the
+// mutation at it. A path that removes or inserts the element itself writes nothing under it and
+// is not recorded.
+//
+// It is the evidence for one question the anchor alone cannot answer. An element whose content
+// no longer matches its anchor is found by its index, and when its neighbors have changed too,
+// the index is trusted for the array still being the length the patch recorded. That is the case
+// of a target that customized every element of a list. It is also the case of a patch that has
+// already been applied to an element the target had moved: the change makes the element stop
+// matching its anchor, and the index now holds a bystander. What tells the two apart is the
+// change itself: if another element already holds everything the patch writes under the anchor,
+// the patch has been applied there, and writing it at the index would put it on an element it
+// never named.
+type anchorWrites struct {
+	under map[string][]anchorWrite
+	// elements lists, for each array, the keys of the elements the patch writes under.
+	elements map[string][]string
+}
+
+type anchorWrite struct {
+	path     string // relative to the element; empty for the element itself
+	mutation *api.MutationInfo
+}
+
+// collectAnchorWrites gathers what each of patches writes under the elements its path names by
+// anchor.
+func collectAnchorWrites(patches []api.MutationMapEntry) *anchorWrites {
+	writes := &anchorWrites{under: map[string][]anchorWrite{}, elements: map[string][]string{}}
+	for _, entry := range patches {
+		path := string(entry.Path)
+		if !strings.Contains(path, anchorKeyPrefix) {
+			continue
+		}
+		segments := gaby.DotPathToSlice(path)
+		for i, segment := range segments {
+			if !segmentIsAnchor(segment) {
+				continue
+			}
+			if i == len(segments)-1 && entry.MutationInfo.MutationType != api.MutationTypeUpdate {
+				continue
+			}
+			key := anchorResolutionKey(segments[:i+1])
+			if _, seen := writes.under[key]; !seen {
+				arrayKey := anchorResolutionKey(segments[:i])
+				writes.elements[arrayKey] = append(writes.elements[arrayKey], key)
+			}
+			writes.under[key] = append(writes.under[key], anchorWrite{
+				path:     JoinPathSegments(slices.Clone(segments[i+1:])),
+				mutation: entry.MutationInfo,
+			})
+		}
+	}
+	return writes
+}
+
+// appliedElsewhere reports whether an element other than the one at index already is the
+// element the patch writes under the anchor key names, while the one at index is not, and the
+// index is trusted only for the array's length: its neighbors are not the recorded ones.
+//
+// Only a write of the whole element counts. A write of one field of an object, such as
+// `role: admin`, is a value its siblings often hold too, so another element holding it says
+// nothing about whether the patch was applied there, and the first merge of an ordinary edit
+// would be refused. The anchor's digest of the element's previous content cannot be checked
+// against the other element either, since the write has changed it. A whole element written
+// elsewhere is itself the patch's result, and writing it at the index would make a duplicate.
+func (w *anchorWrites) appliedElsewhere(key string, elements []*gaby.YamlDoc, index int, context arrayContext,
+	digests elementDigests) bool {
+	if w == nil {
+		return false
+	}
+	writes := w.under[key]
+	if len(writes) == 0 || !context.present || neighborsMatch(elements, index, context.previous, context.next, digests) {
+		return false
+	}
+	for _, write := range writes {
+		if write.path != "" {
+			return false
+		}
+	}
+	if elementHoldsWrites(elements[index], writes) {
+		return false
+	}
+	for other, element := range elements {
+		if other != index && elementHoldsWrites(element, writes) {
+			return true
+		}
+	}
+	return false
+}
+
+// appliedAtIndex reports whether an element an anchor matched by content, away from the index the
+// anchor recorded, is better explained as another element the patch has already changed: the
+// element at the recorded index already holds everything the patch writes under this anchor, and
+// the matched one holds everything it writes under another element of the same array.
+//
+// A patch that renames along a list -- the second element takes the third's name, the third a
+// new one, as a diff records a removal and an insertion it aligned as edits -- leaves, once
+// applied, an element with the third's old content in the second's place. Replayed, the third's
+// anchor matches it, and its rename would be written there.
+func (w *anchorWrites) appliedAtIndex(arrayKey, key string, elements []*gaby.YamlDoc, match, index int) bool {
+	if w == nil || match == index || index < 0 || index >= len(elements) {
+		return false
+	}
+	writes := w.under[key]
+	if len(writes) == 0 || !elementHoldsWrites(elements[index], writes) {
+		return false
+	}
+	for _, other := range w.elements[arrayKey] {
+		if other != key && elementHoldsWrites(elements[match], w.under[other]) {
+			return true
+		}
+	}
+	return false
+}
+
+// elementHoldsWrites reports whether an element already holds every one of writes.
+func elementHoldsWrites(element *gaby.YamlDoc, writes []anchorWrite) bool {
+	for _, write := range writes {
+		if write.path == "" {
+			value, err := gaby.ParseYAML([]byte(write.mutation.Value))
+			if err != nil || !reflect.DeepEqual(StripCommentKeys(element.Data()), StripCommentKeys(value.Data())) {
+				return false
+			}
+			continue
+		}
+		resolve := ResolveAssociativeSegments
+		if write.mutation.MutationType == api.MutationTypeAdd {
+			resolve = ResolveAssociativeSegmentsForInsertion
+		}
+		resolved, ok := resolve(element, write.path)
+		if !ok || !targetHoldsPathMutation(element, resolved, write.mutation) {
+			return false
+		}
+	}
+	return true
 }
 
 // find returns the element of list that prefix resolved to before, and its index.
@@ -1147,8 +1293,12 @@ func elementBetweenRecordedNeighbors(elements []*gaby.YamlDoc, segment string, d
 // reusing the elements resolutions holds and adding to them, and taking the digests of a pass that
 // resolves many paths against a document it does not change. Without digests, the path is resolved
 // with digests of its own.
+//
+// writes, if non-nil, holds what the patch being applied writes under each anchored element, so
+// that an index trusted only for its array's length is refused when another element already holds
+// those writes (see anchorWrites).
 func resolveAssociativeSegments(doc *gaby.YamlDoc, path string, lastSegmentIsInsertion bool,
-	resolutions anchorResolutions, digests elementDigests) (string, bool) {
+	resolutions anchorResolutions, digests elementDigests, writes *anchorWrites) (string, bool) {
 	if !strings.Contains(path, "?") {
 		return path, true
 	}
@@ -1226,6 +1376,11 @@ func resolveAssociativeSegments(doc *gaby.YamlDoc, path string, lastSegmentIsIns
 			// judge the recorded position below, and to choose among elements that match
 			// on their own (matchArrayElement), but not to nominate a different one.
 			matchIndex := matchArrayElement(elements, keys, values, fallbackIndex, context, digests)
+			if index, err := strconv.Atoi(fallbackIndex); err == nil && matchIndex >= 0 &&
+				writes.appliedAtIndex(anchorResolutionKey(segments[:segmentIndex]),
+					anchorResolutionKey(segments[:segmentIndex+1]), elements, matchIndex, index) {
+				matchIndex = index
+			}
 			if matchIndex < 0 {
 				if identityKeys, identityValues := identifyingPairs(keys, values); len(identityKeys) > 0 {
 					matchIndex = matchSoleArrayElement(elements, identityKeys, identityValues, digests)
@@ -1253,7 +1408,8 @@ func resolveAssociativeSegments(doc *gaby.YamlDoc, path string, lastSegmentIsIns
 						resolvedSegments = append(resolvedSegments, fallbackIndex)
 						currentNode = nil
 						resolved = true
-					} else if !elementHasAnyKey(elements[idx], keys) && context.indexIsTrustworthy(elements, idx, digests) {
+					} else if !elementHasAnyKey(elements[idx], keys) && context.indexIsTrustworthy(elements, idx, digests) &&
+						!writes.appliedElsewhere(anchorResolutionKey(segments[:segmentIndex+1]), elements, idx, context, digests) {
 						resolvedSegments = append(resolvedSegments, fallbackIndex)
 						currentNode = elements[idx]
 						resolved = true
@@ -1898,28 +2054,41 @@ func positionalAlignment(previousLen, modifiedLen int) arrayAlignment {
 //
 // Returns the rewritten path and true on success. Returns false if the path's
 // last segment is not associative or the parent path can't be resolved to an
-// array in the current doc.
-func appendPathForAdd(doc *gaby.YamlDoc, path string) (string, bool) {
+// array in the current doc. Where nothing is at the parent path, the element is
+// the first of an array not yet there, and the array's path is returned too: the
+// caller creates it, once the element is known to be written, since an empty array
+// left behind by an element protection or a guard withholds would still change the
+// target.
+func appendPathForAdd(doc *gaby.YamlDoc, path string) (string, string, bool) {
 	segments := gaby.DotPathToSlice(path)
 	if len(segments) == 0 {
-		return "", false
+		return "", "", false
 	}
 	last := segments[len(segments)-1]
 	if !strings.HasPrefix(last, "?") {
-		return "", false
+		return "", "", false
 	}
 	parentSegments := segments[:len(segments)-1]
-	parentPath := JoinPathSegments(parentSegments)
+	parentPath := JoinPathSegments(slices.Clone(parentSegments))
 	parentNode := doc.Path(parentPath)
 	if parentNode == nil {
-		return "", false
+		// No array there yet: the element is its first, so the array is to be created empty
+		// and the element appended to it. Setting the element's path alone would create a
+		// map keyed "0", since a missing node is created as a map. The way there has to have
+		// resolved, or the array would be created somewhere the patch did not name.
+		for _, segment := range parentSegments {
+			if strings.HasPrefix(segment, "?") {
+				return "", "", false
+			}
+		}
+		return JoinPathSegments(append(parentSegments, "0")), parentPath, true
 	}
 	children := parentNode.Children()
 	if children == nil {
-		return "", false
+		return "", "", false
 	}
 	parentSegments = append(parentSegments, strconv.Itoa(len(children)))
-	return JoinPathSegments(parentSegments), true
+	return JoinPathSegments(parentSegments), "", true
 }
 
 // CanonicalMutationPath drops the positional fallback from every associative segment of a
@@ -2244,12 +2413,41 @@ func ExtractMergeKeysFromPath(path string) []MergeKeyEntry {
 // different keys to the same map is the case a data merge should handle best, and it was
 // handling it worst.
 //
-// Recursion stops at anything that is not a non-empty map. A scalar has nothing below it. An
-// array's elements are identified positionally or by merge key, which is a different
-// mechanism, and an array that is wholly new has no element the target could own. An empty
-// map is recorded as itself, because there is no key to record it under and something has to
-// create it.
-func recordAddedSubtree(path string, doc *gaby.YamlDoc, functionIndex int64, pathMutationMap api.MutationMap) {
+// An array whose elements have a merge key is the same: its elements are its identity, so a new
+// one is an addition of each element, by merge key, rather than of the whole list. Recorded
+// whole, it would replace the list a target has at the same path -- a volume and its mount
+// added to a base Deployment that has none would overwrite a variant's own volumes and mounts
+// -- and a target that added its own list would own the whole path, so subtraction would
+// withhold the addition entire.
+//
+// Recursion stops at anything else. A scalar has nothing below it. An array with no merge key
+// has no identity to merge its elements on, and is added whole. An empty map or array is
+// recorded as itself, because there is no key to record it under and something has to create
+// it.
+//
+// The elements' order is recorded in arrayOrders, if non-nil, as for any merge-keyed array the
+// diff descends into, so that the reorder pass puts them in the source's order however their
+// paths sort, followed by the elements a target already had.
+func recordAddedSubtree(path string, doc *gaby.YamlDoc, functionIndex int64, pathMutationMap api.MutationMap,
+	mergeKeyLookup MergeKeyLookup, arrayOrders api.ArrayOrderMap) {
+	if elements := addedKeyedElements(path, doc, mergeKeyLookup); elements != nil {
+		if arrayOrders != nil {
+			order := make([]string, 0, len(elements.values))
+			for _, values := range elements.values {
+				order = append(order, MergeKeyIdentity(values))
+			}
+			arrayOrders[api.ResolvedPath(path)] = order
+		}
+		for i, element := range elements.docs {
+			elementPath := path + "." + AssociativePathSegment(elements.keys, elements.values[i], i)
+			pathMutationMap[api.ResolvedPath(elementPath)] = api.MutationInfo{
+				MutationType: api.MutationTypeAdd,
+				Index:        functionIndex,
+				Value:        element.String(),
+			}
+		}
+		return
+	}
 	_, children := doc.ChildrenWithComments()
 	if len(children) == 0 || !isMappingDoc(doc) {
 		pathMutationMap[api.ResolvedPath(path)] = api.MutationInfo{
@@ -2260,8 +2458,50 @@ func recordAddedSubtree(path string, doc *gaby.YamlDoc, functionIndex int64, pat
 		return
 	}
 	for key, child := range children {
-		recordAddedSubtree(path+"."+EscapeDotsInPathSegment(key), child, functionIndex, pathMutationMap)
+		recordAddedSubtree(path+"."+EscapeDotsInPathSegment(key), child, functionIndex, pathMutationMap, mergeKeyLookup,
+			arrayOrders)
 	}
+}
+
+// keyedElements are the elements of an array whose provider declares merge keys for it, with
+// each element's merge-key values.
+type keyedElements struct {
+	keys   []string
+	docs   []*gaby.YamlDoc
+	values [][]string
+}
+
+// addedKeyedElements returns the elements of a non-empty array at path whose merge keys are
+// declared and which every element carries, with distinct values: an array whose elements can
+// each be named by merge key. It returns nil for anything else, which is added whole.
+func addedKeyedElements(path string, doc *gaby.YamlDoc, mergeKeyLookup MergeKeyLookup) *keyedElements {
+	if mergeKeyLookup == nil || !doc.IsArray() {
+		return nil
+	}
+	mergeKeys, _ := mergeKeyLookup(path)
+	if len(mergeKeys) == 0 {
+		return nil
+	}
+	elements := doc.Children()
+	if len(elements) == 0 {
+		return nil
+	}
+	out := &keyedElements{keys: mergeKeys}
+	seen := map[string]bool{}
+	for _, element := range elements {
+		values, ok := MergeKeyValues(element, mergeKeys)
+		if !ok {
+			return nil
+		}
+		identity := MergeKeyIdentity(values)
+		if seen[identity] {
+			return nil
+		}
+		seen[identity] = true
+		out.docs = append(out.docs, element)
+		out.values = append(out.values, values)
+	}
+	return out
 }
 
 // arrayElementAliases, if non-nil, is populated with element-level renames
@@ -2331,7 +2571,7 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 				modifiedComment, isThere := modifiedComments[commentKey]
 				switch {
 				case !wasThere:
-					recordAddedSubtree(commentPath, modifiedComment, functionIndex, pathMutationMap)
+					recordAddedSubtree(commentPath, modifiedComment, functionIndex, pathMutationMap, nil, nil)
 					recorder.record(commentPath, commentLocation, api.DiffChangeTypeAdd, nil, modifiedComment, "")
 				case !isThere:
 					pathMutationMap[api.ResolvedPath(commentPath)] = api.MutationInfo{
@@ -2392,7 +2632,7 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 
 				previousChild, present := previousChildren[key]
 				if !present {
-					recordAddedSubtree(currentPath, modifiedChild, functionIndex, pathMutationMap)
+					recordAddedSubtree(currentPath, modifiedChild, functionIndex, pathMutationMap, mergeKeyLookup, arrayOrders)
 					// A diff shows the added subtree as one value, where the mutations
 					// record each of its leaves (see recordAddedSubtree).
 					recorder.record(currentPath, childLocation, api.DiffChangeTypeAdd, nil, modifiedChild, "")
@@ -2625,7 +2865,18 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 				//     can rewrite the element's merge-key field at apply time;
 				//   - mark the previous element as matched so it won't emit a
 				//     Delete in the unmatched-previous loop below.
-				for _, pa := range pendingAdds {
+				//
+				// A pair can also be taken whatever its score when the two elements are the same
+				// apart from their merge-key fields, and neither is that to any other element: the
+				// score is relative to the element's size, so a two-field element such as an env
+				// var, renamed with its value kept, scores 0.5 and would never pair. See
+				// keyOnlyRenames.
+				pendingDocs := make([]*gaby.YamlDoc, len(pendingAdds))
+				for i, pa := range pendingAdds {
+					pendingDocs[i] = pa.modifiedChild
+				}
+				keyOnlyPartners := keyOnlyRenames(pendingDocs, previousArrayChildren, previousMatched, mergeKeys)
+				for pendingIndex, pa := range pendingAdds {
 					bestPrevIdx := -1
 					bestPrevDiff := math.MaxInt
 					var bestPrevPathMap api.MutationMap
@@ -2714,6 +2965,9 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 							}
 						}
 						if hasMergeKeyChange && score < renameScoreThreshold {
+							accepted = true
+						}
+						if partner, found := keyOnlyPartners[pendingIndex]; hasMergeKeyChange && found && partner == bestPrevIdx {
 							accepted = true
 						}
 					}
@@ -2925,6 +3179,73 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 			}
 		}
 	}
+}
+
+// keyOnlyRenames pairs added elements of a merge-keyed array with unmatched previous elements
+// that are the same apart from their merge-key fields, returning each paired added element's index
+// in added mapped to its partner's index in previous. A pair is made only when it is the only such
+// pair either element is in.
+//
+// An element renamed with the rest of it kept is the commonest rename -- an env var, a port or a
+// volume mount given a new name -- and the similarity score cannot see it in a small element. The
+// risk of taking it is a coincidence: one element removed and an unrelated one with the same body
+// added, such as DEBUG=true removed and VERBOSE=true added. That does harm only to a target that
+// changed the removed element, whose change then follows to the added one; not pairing does harm
+// to every target that changed the renamed one, whose change is lost. Two candidates for either
+// side say nothing about which is meant, so neither is paired.
+func keyOnlyRenames(added, previous []*gaby.YamlDoc, previousMatched []bool, mergeKeys []string) map[int]int {
+	partners := map[int]int{}
+	previousCount := make([]int, len(previous))
+	addedPartner := make([]int, len(added))
+	addedCount := make([]int, len(added))
+	bodies := make([]map[string]any, len(previous))
+	for i, element := range previous {
+		if !previousMatched[i] {
+			bodies[i] = bodyWithoutKeys(element, mergeKeys)
+		}
+	}
+	for a, element := range added {
+		body := bodyWithoutKeys(element, mergeKeys)
+		if body == nil {
+			continue
+		}
+		for p := range previous {
+			if previousMatched[p] || bodies[p] == nil || !reflect.DeepEqual(body, bodies[p]) {
+				continue
+			}
+			addedCount[a]++
+			addedPartner[a] = p
+			previousCount[p]++
+		}
+	}
+	for a := range added {
+		if addedCount[a] == 1 && previousCount[addedPartner[a]] == 1 {
+			partners[a] = addedPartner[a]
+		}
+	}
+	return partners
+}
+
+// bodyWithoutKeys returns an element's data without its merge-key fields and comments, or nil
+// for an element that is not a map or holds nothing but its merge keys. Such an element, an
+// imagePullSecrets entry or an env var with no value, has nothing a target could have changed,
+// so replacing one with another is a swap of references rather than a rename: a target that
+// removed the old one is given the new one.
+func bodyWithoutKeys(element *gaby.YamlDoc, mergeKeys []string) map[string]any {
+	data, ok := StripCommentKeys(element.Data()).(map[string]any)
+	if !ok {
+		return nil
+	}
+	body := make(map[string]any, len(data))
+	for key, value := range data {
+		if !slices.Contains(mergeKeys, key) {
+			body[key] = value
+		}
+	}
+	if len(body) == 0 {
+		return nil
+	}
+	return body
 }
 
 // sameScalarNode reports whether two scalar nodes have every field that is rendered equal, so their
@@ -3832,6 +4153,35 @@ type arrayElementOp struct {
 	remove    bool
 	value     *gaby.YamlDoc    // insertions only
 	path      api.ResolvedPath // insertions only: the original element path, for the fallback
+	// recordedLength is, for a removal, the length of the array the patch was computed against,
+	// as the removal's anchor recorded it, or -1 when it recorded none.
+	recordedLength int
+	// found is, for a removal, whether the element at index is the one the anchor names by its
+	// content, rather than one its index or context was trusted for.
+	found bool
+}
+
+// removalAnchor returns what the anchor on a removal's last segment records: the length of the
+// array, or -1 when it recorded none, and whether the element at index in the array at arrayPath
+// is the one its content pairs name.
+func removalAnchor(doc *gaby.YamlDoc, arrayPath string, index int, path api.ResolvedPath) (int, bool) {
+	segments := gaby.DotPathToSlice(string(path))
+	last := segments[len(segments)-1]
+	if !segmentIsAnchor(last) {
+		return -1, false
+	}
+	pairs := strings.TrimPrefix(last, "?")
+	if rest, _, found := strings.Cut(pairs, ";@"); found {
+		pairs = rest
+	}
+	keys, values, ok := associativeSegmentPairs(pairs)
+	if !ok {
+		return -1, false
+	}
+	contentKeys, contentValues, context := splitAnchorContext(keys, values)
+	element := doc.Path(arrayPath + "." + strconv.Itoa(index))
+	found := element != nil && len(contentKeys) > 0 && elementMatchesPairs(element, contentKeys, contentValues, nil)
+	return context.length, found
 }
 
 // arrayElementTarget reports whether resolvedPath addresses a whole element of a positional
@@ -3910,7 +4260,11 @@ func applyArrayElementOps(doc *gaby.YamlDoc, ops []arrayElementOp, errs []error)
 		return a.index - b.index
 	})
 	alreadyApplied := map[string]bool{}
+	reshaped := arraysAlreadyReshaped(doc, ops)
 	for i, op := range ops {
+		if reshaped[op.arrayPath] {
+			continue
+		}
 		elementPath := op.arrayPath + "." + strconv.Itoa(op.index)
 		if op.remove {
 			if !doc.ExistsP(elementPath) {
@@ -4110,20 +4464,100 @@ func sameChange(a, b *api.MutationInfo) bool {
 	return a.Value == b.Value
 }
 
+// arraysAlreadyReshaped returns the arrays the patch both removes elements from and inserts
+// elements into that already have the shape the patch gives them, before any of its removals
+// run: every insertion is at the index it names, and the array is the length the removals
+// recorded, less the removals, plus the insertions.
+//
+// A removal is resolved on its own, before the shape of the array as a whole is known. When the
+// patch also inserts an element, an array it has already been applied to is back at the length
+// the removal recorded, and when the target edited the element beside the one removed, nothing
+// around the removal's index says it has moved: replayed, the removal takes that edited element.
+// The insertions in place, at the length the patch leaves, are what say the patch has been
+// applied. An array the target shaped differently, by adding or removing elements of its own, is
+// not that length, and its operations run. Nor is an array where a removal found the element it
+// names by its content: a target that made the same insertion and removed another element has the
+// patch's shape by coincidence, and still holds the element the patch removes.
+func arraysAlreadyReshaped(doc *gaby.YamlDoc, ops []arrayElementOp) map[string]bool {
+	type shape struct {
+		removals, insertions int
+		recordedLength       int
+		inPlace              bool
+	}
+	shapes := map[string]*shape{}
+	for _, op := range ops {
+		sh := shapes[op.arrayPath]
+		if sh == nil {
+			sh = &shape{recordedLength: -2, inPlace: true}
+			shapes[op.arrayPath] = sh
+		}
+		if op.remove {
+			sh.removals++
+			switch {
+			case op.found:
+				// The element the removal names is still there, so the patch has not been
+				// applied, whatever the array's shape.
+				sh.inPlace = false
+			case op.recordedLength < 0:
+				sh.inPlace = false
+			case sh.recordedLength == -2:
+				sh.recordedLength = op.recordedLength
+			case sh.recordedLength != op.recordedLength:
+				sh.inPlace = false
+			}
+			continue
+		}
+		sh.insertions++
+		existing := doc.Path(op.arrayPath + "." + strconv.Itoa(op.index))
+		if existing == nil || !SameRecordedValue(existing.String(), op.value.String()) {
+			sh.inPlace = false
+		}
+	}
+	reshaped := map[string]bool{}
+	for arrayPath, sh := range shapes {
+		if !sh.inPlace || sh.removals == 0 || sh.insertions == 0 {
+			continue
+		}
+		arrayNode := doc.Path(arrayPath)
+		if arrayNode != nil && len(arrayNode.Children()) == sh.recordedLength-sh.removals+sh.insertions {
+			reshaped[arrayPath] = true
+		}
+	}
+	return reshaped
+}
+
 // arrayInsertionsAreInPlace reports whether every element one patch inserts into one array
-// already sits at the index it names. ops must start at that array's first insertion; the
-// array's own ops are contiguous, so the scan stops at the first op belonging to another.
+// already sits where applying the patch puts it. ops must start at that array's first insertion;
+// the array's own ops are contiguous, so the scan stops at the first op belonging to another.
 // Elements are compared by value: the patch's value is rendered on its own, and the target's is
 // written as its document writes it, which for JSON held in a string quotes every string.
+//
+// An insertion lands at the index it names, or at the end of the array when the array is shorter
+// than that, as applyArrayElementOps appends it. So the place to look is where the j-th of k
+// insertions landed in an array that now holds them all: its index, or the end of the array as
+// it stood before them plus the j insertions ahead of it. Looking only at the recorded index
+// misses an element appended to an array the target had shortened, and adds it again.
 func arrayInsertionsAreInPlace(doc *gaby.YamlDoc, ops []arrayElementOp, arrayPath string) bool {
+	arrayNode := doc.Path(arrayPath)
+	if arrayNode == nil {
+		return false
+	}
+	var insertions []arrayElementOp
 	for _, op := range ops {
 		if op.arrayPath != arrayPath {
 			break
 		}
-		if op.remove {
-			continue
+		if !op.remove {
+			insertions = append(insertions, op)
 		}
-		existing := doc.Path(arrayPath + "." + strconv.Itoa(op.index))
+	}
+	lengthBefore := len(arrayNode.Children()) - len(insertions)
+	if lengthBefore < 0 {
+		return false
+	}
+	for j, op := range insertions {
+		landed := min(op.index, lengthBefore+j)
+		existing := doc.Path(arrayPath + "." + strconv.Itoa(landed))
 		if existing == nil || !SameRecordedValue(existing.String(), op.value.String()) {
 			return false
 		}
@@ -4403,6 +4837,13 @@ func expandCoarsePatchEntries(doc *gaby.YamlDoc, entries []api.MutationMapEntry,
 				expanded = append(expanded, leaf)
 				continue
 			}
+			// A Delete's leaves are what the target holds, and what only the target added is
+			// not the source's to remove.
+			if entry.MutationInfo.MutationType == api.MutationTypeDelete && !recordedRemoves(entry.MutationInfo.Value,
+				string(entry.Path), gaby.DotPathToSlice(strings.TrimPrefix(string(CanonicalMutationPath(leaf.Path)),
+					string(CanonicalMutationPath(entry.Path))+"."))) {
+				continue
+			}
 			deeper, deeperConflicts := expandCoarsePatchEntries(doc, []api.MutationMapEntry{leaf},
 				canonicalProtection, storedProtection, resourceGuards, clearance, mergeKeyLookup, resource, digests)
 			expanded = append(expanded, deeper...)
@@ -4438,7 +4879,7 @@ func deleteListWhole(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 	if entry.MutationInfo.MutationType != api.MutationTypeDelete {
 		return false, nil, false
 	}
-	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), false, nil, digests)
+	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), false, nil, digests, nil)
 	if !resolved {
 		return false, nil, false
 	}
@@ -4464,9 +4905,14 @@ func deleteListWhole(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 		}
 	}
 
-	guardedPath, withheld, found := withheldGuardBelow(resourceGuards, clearance, canonicalPath)
+	// A guard on an element only the target has does not hold the Delete, which keeps it.
+	removed := func(guarded api.ResolvedPath) bool {
+		return recordedRemoves(entry.MutationInfo.Value, string(entry.Path),
+			gaby.DotPathToSlice(strings.TrimPrefix(string(CanonicalMutationPath(guarded)), string(canonicalPath)+".")))
+	}
+	guardedPath, withheld, found := withheldGuardBelow(resourceGuards, clearance, canonicalPath, removed)
 	if !found {
-		guardedPath, withheld, found = withheldGuardBelow(resourceGuards, clearance, positionalPath)
+		guardedPath, withheld, found = withheldGuardBelow(resourceGuards, clearance, positionalPath, nil)
 	}
 	if found {
 		slog.Debug("list delete guarded", "path", string(entry.Path),
@@ -4500,6 +4946,11 @@ func deleteListWhole(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 			!strings.HasPrefix(string(protected.Path), resolvedPrefix) {
 			continue
 		}
+		// An element only the target has is kept by the Delete, and so is what it protects there.
+		if strings.HasPrefix(storedCanonical, canonicalPrefix) && !recordedRemoves(entry.MutationInfo.Value,
+			string(entry.Path), gaby.DotPathToSlice(strings.TrimPrefix(storedCanonical, canonicalPrefix))) {
+			continue
+		}
 		displaced := *protected.MutationInfo
 		conflicts = append(conflicts, api.MutationConflict{
 			Reason:   api.ConflictReasonDeleteShadowed,
@@ -4510,6 +4961,156 @@ func deleteListWhole(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 		})
 	}
 	return true, conflicts, true
+}
+
+// removeRecordedEntries removes from target, a map or a list a patch deletes, the entries the
+// Delete recorded: the keys of a map, recursively, and the elements of a list with a merge key,
+// by merge key. An empty map or list removes nothing, since what is in it now is the target's own.
+// It reports whether it could, so that the caller removes the rest whole: a scalar, a list with no
+// merge key, or a value whose shape the target has changed.
+//
+// A Delete of a whole map or keyed list is the mirror of an addition of one, which is recorded
+// one key or element at a time (see recordAddedSubtree) so that it merges into what a target
+// already has there. Removed whole, it would take what the target added with it: a base removing
+// its only volume, or a revert of the change that added it, would delete a variant's own volumes
+// too. The Delete records what it removed, so the removal is made entry by entry when it is
+// applied, which keeps patches already stored working the same way. A key or element the target
+// changed is still removed, as a Delete of it alone would remove it.
+//
+// lookupPath is the path the merge keys of an array at target are looked up by.
+func removeRecordedEntries(target, recorded *yaml.Node, lookupPath string, mergeKeyLookup MergeKeyLookup) bool {
+	target, recorded = unwrapDocumentNode(target), unwrapDocumentNode(recorded)
+	if target == nil || recorded == nil || target.Kind != recorded.Kind {
+		return false
+	}
+	switch recorded.Kind {
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(recorded.Content); i += 2 {
+			key := recorded.Content[i].Value
+			for j := 0; j+1 < len(target.Content); j += 2 {
+				if target.Content[j].Value != key {
+					continue
+				}
+				value := target.Content[j+1]
+				if !removeRecordedEntries(value, recorded.Content[i+1], lookupPath+"."+EscapeDotsInPathSegment(key),
+					mergeKeyLookup) || isEmptyContainerNode(value) {
+					target.Content = slices.Delete(target.Content, j, j+2)
+				}
+				break
+			}
+		}
+		return true
+	case yaml.SequenceNode:
+		if len(recorded.Content) == 0 {
+			// Every element is the target's own.
+			return true
+		}
+		if mergeKeyLookup == nil {
+			return false
+		}
+		mergeKeys, _ := mergeKeyLookup(lookupPath)
+		if len(mergeKeys) == 0 {
+			return false
+		}
+		removed := map[string]bool{}
+		for _, element := range recorded.Content {
+			values, ok := mergeKeyValuesFromNode(element, mergeKeys)
+			if !ok {
+				return false
+			}
+			removed[MergeKeyIdentity(values)] = true
+		}
+		target.Content = slices.DeleteFunc(target.Content, func(element *yaml.Node) bool {
+			values, ok := mergeKeyValuesFromNode(element, mergeKeys)
+			return ok && removed[MergeKeyIdentity(values)]
+		})
+		return true
+	}
+	return false
+}
+
+// recordedRemoves reports whether a Delete that recorded deleted as the value it removed takes
+// the path below it, given by its segments relative to the Delete's path, in canonical form. It
+// is removeRecordedEntries's rule read for one path: a key the record has, an element of a keyed
+// list the record has, or anything below what the record removes whole. A key or element only the
+// target has is kept. The Delete of a list element, at deletePath, takes everything in it.
+func recordedRemoves(deleted string, deletePath string, relative []string) bool {
+	if deleted == "" || len(relative) == 0 || pathNamesListElement(deletePath) {
+		return true
+	}
+	recorded, err := gaby.ParseYAML([]byte(deleted))
+	if err != nil {
+		return true
+	}
+	return recordedNodeRemoves(recorded.YNode(), relative)
+}
+
+// pathNamesListElement reports whether a mutation path ends in a segment naming a list element: an
+// associative segment, an anchor or an index. A map key that looks like an index is taken for one,
+// which only means its Delete removes it whole.
+func pathNamesListElement(path string) bool {
+	segments := gaby.DotPathToSlice(path)
+	if len(segments) == 0 {
+		return false
+	}
+	last := segments[len(segments)-1]
+	if strings.HasPrefix(last, "?") {
+		return true
+	}
+	_, err := strconv.Atoi(last)
+	return err == nil
+}
+
+func recordedNodeRemoves(recorded *yaml.Node, relative []string) bool {
+	recorded = unwrapDocumentNode(recorded)
+	if len(relative) == 0 || recorded == nil {
+		return true
+	}
+	segment := relative[0]
+	switch recorded.Kind {
+	case yaml.MappingNode:
+		key := strings.ReplaceAll(segment, "~1", ".")
+		for i := 0; i+1 < len(recorded.Content); i += 2 {
+			if recorded.Content[i].Value == key {
+				return recordedNodeRemoves(recorded.Content[i+1], relative[1:])
+			}
+		}
+		return false
+	case yaml.SequenceNode:
+		if len(recorded.Content) == 0 {
+			return false
+		}
+		if !strings.HasPrefix(segment, "?") || segmentIsAnchor(segment) {
+			return true
+		}
+		pairs, _, _ := strings.Cut(strings.TrimPrefix(segment, "?"), ";@")
+		keys, values, ok := associativeSegmentPairs(pairs)
+		if !ok {
+			return true
+		}
+		for _, element := range recorded.Content {
+			elementValues, keyed := mergeKeyValuesFromNode(element, keys)
+			if !keyed || slices.Equal(elementValues, values) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
+}
+
+// unwrapDocumentNode returns the content of a document node, or the node itself.
+func unwrapDocumentNode(node *yaml.Node) *yaml.Node {
+	if node != nil && node.Kind == yaml.DocumentNode && len(node.Content) == 1 {
+		return node.Content[0]
+	}
+	return node
+}
+
+// isEmptyContainerNode reports whether a node is a map or a list with nothing in it.
+func isEmptyContainerNode(node *yaml.Node) bool {
+	node = unwrapDocumentNode(node)
+	return node != nil && (node.Kind == yaml.MappingNode || node.Kind == yaml.SequenceNode) && len(node.Content) == 0
 }
 
 // isListElement reports whether a resolved path names an element of a list in the document.
@@ -4531,7 +5132,7 @@ func coarseEntryLeaves(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 	canonicalProtection, storedProtection api.MutationMap,
 	resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
 	mergeKeyLookup MergeKeyLookup, digests elementDigests) []api.MutationMapEntry {
-	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), false, nil, digests)
+	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), false, nil, digests, nil)
 	if !resolved {
 		return nil
 	}
@@ -4589,14 +5190,15 @@ func coarseEntryLeaves(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 // so the guards on a coarse entry's own path say nothing about the descendants it would erase.
 func guardsBelow(resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
 	path api.ResolvedPath) bool {
-	_, _, found := withheldGuardBelow(resourceGuards, clearance, path)
+	_, _, found := withheldGuardBelow(resourceGuards, clearance, path, nil)
 	return found
 }
 
 // withheldGuardBelow is guardsBelow, also saying which path and guard it found, the first in
-// path order so the one reported does not vary from run to run.
+// path order so the one reported does not vary from run to run. consider, if non-nil, says which
+// guarded paths count.
 func withheldGuardBelow(resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
-	path api.ResolvedPath) (api.ResolvedPath, api.WithheldGuard, bool) {
+	path api.ResolvedPath, consider func(api.ResolvedPath) bool) (api.ResolvedPath, api.WithheldGuard, bool) {
 	if resourceGuards == nil {
 		return "", api.WithheldGuard{}, false
 	}
@@ -4610,6 +5212,9 @@ func withheldGuardBelow(resourceGuards *api.ResourcePathAnnotations, clearance a
 	slices.Sort(candidates)
 	for _, candidate := range candidates {
 		guarded := api.ResolvedPath(candidate)
+		if consider != nil && !consider(guarded) {
+			continue
+		}
 		if admitted, withheld := clearance.Admits(resourceGuards.GuardsForPath(guarded)); !admitted {
 			return guarded, withheld, true
 		}
@@ -4790,14 +5395,17 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 	}
 
 	resolutions := newAnchorResolutions()
+	writes := collectAnchorWrites(patches)
 	for i := range patches {
 		patchMutation := patches[i].MutationInfo
 		// An Add names a place in the target rather than an element of it, so its path
 		// resolves by position where it ends in an anchor. See
 		// ResolveAssociativeSegmentsForInsertion.
 		resolvedPath, resolved := resolveAssociativeSegments(doc, string(patches[i].Path),
-			patchMutation.MutationType == api.MutationTypeAdd, resolutions, nil)
+			patchMutation.MutationType == api.MutationTypeAdd, resolutions, nil, writes)
 		patchPath := api.ResolvedPath(resolvedPath)
+		// The array an element's Add creates, when the target has none at its path.
+		var missingArray string
 		if !resolved {
 			// The path contains an associative segment whose merge-key value didn't
 			// match any element in the current doc, and the element at the fallback
@@ -4809,8 +5417,9 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 			// Delete, the element being addressed simply isn't there, so skip.
 			if patchMutation.MutationType == api.MutationTypeAdd ||
 				patchMutation.MutationType == api.MutationTypeReplace {
-				if appendPath, ok := appendPathForAdd(doc, resolvedPath); ok {
+				if appendPath, arrayPath, ok := appendPathForAdd(doc, resolvedPath); ok {
 					patchPath = api.ResolvedPath(appendPath)
+					missingArray = arrayPath
 				} else {
 					slog.Debug("patch path unresolved (Add), skipping",
 						"path", string(patches[i].Path), "resolved", resolvedPath)
@@ -4910,6 +5519,15 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 			}
 		}
 
+		// Protection and guards have admitted the element, so the array it is the first of can
+		// be created.
+		if missingArray != "" {
+			if _, err := doc.ArrayP(missingArray); err != nil {
+				errs = append(errs, fmt.Errorf("error creating array at path %s: %w", missingArray, err))
+				continue
+			}
+		}
+
 		// Removing or inserting a whole element of a positional array renumbers every
 		// element after it. Defer those so the rest of the patch, whose paths are all
 		// indices into the array as it stands now, is applied against the shape it was
@@ -4917,10 +5535,13 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 		if arrayPath, index, isElement := arrayElementTarget(doc, string(patchPath), patches[i].Path); isElement {
 			switch patchMutation.MutationType {
 			case api.MutationTypeDelete:
+				recordedLength, found := removalAnchor(doc, arrayPath, index, patches[i].Path)
 				arrayElementOps = append(arrayElementOps, arrayElementOp{
-					arrayPath: arrayPath,
-					index:     index,
-					remove:    true,
+					arrayPath:      arrayPath,
+					index:          index,
+					remove:         true,
+					recordedLength: recordedLength,
+					found:          found,
 				})
 				continue
 			case api.MutationTypeAdd:
@@ -5084,6 +5705,19 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 		case api.MutationTypeDelete:
 			if !doc.ExistsP(string(patchPath)) {
 				continue
+			}
+			// A map or keyed list the source removed entirely is removed entry by entry, so
+			// what the target added to it stays; it goes only if nothing is left. See
+			// removeRecordedEntries. An element of a list goes whole: without the fields the
+			// source had, its merge key among them, what is left is not an element.
+			if node := doc.Path(string(patchPath)); node != nil && patchMutation.Value != "" &&
+				!isListElement(doc, string(patchPath)) {
+				if recorded, err := gaby.ParseYAML([]byte(patchMutation.Value)); err == nil &&
+					removeRecordedEntries(node.YNode(), recorded.YNode(), string(patches[i].Path), mergeKeyLookup) {
+					if !isEmptyContainerNode(node.YNode()) {
+						continue
+					}
+				}
 			}
 			err := doc.DeleteP(string(patchPath))
 			if err != nil {
@@ -5671,6 +6305,11 @@ func SubtractMutations(identifier api.ResourceIdentifier, mutations, subtractMut
 				// caller can surface the dropped target work.
 				if pathMutation.MutationType == api.MutationTypeDelete {
 					for _, childPath := range childPaths {
+						// A key or element only the target added is kept by the Delete.
+						if !recordedRemoves(pathMutation.Value, string(path),
+							gaby.DotPathToSlice(strings.TrimPrefix(string(childPath), string(canonicalPath)+"."))) {
+							continue
+						}
 						childMutCopy := subtractCanonicalMap[childPath]
 						conflicts = append(conflicts, api.MutationConflict{
 							Reason:   api.ConflictReasonDeleteShadowed,

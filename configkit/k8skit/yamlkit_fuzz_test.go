@@ -4,8 +4,11 @@
 package k8skit_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"maps"
 	"math/rand"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -151,7 +154,7 @@ func applyRandomEdits(rng *rand.Rand, m fuzzModel, count int) (fuzzModel, fuzzEd
 	out := m.clone()
 	edit := fuzzEdit{}
 	for range count {
-		switch rng.Intn(11) {
+		switch rng.Intn(12) {
 		case 0:
 			out.replicas += 1 + rng.Intn(3)
 		case 1:
@@ -204,6 +207,11 @@ func applyRandomEdits(rng *rand.Rand, m fuzzModel, count int) (fuzzModel, fuzzEd
 					out.args = append(out.args[:to:to], rest...)
 					edit.movedPositional = true
 				}
+			}
+		case 11: // edit an arg (positional): its anchor no longer matches, and it is found by position
+			if len(out.args) > 0 {
+				i := rng.Intn(len(out.args))
+				out.args[i] = fmt.Sprintf("%s=%d", strings.SplitN(out.args[i], "=", 2)[0], rng.Intn(100))
 			}
 		case 10: // move an env var (merge-keyed)
 			if len(out.envs) > 1 {
@@ -260,4 +268,190 @@ func TestMergeFuzzProperties(t *testing.T) {
 func describeFuzzCase(mode, base, upstream, downstream string, merged gaby.Container) string {
 	return fmt.Sprintf("%s\n--- base ---\n%s--- upstream ---\n%s--- downstream ---\n%s--- merged ---\n%s",
 		mode, base, upstream, downstream, merged.String())
+}
+
+// fuzzDocument is the state a generated JSON document is rendered from, for a ConfigMap to hold
+// in a data value. Nothing in an embedded document has a merge key, so both of its arrays are
+// positional: args of strings, and users of objects. Unlike the Deployment's args, their elements
+// are also edited. A replay can write such an edit onto the element now at its old index, which
+// some seeds past these reach.
+type fuzzDocument struct {
+	Level  string            `json:"level"`
+	Port   int               `json:"port"`
+	Args   []string          `json:"args,omitempty"`
+	Users  []fuzzUser        `json:"users,omitempty"`
+	Labels map[string]string `json:"labels,omitempty"`
+	Limits *fuzzLimits       `json:"limits,omitempty"`
+}
+
+type fuzzUser struct {
+	Name string `json:"name"`
+	Role string `json:"role"`
+}
+
+type fuzzLimits struct {
+	CPU string `json:"cpu"`
+}
+
+func (d fuzzDocument) render(t *testing.T, layout embeddedLayout) string {
+	t.Helper()
+	data, err := json.Marshal(d)
+	require.NoError(t, err)
+	return layout.render(t, string(data))
+}
+
+func (d fuzzDocument) clone() fuzzDocument {
+	out := d
+	out.Args = append([]string(nil), d.Args...)
+	out.Users = append([]fuzzUser(nil), d.Users...)
+	out.Labels = maps.Clone(d.Labels)
+	if d.Limits != nil {
+		limits := *d.Limits
+		out.Limits = &limits
+	}
+	return out
+}
+
+func randomDocument(rng *rand.Rand) fuzzDocument {
+	d := fuzzDocument{
+		Level:  []string{"info", "warn"}[rng.Intn(2)],
+		Port:   8000 + rng.Intn(10),
+		Labels: map[string]string{"tier": "web"},
+	}
+	for i := range rng.Intn(4) {
+		d.Args = append(d.Args, fmt.Sprintf("--flag-%d", i))
+	}
+	for i := range 1 + rng.Intn(3) {
+		d.Users = append(d.Users, fuzzUser{Name: fmt.Sprintf("user-%d", i), Role: "viewer"})
+	}
+	if rng.Intn(2) == 0 {
+		d.Limits = &fuzzLimits{CPU: fmt.Sprintf("%d", 1+rng.Intn(4))}
+	}
+	return d
+}
+
+func moveElement[T any](rng *rand.Rand, elements []T) ([]T, bool) {
+	if len(elements) < 2 {
+		return elements, false
+	}
+	from, to := rng.Intn(len(elements)), rng.Intn(len(elements))
+	if from == to {
+		return elements, false
+	}
+	element := elements[from]
+	elements = slices.Delete(elements, from, from+1)
+	return slices.Insert(elements, to, element), true
+}
+
+func applyRandomDocumentEdits(rng *rand.Rand, d fuzzDocument, count int) (fuzzDocument, fuzzEdit) {
+	out := d.clone()
+	edit := fuzzEdit{}
+	for range count {
+		switch rng.Intn(13) {
+		case 0:
+			out.Level = fmt.Sprintf("level-%d", rng.Intn(100))
+		case 1:
+			out.Port += 1 + rng.Intn(3)
+		case 2: // insert an arg
+			at := 0
+			if len(out.Args) > 0 {
+				at = rng.Intn(len(out.Args) + 1)
+			}
+			out.Args = slices.Insert(out.Args, at, fmt.Sprintf("--added-%d", rng.Intn(1000)))
+			edit.insertedPositional = true
+		case 3: // remove an arg
+			if len(out.Args) > 0 {
+				i := rng.Intn(len(out.Args))
+				out.Args = slices.Delete(out.Args, i, i+1)
+				edit.removedPositional = true
+			}
+		case 4: // edit an arg
+			if len(out.Args) > 0 {
+				i := rng.Intn(len(out.Args))
+				out.Args[i] = fmt.Sprintf("%s=%d", strings.SplitN(out.Args[i], "=", 2)[0], rng.Intn(100))
+			}
+		case 5: // move an arg
+			var moved bool
+			out.Args, moved = moveElement(rng, out.Args)
+			edit.movedPositional = edit.movedPositional || moved
+		case 6: // change a user's role
+			if len(out.Users) > 0 {
+				i := rng.Intn(len(out.Users))
+				out.Users[i].Role = fmt.Sprintf("role-%d", rng.Intn(100))
+			}
+		case 7: // add a user
+			at := rng.Intn(len(out.Users) + 1)
+			out.Users = slices.Insert(out.Users, at, fuzzUser{Name: fmt.Sprintf("new-%d", rng.Intn(1000)), Role: "viewer"})
+			edit.insertedPositional = true
+		case 8: // remove a user
+			if len(out.Users) > 1 {
+				i := rng.Intn(len(out.Users))
+				out.Users = slices.Delete(out.Users, i, i+1)
+				edit.removedPositional = true
+			}
+		case 9: // move a user
+			var moved bool
+			out.Users, moved = moveElement(rng, out.Users)
+			edit.movedPositional = edit.movedPositional || moved
+		case 10: // add or change a label
+			if out.Labels == nil {
+				out.Labels = map[string]string{}
+			}
+			out.Labels[fmt.Sprintf("k%d", rng.Intn(4))] = fmt.Sprintf("v%d", rng.Intn(10))
+		case 11: // remove a label
+			for key := range out.Labels {
+				delete(out.Labels, key)
+				break
+			}
+		case 12: // set or clear the optional limits block
+			if out.Limits == nil {
+				out.Limits = &fuzzLimits{CPU: fmt.Sprintf("%d", 5+rng.Intn(4))}
+			} else {
+				out.Limits = nil
+			}
+		}
+	}
+	return out, edit
+}
+
+func TestMergeFuzzEmbeddedDocumentProperties(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	const iterations = 300
+
+	for seed := range iterations {
+		t.Run(fmt.Sprintf("seed-%d", seed), func(t *testing.T) {
+			rng := rand.New(rand.NewSource(int64(seed)))
+			layout := embeddedLayouts[seed%len(embeddedLayouts)]
+			baseDocument := randomDocument(rng)
+			upstreamDocument, upstreamEdit := applyRandomDocumentEdits(rng, baseDocument, 1+rng.Intn(3))
+			downstreamDocument, downstreamEdit := applyRandomDocumentEdits(rng, baseDocument, 1+rng.Intn(3))
+			notIdempotent := replayChangesResult(upstreamEdit, downstreamEdit)
+
+			base := baseDocument.render(t, layout)
+			upstream := upstreamDocument.render(t, layout)
+			downstream := downstreamDocument.render(t, layout)
+
+			patch, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, upstream), 1, provider)
+			require.NoErrorf(t, err, "base:\n%s\nupstream:\n%s", base, upstream)
+			targetDiff, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, downstream), 2, provider)
+			require.NoError(t, err)
+
+			merged, conflicts, err := yamlkit.PatchMutations(parseCorpus(t, downstream), nil, patch, nil, provider, nil)
+			require.NoError(t, err)
+			mode := describeFuzzCase("subtraction off", base, upstream, downstream, merged)
+			checkMergeProperties(t, mode, provider, patch, targetDiff, parseCorpus(t, upstream),
+				parseCorpus(t, downstream), merged, conflicts, false, notIdempotent)
+			if innerPatch := embeddedMutations(t, patch); len(innerPatch) > 0 {
+				checkEmbeddedProperties(t, mode, innerPatch, embeddedMutations(t, targetDiff),
+					embeddedDocument(t, parseCorpus(t, upstream)), embeddedDocument(t, parseCorpus(t, downstream)),
+					embeddedDocument(t, merged), conflicts)
+			}
+
+			mergedSub, conflictsSub, err := yamlkit.PatchMutations(parseCorpus(t, downstream), nil, patch, targetDiff, provider, nil)
+			require.NoError(t, err)
+			checkMergeProperties(t, describeFuzzCase("subtraction on", base, upstream, downstream, mergedSub),
+				provider, patch, targetDiff, parseCorpus(t, upstream), parseCorpus(t, downstream),
+				mergedSub, conflictsSub, true, true)
+		})
+	}
 }

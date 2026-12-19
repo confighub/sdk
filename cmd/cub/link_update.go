@@ -268,7 +268,11 @@ func runBulkLinkUpdate(cmd *cobra.Command) error {
 	}
 
 	// Build patch data using consolidated function with link-specific field enhancer
-	patchJSON, err := BuildPatchDataWithPermissions(linkFieldsEnhancer(cmd), permissionFlag)
+	enhancer, err := linkFieldsEnhancer(cmd)
+	if err != nil {
+		return err
+	}
+	patchJSON, err := BuildPatchDataWithPermissions(enhancer, permissionFlag)
 	if err != nil {
 		return err
 	}
@@ -358,7 +362,11 @@ func runBulkLinkMakeCurrent(cmd *cobra.Command, effectiveWhere, filterID string)
 			}
 		}
 
-		patchData, err := BuildPatchDataWithPermissions(withMakeCurrentPointers(linkFieldsEnhancer(cmd), upstream, downstream), permissionFlag)
+		enhancer, err := linkFieldsEnhancer(cmd)
+		if err != nil {
+			return err
+		}
+		patchData, err := BuildPatchDataWithPermissions(withMakeCurrentPointers(enhancer, upstream, downstream), permissionFlag)
 		if err != nil {
 			return err
 		}
@@ -569,7 +577,10 @@ func runIndividualLinkPatch(cmd *cobra.Command, linkSlug string) error {
 	linkID := currentLink.LinkID
 
 	// Build patch data using consolidated function with link-specific field enhancer
-	enhancer := linkFieldsEnhancer(cmd)
+	enhancer, err := linkFieldsEnhancer(cmd)
+	if err != nil {
+		return err
+	}
 	if linkMakeCurrent {
 		upstream, downstream, err := resolveMakeCurrentPointers(currentLink)
 		if err != nil {

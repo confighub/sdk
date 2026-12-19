@@ -195,6 +195,29 @@ func TestComputeDiffElementRename(t *testing.T) {
 	}, changeSummary(diff.Resources[0]))
 }
 
+// An env var renamed with its value kept is a Rename, though the element is too small for the
+// similarity score: it is the same as the removed one apart from its merge key.
+func TestComputeDiffSmallElementRename(t *testing.T) {
+	diff := computeTestDiff(t, diffDeployment, strings.Replace(diffDeployment, "- name: A\n", "- name: A2\n", 1))
+	require.Len(t, diff.Resources, 1)
+	assert.Equal(t, []string{
+		"Rename spec.template.spec.containers.?name=app.env.?name=A2: A -> A2",
+	}, changeSummary(diff.Resources[0]))
+}
+
+// An env var with nothing but its name, replaced by another, is a Delete and an Add: there is
+// nothing kept that would make it the same element.
+func TestComputeDiffNameOnlyElementReplaced(t *testing.T) {
+	withNameOnly := strings.Replace(diffDeployment, "- name: A\n          value: a\n", "- name: A\n", 1)
+	diff := computeTestDiff(t, withNameOnly, strings.Replace(withNameOnly, "- name: A\n", "- name: A2\n", 1))
+	require.Len(t, diff.Resources, 1)
+	var types []api.DiffChangeType
+	for _, change := range diff.Resources[0].Changes {
+		types = append(types, change.ChangeType)
+	}
+	assert.ElementsMatch(t, []api.DiffChangeType{api.DiffChangeTypeDelete, api.DiffChangeTypeAdd}, types)
+}
+
 func TestComputeDiffResourceRename(t *testing.T) {
 	diff := computeTestDiff(t, diffDeployment, strings.Replace(diffDeployment, "name: web", "name: web2", 1))
 	require.Len(t, diff.Resources, 1)

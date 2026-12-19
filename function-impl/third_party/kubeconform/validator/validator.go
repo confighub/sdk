@@ -79,7 +79,8 @@ func New(schemaLocations []string, opts Opts) (Validator, error) {
 
 	registries := []registry.Registry{}
 	for _, schemaLocation := range schemaLocations {
-		reg, err := registry.New(schemaLocation, opts.Cache, opts.Strict, opts.SkipTLS, opts.Debug)
+		// ConfigHub: downloadSchema keeps the schemas, and the registry's own cache is not used.
+		reg, err := registry.New(schemaLocation, "", opts.Strict, opts.SkipTLS, opts.Debug)
 		if err != nil {
 			return nil, err
 		}
@@ -99,7 +100,7 @@ func New(schemaLocations []string, opts Opts) (Validator, error) {
 
 	return &v{
 		opts:           opts,
-		schemaDownload: downloadSchema,
+		schemaDownload: schemaFiles{dir: opts.Cache}.downloadSchema,
 		schemaCache:    cache.NewInMemoryCache(),
 		regs:           registries,
 	}, nil
@@ -249,24 +250,28 @@ func (val *v) Validate(filename string, r io.ReadCloser) []Result {
 	return val.ValidateWithContext(context.Background(), filename, r)
 }
 
-func downloadSchema(registries []registry.Registry, kind, version, k8sVersion string) (*jsonschema.Schema, error) {
+// downloadSchema returns the schema of a type. ConfigHub: from the files, if they have one that
+// compiles; a downloaded one that does is added to them.
+func (f schemaFiles) downloadSchema(registries []registry.Registry, kind, version, k8sVersion string) (*jsonschema.Schema, error) {
 	var err error
 	var schemaBytes []byte
 	var path string
 
+	if path, schemaBytes, ok := f.get(kind, version, k8sVersion); ok {
+		if schema, err := compileSchema(path, schemaBytes); err == nil {
+			return schema, nil
+		}
+	}
+
 	for _, reg := range registries {
 		path, schemaBytes, err = reg.DownloadSchema(kind, version, k8sVersion)
 		if err == nil {
-			c := jsonschema.NewCompiler()
-			c.Draft = jsonschema.Draft4
-			if err := c.AddResource(path, bytes.NewReader(schemaBytes)); err != nil {
-				continue
-			}
-			schema, err := c.Compile(path)
+			schema, err := compileSchema(path, schemaBytes)
 			// If we got a non-parseable response, we try the next registry
 			if err != nil {
 				continue
 			}
+			f.put(kind, version, k8sVersion, path, schemaBytes)
 			return schema, err
 		}
 
@@ -279,6 +284,15 @@ func downloadSchema(registries []registry.Registry, kind, version, k8sVersion st
 	}
 
 	return nil, nil // No schema found - we don't consider it an error, resource will be skipped
+}
+
+func compileSchema(path string, schemaBytes []byte) (*jsonschema.Schema, error) {
+	c := jsonschema.NewCompiler()
+	c.Draft = jsonschema.Draft4
+	if err := c.AddResource(path, bytes.NewReader(schemaBytes)); err != nil {
+		return nil, err
+	}
+	return c.Compile(path)
 }
 
 // leafErrors appends the errors under e that say what failed, rather than which subschema did.

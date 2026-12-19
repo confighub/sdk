@@ -3,7 +3,7 @@ module github.com/confighub/sdk/configkit/jsonkit
 go 1.26.0
 
 require (
-	github.com/confighub/sdk/core v0.11.46
+	github.com/confighub/sdk/core v0.0.0
 	sigs.k8s.io/kustomize/kyaml v0.20.1
 )
 
@@ -43,6 +43,8 @@ require (
 	k8s.io/kube-openapi v0.0.0-20250318190949-c8a335a9a2ff // indirect
 	sigs.k8s.io/yaml v1.5.0 // indirect
 )
+
+replace github.com/confighub/sdk/core => ../../core
 
 // go.yaml.in/yaml/v3 with two emitter fixes that v3 does not take: a folded block scalar no longer
 // gains a blank line before a more-indented line each time it is written, and the event queue no

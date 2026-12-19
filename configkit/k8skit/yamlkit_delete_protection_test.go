@@ -15,9 +15,10 @@ import (
 )
 
 // A source that removes a whole mapping records one coarse Delete at the mapping, not a Delete
-// per key. The target may have added its own keys under that mapping since, and protected them.
-// Those keys have to survive: protection is the only thing preserving a local override on the
-// default merge path, where subtraction is off.
+// per key. Applied, it removes the keys it recorded, so a key the target added under that mapping
+// stays. A key the source had that the target protected or guarded has to survive too: protection
+// is the only thing preserving a local override on the default merge path, where subtraction is
+// off.
 
 const deleteProtectionBase = `apiVersion: apps/v1
 kind: Deployment
@@ -26,6 +27,7 @@ metadata:
   namespace: default
   annotations:
     owner: platform
+    team: infra
 spec:
   replicas: 1
 `
@@ -40,7 +42,7 @@ spec:
   replicas: 1
 `
 
-// The target kept owner and added team of its own.
+// The target kept owner and team and added mine of its own.
 const deleteProtectionTarget = `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -49,6 +51,7 @@ metadata:
   annotations:
     owner: platform
     team: infra
+    mine: local
 spec:
   replicas: 1
 `
@@ -106,13 +109,15 @@ func TestPatch_CoarseDeleteSparesProtectedChild(t *testing.T) {
 	got := string(patched.Bytes())
 	assert.Contains(t, got, "team: infra", "protected annotation must survive the coarse Delete")
 	assert.NotContains(t, got, "owner: platform", "unprotected annotation was the source's to remove")
+	assert.Contains(t, got, "mine: local", "the target's own annotation was never the source's")
 
 	c := findConflict(t, conflicts, "app", "metadata.annotations.team")
 	assert.Equal(t, api.ConflictReasonProtectedPath, c.Reason)
 }
 
-// Nothing protected under it: the coarse Delete still removes the whole mapping.
-func TestPatch_CoarseDeleteUnprotectedRemovesWholeMapping(t *testing.T) {
+// Nothing protected under it: the coarse Delete removes every key the source had, and the
+// mapping with them when nothing else is left in it.
+func TestPatch_CoarseDeleteUnprotectedRemovesWhatTheSourceHad(t *testing.T) {
 	provider := k8skit.NewK8sResourceProvider()
 	tgtP, _, patch := deleteProtectionInputs(t)
 
@@ -120,8 +125,16 @@ func TestPatch_CoarseDeleteUnprotectedRemovesWholeMapping(t *testing.T) {
 	require.NoError(t, err)
 
 	got := string(patched.Bytes())
-	assert.NotContains(t, got, "annotations:")
+	assert.NotContains(t, got, "owner: platform")
 	assert.NotContains(t, got, "team: infra")
+	assert.Contains(t, got, "mine: local")
+	assert.Empty(t, conflicts)
+
+	asBase, err := gaby.ParseAll([]byte(deleteProtectionBase))
+	require.NoError(t, err)
+	patched, conflicts, err = yamlkit.PatchMutations(asBase, nil, patch, nil, provider, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, string(patched.Bytes()), "annotations:", "nothing of the target's own is left in it")
 	assert.Empty(t, conflicts)
 }
 
@@ -161,13 +174,14 @@ func TestPatch_CoarseDeleteSparesGuardedChild(t *testing.T) {
 	got := string(patched.Bytes())
 	assert.Contains(t, got, "team: infra", "a guarded annotation must survive the coarse Delete")
 	assert.NotContains(t, got, "owner: platform", "the unguarded annotation was the source's to remove")
+	assert.Contains(t, got, "mine: local", "the target's own annotation was never the source's")
 
 	require.NotEmpty(t, conflicts, "the withheld delete has to be reported")
 	assert.Equal(t, api.ConflictReasonGuarded, conflicts[0].Reason)
 }
 
-// Cleared for the reason, the same Delete goes through whole.
-func TestPatch_CoarseDeleteClearedGuardRemovesMapping(t *testing.T) {
+// Cleared for the reason, the same Delete removes everything the source had.
+func TestPatch_CoarseDeleteClearedGuardRemovesWhatTheSourceHad(t *testing.T) {
 	provider := k8skit.NewK8sResourceProvider()
 	tgtP, _, patch := deleteProtectionInputs(t)
 
@@ -185,6 +199,28 @@ func TestPatch_CoarseDeleteClearedGuardRemovesMapping(t *testing.T) {
 
 	got := string(patched.Bytes())
 	assert.NotContains(t, got, "team: infra")
-	assert.NotContains(t, got, "annotations:")
+	assert.NotContains(t, got, "owner: platform")
+	assert.Contains(t, got, "mine: local")
+	assert.Empty(t, conflicts)
+}
+
+// A guard on a key only the target has does not hold the Delete, which leaves that key alone.
+func TestPatch_CoarseDeleteIgnoresAGuardOnTheTargetsOwnKey(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	tgtP, _, patch := deleteProtectionInputs(t)
+
+	guards := &yamlkit.GuardFilter{
+		Annotations: guardTableForApp(map[api.ResolvedPath]map[string]string{
+			"metadata.annotations.mine": {"owner": "app-team"},
+		}),
+	}
+
+	patched, conflicts, err := yamlkit.PatchMutationsGuarded(tgtP, nil, patch, nil, guards, provider, nil)
+	require.NoError(t, err)
+
+	got := string(patched.Bytes())
+	assert.NotContains(t, got, "team: infra")
+	assert.NotContains(t, got, "owner: platform")
+	assert.Contains(t, got, "mine: local")
 	assert.Empty(t, conflicts)
 }

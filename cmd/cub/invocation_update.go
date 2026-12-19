@@ -381,9 +381,7 @@ func invocationUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	if clearance != nil {
 		currentInvocation.Clearance = &clearance
 	}
-	if guards != nil {
-		currentInvocation.Guards = &guards
-	}
+	currentInvocation.Guards = guards.apply(currentInvocation.Guards)
 	otherUnits, err := parseOtherUnitFlags(spaceID.String(), true)
 	if err != nil {
 		return err
@@ -404,13 +402,11 @@ func invocationUpdateCmdRun(cmd *cobra.Command, args []string) error {
 
 // addInvocationPolicyToPatch adds --clearance and --guard to a patch of an Invocation. A nil
 // value means the flag was not given, and leaves the field alone.
-func addInvocationPolicyToPatch(patch map[string]interface{}, clearance goclientnew.Clearance, guards goclientnew.GuardStamp) {
+func addInvocationPolicyToPatch(patch map[string]interface{}, clearance goclientnew.Clearance, guards *guardEdits) {
 	if clearance != nil {
 		patch["Clearance"] = clearance
 	}
-	if guards != nil {
-		patch["Guards"] = guards
-	}
+	guards.addToPatch(patch)
 }
 
 func handleBulkInvocationCreateOrUpdateResponse(responses200 *[]goclientnew.InvocationCreateOrUpdateResponse, responses207 *[]goclientnew.InvocationCreateOrUpdateResponse, statusCode int, operationName, contextInfo string) error {

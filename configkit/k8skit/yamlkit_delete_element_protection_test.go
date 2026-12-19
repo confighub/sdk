@@ -4,6 +4,7 @@
 package k8skit_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/confighub/sdk/configkit/k8skit"
@@ -401,4 +402,89 @@ func TestPatch_GuardedLeafWithholdsTheWholeListDelete(t *testing.T) {
 	assert.Equal(t, api.ConflictReasonGuarded, conflicts[0].Reason)
 	assert.Equal(t, api.ResolvedPath("spec.template.spec.containers.?name=app.env"),
 		yamlkit.CanonicalMutationPath(conflicts[0].Path))
+}
+
+// The target switched the env var the source removes from a value to a valueFrom, a field the
+// source never had. The env var still goes whole, valueFrom with it, and a guard or protection on
+// valueFrom is weighed as one on any field of the element is.
+const mergeKeyedDeleteTargetValueFrom = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: default
+spec:
+  template:
+    spec:
+      containers:
+      - name: app
+        image: app:1
+        env:
+        - name: OLD_FLAG
+          valueFrom:
+            configMapKeyRef:
+              name: flags
+              key: old
+        - name: LOG_LEVEL
+          value: info
+`
+
+func TestPatch_DeletedElementGoesWholeWithTheTargetsOwnField(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	tgtP, patch := elementDeleteInputs(t, mergeKeyedDeleteBase, mergeKeyedDeleteSource, mergeKeyedDeleteTargetValueFrom)
+
+	patched, conflicts, err := yamlkit.PatchMutations(tgtP, nil, patch, nil, provider, nil)
+	require.NoError(t, err)
+	got := string(patched.Bytes())
+	assert.NotContains(t, got, "OLD_FLAG")
+	assert.NotContains(t, got, "valueFrom", "what is left of the env var without its name is not an env var")
+	assert.Empty(t, conflicts)
+
+	protection := protectedPaths(deploymentResource, map[string]string{
+		"spec.template.spec.containers.?name=app.env.?name=OLD_FLAG.valueFrom": "configMapKeyRef:\n  name: flags\n  key: old\n",
+	})
+	tgtP, patch = elementDeleteInputs(t, mergeKeyedDeleteBase, mergeKeyedDeleteSource, mergeKeyedDeleteTargetValueFrom)
+	patched, conflicts, err = yamlkit.PatchMutations(tgtP, protection, patch, nil, provider, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, string(patched.Bytes()), "valueFrom")
+	c := findConflict(t, conflicts, "app", "spec.template.spec.containers.?name=app.env.?name=OLD_FLAG.valueFrom")
+	assert.Equal(t, api.ConflictReasonDeleteShadowed, c.Reason)
+}
+
+func TestPatch_GuardOnTheTargetsOwnFieldWithholdsTheElementDelete(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	tgtP, patch := elementDeleteInputs(t, mergeKeyedDeleteBase, mergeKeyedDeleteSource, mergeKeyedDeleteTargetValueFrom)
+	guards := &yamlkit.GuardFilter{
+		Annotations: guardTableForApp(map[api.ResolvedPath]map[string]string{
+			"spec.template.spec.containers.?name=app.env.?name=OLD_FLAG.valueFrom": {"owner": "platform-team"},
+		}),
+	}
+
+	patched, conflicts, err := yamlkit.PatchMutationsGuarded(tgtP, nil, patch, nil, guards, provider, nil)
+	require.NoError(t, err)
+	got := string(patched.Bytes())
+	assert.Contains(t, got, "name: OLD_FLAG", "the guarded env var is kept whole")
+	assert.Contains(t, got, "valueFrom")
+	require.Len(t, conflicts, 1)
+	assert.Equal(t, api.ConflictReasonGuarded, conflicts[0].Reason)
+}
+
+// Subtraction reports the field the target added to an element the source removes as displaced.
+func TestSubtract_DeletedElementShadowsTheTargetsOwnField(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	baseP, err := gaby.ParseAll([]byte(mergeKeyedDeleteBase))
+	require.NoError(t, err)
+	tgtP, patch := elementDeleteInputs(t, mergeKeyedDeleteBase, mergeKeyedDeleteSource, mergeKeyedDeleteTargetValueFrom)
+	subtract, err := yamlkit.ComputeMutations(baseP, tgtP, 2, provider)
+	require.NoError(t, err)
+
+	patched, conflicts, err := yamlkit.PatchMutations(tgtP, nil, patch, subtract, provider, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, string(patched.Bytes()), "valueFrom")
+	shadowed := false
+	for _, c := range conflicts {
+		if c.Reason == api.ConflictReasonDeleteShadowed && strings.Contains(string(c.Path), "valueFrom") {
+			shadowed = true
+		}
+	}
+	assert.True(t, shadowed, "valueFrom is reported as displaced: %v", conflicts)
 }

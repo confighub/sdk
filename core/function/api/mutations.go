@@ -113,11 +113,13 @@ const (
 	ConflictReasonSubtracted ConflictReason = "Subtracted"
 	// ConflictReasonDeleteShadowed: the source mutation was a Delete on a
 	// path or resource and the target had child mutations under it. The
-	// Delete still applies (the parent is gone, so the target's child
-	// edits have nowhere to live); this conflict surfaces each lost target
-	// mutation so the caller can see what was discarded. The conflict's
-	// Path is the displaced target path; Source is the source-side parent
-	// Delete; Target is the displaced target mutation.
+	// Delete still applies (what the target edited has nowhere to live once
+	// it is gone); this conflict surfaces each lost target mutation so the
+	// caller can see what was discarded. A Delete of a map or of a list with
+	// a merge key removes only the keys and elements the source had, so a
+	// key or element only the target added is kept and not reported. The
+	// conflict's Path is the displaced target path; Source is the
+	// source-side parent Delete; Target is the displaced target mutation.
 	ConflictReasonDeleteShadowed ConflictReason = "DeleteShadowed"
 	// ConflictReasonProtectedPath: a path or resource in the patch was
 	// skipped by PatchMutations because its protection argument -- a Link's

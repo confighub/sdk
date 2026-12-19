@@ -63,9 +63,9 @@ func addLinkFieldFlags(cmd *cobra.Command) {
 	cmd.Flags().BoolVar(&linkNoProtect, "no-protect", false, "deprecated: remove the guard Link=<update-type> that --protect records, and the clearance for it")
 	_ = cmd.Flags().MarkDeprecated("no-protect", "Protect is recorded as the link's guard Link=<update-type> and the clearance for it, not stored; update --guard and --clearance to change them")
 	cmd.Flags().StringArrayVar(&linkClearance, "clearance", nil,
-		"class of guarded reason this link's resolve is cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Pass an empty value to clear")
+		"class of guarded reason this link's resolve is cleared for, as KEY, KEY=VALUE[;VALUE...], KEY!=VALUE[;VALUE...], or !KEY to refuse any path carrying KEY (repeatable). Replaces the whole clearance; - clears it")
 	cmd.Flags().StringArrayVar(&linkGuardSpecs, "guard", nil,
-		"reason to record on the paths this link's resolve writes, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the link's next resolve included, so --clearance has to cover it; refused on UpgradeUnit and MergeUnits links, whose inherited guards propagate from upstream. Pass an empty value to clear")
+		"reason to record on the paths this link's resolve writes, as KEY=VALUE (repeatable). A later operation must be cleared for it before overwriting those paths, the link's next resolve included, so --clearance has to cover it; refused on UpgradeUnit and MergeUnits links, whose inherited guards propagate from upstream. "+storedGuardFlagUsage)
 	cmd.Flags().BoolVar(&linkSquash, "squash", false, "merge this link's range as one rebased diff in one revision instead of walking it. By default a resolve re-runs the upstream's recorded function invocations against the downstream unit where it can, and records one revision per upstream revision that has an effect; only meaningful for UpgradeUnit and MergeUnits links")
 	cmd.Flags().BoolVar(&linkNoSquash, "no-squash", false, "return this link to the default: its resolve walks the range")
 	cmd.Flags().BoolVar(&linkMakeCurrent, "make-current", false, "set link revision numbers to current unit revisions; on create this skips the initial merge, on update it re-points the link at what the units now hold")
@@ -191,22 +191,17 @@ func setLinkFieldsOnCreate(link *goclientnew.Link, cmd *cobra.Command) error {
 		link.Protect = true
 	}
 	if cmd.Flags().Changed("clearance") {
-		clearance, err := parseClearanceSpecs(linkClearance)
+		clearance, err := parseStoredClearance(linkClearance)
 		if err != nil {
 			return err
 		}
 		link.Clearance = &clearance
 	}
-	if cmd.Flags().Changed("guard") {
-		guards, err := parseGuardStampSpecs(linkGuardSpecs)
-		if err != nil {
-			return err
-		}
-		if guards == nil {
-			guards = goclientnew.GuardStamp{}
-		}
-		link.Guards = &guards
+	guards, err := parseGuardEdits(linkGuardSpecs)
+	if err != nil {
+		return err
 	}
+	link.Guards = guards.apply(link.Guards)
 	if linkSquash {
 		link.Squash = true
 	}
@@ -250,25 +245,21 @@ func setLinkFieldsOnUpdate(link *goclientnew.Link, cmd *cobra.Command) error {
 		link.Protect = true
 	}
 	if cmd.Flags().Changed("clearance") {
-		clearance, err := parseClearanceSpecs(linkClearance)
+		clearance, err := parseStoredClearance(linkClearance)
 		if err != nil {
 			return err
 		}
 		link.Clearance = &clearance
 	}
-	if cmd.Flags().Changed("guard") {
-		guards, err := parseGuardStampSpecs(linkGuardSpecs)
-		if err != nil {
-			return err
-		}
-		if guards == nil {
-			guards = goclientnew.GuardStamp{}
-		}
-		link.Guards = &guards
-	}
+	// Before --guard, which may set the guard --no-protect removes to another value.
 	if linkNoProtect {
-		unprotectLink(link, !cmd.Flags().Changed("guard"), !cmd.Flags().Changed("clearance"))
+		unprotectLink(link, !cmd.Flags().Changed("clearance"))
 	}
+	guards, err := parseGuardEdits(linkGuardSpecs)
+	if err != nil {
+		return err
+	}
+	link.Guards = guards.apply(link.Guards)
 	if linkSquash {
 		link.Squash = true
 	} else if linkNoSquash {
@@ -295,10 +286,28 @@ func setLinkFieldsOnUpdate(link *goclientnew.Link, cmd *cobra.Command) error {
 	return nil
 }
 
-// linkFieldsEnhancer creates a PatchEnhancer for link-specific fields in patch/bulk operations.
-func linkFieldsEnhancer(cmd *cobra.Command) PatchEnhancer {
+// linkFieldsEnhancer creates a PatchEnhancer for link-specific fields in patch/bulk operations. It
+// parses and resolves the flags first, since a PatchEnhancer cannot report an error, so that a
+// malformed flag, or one naming nothing, is refused rather than left out of the patch.
+func linkFieldsEnhancer(cmd *cobra.Command) (PatchEnhancer, error) {
 	if !hasLinkFieldFlags(cmd) {
-		return nil
+		return nil, nil
+	}
+	clearance, err := parseStoredClearance(linkClearance)
+	if err != nil {
+		return nil, err
+	}
+	guards, err := parseGuardEdits(linkGuardSpecs)
+	if err != nil {
+		return nil, err
+	}
+	var transformInvocationID any
+	if linkTransformInvocation != "" {
+		id, err := resolveInvocationID(linkTransformInvocation)
+		if err != nil {
+			return nil, fmt.Errorf("--transform-invocation: %w", err)
+		}
+		transformInvocationID = id.String()
 	}
 	return func(patchMap map[string]interface{}) {
 		// Only a create has the flag, where it sets the type of the links a bulk create makes.
@@ -321,34 +330,20 @@ func linkFieldsEnhancer(cmd *cobra.Command) PatchEnhancer {
 		} else if linkNoMergeEnableSubtraction {
 			patchMap["MergeEnableSubtraction"] = false
 		}
-		// A malformed flag leaves the field out rather than failing, since a PatchEnhancer
-		// has no way to report an error. Both are validated again on the way in, so a
-		// malformed one is refused at the create and update paths that can say so.
 		if cmd.Flags().Changed("clearance") {
-			clearance, err := parseClearanceSpecs(linkClearance)
-			if err == nil {
-				patchMap["Clearance"] = clearance
-			}
-		}
-		if cmd.Flags().Changed("guard") {
-			guards, err := parseGuardStampSpecs(linkGuardSpecs)
-			if err == nil {
-				if guards == nil {
-					guards = goclientnew.GuardStamp{}
-				}
-				patchMap["Guards"] = guards
-			}
+			patchMap["Clearance"] = clearance
 		}
 		if linkProtect {
 			patchMap["Protect"] = true
-		} else if linkNoProtect && !cmd.Flags().Changed("guard") {
+		} else if linkNoProtect {
 			// Protect is the guard Link=<update-type>, which a merge patch takes off by naming
 			// the key with null. A merge patch cannot remove a key only where it has a given
 			// value, and each Link's own type is not known here, so this removes a Link guard
 			// whatever its value, where a full update keeps one naming another type; and the
 			// clearance for the guard stays, admitting a guard the Link no longer sets.
-			patchMap["Guards"] = map[string]any{"Link": nil}
+			(&guardEdits{values: map[string]any{"Link": nil}}).addToPatch(patchMap)
 		}
+		guards.addToPatch(patchMap)
 		if linkSquash {
 			patchMap["Squash"] = true
 		} else if linkNoSquash {
@@ -361,30 +356,25 @@ func linkFieldsEnhancer(cmd *cobra.Command) PatchEnhancer {
 			patchMap["DownstreamLastMergedRevisionNum"] = linkDownstreamLastMergedRevision
 		}
 		if cmd.Flags().Changed("transform-invocation") {
-			if linkTransformInvocation == "" {
-				patchMap["TransformInvocationID"] = nil
-			} else if id, err := resolveInvocationID(linkTransformInvocation); err == nil {
-				patchMap["TransformInvocationID"] = id.String()
-			}
+			patchMap["TransformInvocationID"] = transformInvocationID
 		}
-	}
+	}, nil
 }
 
 // unprotectLink undoes what Protect recorded on a Link: the guard Link=<update-type>, where it has
 // that value, and the clearance for it. The server records Protect as that guard and clearance
-// rather than storing it, so Protect false says nothing to it. guards and clearance say whether
-// each is the command's to change, rather than set by --guard or --clearance.
-func unprotectLink(link *goclientnew.Link, guards, clearance bool) {
-	link.Guards, link.Clearance = withoutProtectGuard(link.Guards, link.Clearance, "Link", link.UpdateType, guards, clearance)
+// rather than storing it, so Protect false says nothing to it. clearance says whether the clearance
+// is the command's to change, rather than set by --clearance.
+func unprotectLink(link *goclientnew.Link, clearance bool) {
+	link.Guards, link.Clearance = withoutProtectGuard(link.Guards, link.Clearance, "Link", link.UpdateType, clearance)
 }
 
 // withoutProtectGuard returns guardStamp without the guard key=value that Protect recorded, and
-// entityClearance without what admits that value, leaving each alone where editGuards or
-// editClearance is false. A guard under the key with another value was set for another reason,
-// and stays.
+// entityClearance without what admits that value, left alone where editClearance is false. A guard
+// under the key with another value was set for another reason, and stays.
 func withoutProtectGuard(guardStamp *goclientnew.GuardStamp, entityClearance *goclientnew.Clearance, key, value string,
-	editGuards, editClearance bool) (*goclientnew.GuardStamp, *goclientnew.Clearance) {
-	if editGuards && guardStamp != nil && (*guardStamp)[key] == value {
+	editClearance bool) (*goclientnew.GuardStamp, *goclientnew.Clearance) {
+	if guardStamp != nil && (*guardStamp)[key] == value {
 		stamp := goclientnew.GuardStamp{}
 		for k, v := range *guardStamp {
 			if k != key {

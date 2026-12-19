@@ -939,3 +939,92 @@ spec:
 		assert.Equal(t, map[string]any{"cpu": "120m"}, limits)
 	})
 }
+
+func TestSetContainerVolumeMountPath_SizeLimit(t *testing.T) {
+	const deployment = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: acme
+spec:
+  template:
+    spec:
+      containers:
+      - name: api
+        volumeMounts:
+        - name: ca-bundle
+          mountPath: /etc/ssl/acme
+      volumes:
+      - name: ca-bundle
+        configMap:
+          name: ca-bundle
+      - name: scratch
+        emptyDir:
+          medium: Memory
+`
+	caBundle := map[string]any{"name": "ca-bundle", "configMap": map[string]any{"name": "ca-bundle"}}
+	scratch := map[string]any{"name": "scratch", "emptyDir": map[string]any{"medium": "Memory"}}
+	tests := []struct {
+		name                        string
+		volume, path, source, limit any
+		wantVolumes                 []any
+		wantErr                     string
+	}{
+		{"new volume with a limit", "tmp", "/tmp", "emptyDir", "512Mi",
+			[]any{caBundle, scratch, map[string]any{"name": "tmp", "emptyDir": map[string]any{"sizeLimit": "512Mi"}}}, ""},
+		{"new volume without one", "tmp", "/tmp", "emptyDir", nil,
+			[]any{caBundle, scratch, map[string]any{"name": "tmp", "emptyDir": map[string]any{}}}, ""},
+		{"existing emptyDir keeps its medium", "scratch", "/scratch", nil, "1Gi",
+			[]any{caBundle, map[string]any{"name": "scratch", "emptyDir": map[string]any{"medium": "Memory", "sizeLimit": "1Gi"}}}, ""},
+		{"existing volume changed to an emptyDir", "ca-bundle", "/etc/ssl/acme", "emptyDir", "1Gi",
+			[]any{map[string]any{"name": "ca-bundle", "emptyDir": map[string]any{"sizeLimit": "1Gi"}}, scratch}, ""},
+		{"another source", "config", "/etc/config", "configMap", "1Gi", nil, "not to configMap"},
+		{"existing volume with another source", "ca-bundle", "/etc/ssl/acme", nil, "1Gi", nil, "volume ca-bundle is not one"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			docs, err := gaby.ParseAll([]byte(deployment))
+			require.NoError(t, err)
+			args := []api.FunctionArgument{
+				{ParameterName: "container-name", Value: "api"},
+				{ParameterName: "volume-name", Value: tt.volume},
+				{ParameterName: "volume-path", Value: tt.path},
+			}
+			// An optional argument that is not given is left out, so the ones after it move up.
+			if tt.source != nil {
+				args = append(args, api.FunctionArgument{ParameterName: "volume-source", Value: tt.source})
+			}
+			if tt.limit != nil {
+				args = append(args, api.FunctionArgument{ParameterName: "size-limit", Value: tt.limit})
+			}
+			// The second run has to leave what the first wrote as it is.
+			var first string
+			for range 2 {
+				docs, _, err = testFunctionHandler.GetHandlerImplementation("set-container-volume-mount-path")(handler.FunctionImplementationArguments{
+					FunctionContext: &fakeContext,
+					ParsedData:      docs,
+					Arguments:       args,
+				})
+				if tt.wantErr != "" {
+					require.ErrorContains(t, err, tt.wantErr)
+					return
+				}
+				require.NoError(t, err)
+				if first == "" {
+					first = docs.String()
+				}
+			}
+			assert.Equal(t, first, docs.String())
+			var d struct {
+				Spec struct {
+					Template struct {
+						Spec struct{ Volumes []any }
+					}
+				}
+			}
+			require.NoError(t, yaml.Unmarshal([]byte(docs.String()), &d))
+			assert.Equal(t, tt.wantVolumes, d.Spec.Template.Spec.Volumes)
+			assert.Contains(t, docs.String(), "mountPath: /etc/ssl/acme", "the container's other mount is kept")
+		})
+	}
+}

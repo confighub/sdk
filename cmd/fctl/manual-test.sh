@@ -57,6 +57,7 @@ ${FCTL} do test-data/deployment.yaml "MyDeployment" set-container-resources ngin
 ${FCTL} do test-data/deployment.yaml "MyDeployment" --data-only set-container-resources nginx all 500m 256Mi 2 > ${DIR}/set-container-resources-all.yaml
 ${FCTL} do ${DIR}/set-container-resources-all.yaml "MyDeployment" set-container-resources nginx requests 100m 64Mi 0 "" 300Mi > ${DIR}/set-container-resources-requests.txt
 ${FCTL} do test-data/deployment.yaml "MyDeployment" set-container-volume-mount-path nginx config-volume /etc/config configMap > ${DIR}/set-container-volume-mount-path.txt
+${FCTL} do test-data/deployment.yaml "MyDeployment" set-container-volume-mount-path nginx tmp /tmp emptyDir 512Mi > ${DIR}/set-container-volume-mount-path-size-limit.txt
 ${FCTL} do test-data/deployment.yaml "MyDeployment" set-container-port nginx http 8080 TCP > ${DIR}/set-container-port.txt
 ${FCTL} do test-data/deployment.yaml "MyDeployment" --data-only set-pod-defaults true true true true true > ${DIR}/set-pod-defaults.yaml
 ${FCTL} do ${DIR}/set-pod-defaults.yaml MyApp vet-schemas > ${DIR}/vet-schemas-set-pod-defaults.txt

@@ -294,9 +294,7 @@ func runSingleInvocationCreate(args []string) error {
 	if clearance != nil {
 		newBody.Clearance = &clearance
 	}
-	if guards != nil {
-		newBody.Guards = &guards
-	}
+	newBody.Guards = guards.apply(newBody.Guards)
 	otherUnits, err := parseOtherUnitFlags(selectedSpaceID, false)
 	if err != nil {
 		return err

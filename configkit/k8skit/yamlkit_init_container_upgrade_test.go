@@ -1157,8 +1157,9 @@ spec:
 }
 
 func TestUpgrade_InitContainerEnv_Rename(t *testing.T) {
-	// Source: rename ENV_B -> ENV_BETA on db-init. Same Delete+Add pattern as
-	// the initContainer rename, but at the deeper merge-key level.
+	// Source: rename ENV_B -> ENV_BETA on db-init, keeping its value. The two
+	// elements are the same apart from their merge key, so the diff pairs them
+	// as a rename although the element is too small for the similarity score.
 	source := `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1198,7 +1199,7 @@ spec:
 		assert.Equal(t, []string{"ENV_A", "ENV_BETA"}, initContainerEnvNames(t, out, "db-init"))
 	})
 
-	t.Run("override on renamed env var is shadowed; rename completes", func(t *testing.T) {
+	t.Run("override on renamed env var follows the rename", func(t *testing.T) {
 		target := `apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1233,10 +1234,12 @@ spec:
         image: ghcr.io/example/app:v1
 `
 		out := runUpgrade(t, baseDeploymentTwoInits, source, target)
-		// ENV_B's source-side Delete passes through (parent-removal wins
-		// over child override); ENV_BETA is appended. The .value override is
-		// reported as a DeleteShadowed conflict by SubtractMutations.
+		// The rename rewrites the element's name, so the target's value stays with it.
 		assert.Equal(t, []string{"ENV_A", "ENV_BETA"}, initContainerEnvNames(t, out, "db-init"))
+		docs, err := gaby.ParseAll(out)
+		require.NoError(t, err)
+		assert.Equal(t, "BRAVO-TARGET",
+			docs[0].Path("spec.template.spec.initContainers.0.env.1.value").Data())
 	})
 }
 

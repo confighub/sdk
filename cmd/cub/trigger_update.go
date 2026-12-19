@@ -448,14 +448,13 @@ func triggerUpdateCmdRun(cmd *cobra.Command, args []string) error {
 	if fullClearance != nil {
 		currentTrigger.Trigger.Clearance = &fullClearance
 	}
-	if fullGuards != nil {
-		currentTrigger.Trigger.Guards = &fullGuards
-	}
+	// Before --guard, which may set the guard --unprotect removes to another value.
 	if unprotectTrigger {
 		currentTrigger.Trigger.Guards, currentTrigger.Trigger.Clearance = withoutProtectGuard(
 			currentTrigger.Trigger.Guards, currentTrigger.Trigger.Clearance, "Trigger", currentTrigger.Trigger.Slug,
-			fullGuards == nil, fullClearance == nil)
+			fullClearance == nil)
 	}
+	currentTrigger.Trigger.Guards = fullGuards.apply(currentTrigger.Trigger.Guards)
 	if functionChannel != "" {
 		channelID, err := resolveChannelID(functionChannel)
 		if err != nil {
@@ -608,19 +607,17 @@ func triggerPatchEnhancer(wasWarn bool) (PatchEnhancer, error) {
 		if parsedClearance != nil {
 			patchMap["Clearance"] = parsedClearance
 		}
-		if parsedGuards != nil {
-			patchMap["Guards"] = parsedGuards
-		}
 		if protectTrigger {
 			patchMap["Protect"] = true
-		} else if unprotectTrigger && parsedGuards == nil {
+		} else if unprotectTrigger {
 			// Protect is the guard Trigger=<slug>, which a merge patch takes off by naming the
 			// key with null. A merge patch cannot remove a key only where it has a given value,
 			// and each Trigger's own slug is not known here, so this removes a Trigger guard
 			// whatever its value, where a full update keeps one naming something else; and the
 			// clearance for the guard stays, admitting a guard the Trigger no longer sets.
-			patchMap["Guards"] = map[string]any{"Trigger": nil}
+			(&guardEdits{values: map[string]any{"Trigger": nil}}).addToPatch(patchMap)
 		}
+		parsedGuards.addToPatch(patchMap)
 		if channelID != nil {
 			patchMap["ChannelID"] = channelID.String()
 		}
@@ -685,31 +682,24 @@ func patchTrigger(spaceID uuid.UUID, triggerID uuid.UUID, patchData []byte) (*go
 //
 // A nil result means the flag was not given, which is distinct from an empty one: an empty
 // clearance clears nothing and is how a clearance is removed.
-func parseTriggerPolicyFlags() (goclientnew.Clearance, goclientnew.GuardStamp, error) {
+func parseTriggerPolicyFlags() (goclientnew.Clearance, *guardEdits, error) {
 	return parseStandingPolicyFlags(triggerClearance, triggerGuards)
 }
 
 // parseStandingPolicyFlags parses the --clearance and --guard of an entity that stores them,
 // a Trigger or an Invocation, as parseTriggerPolicyFlags describes.
-func parseStandingPolicyFlags(clearanceSpecs, guardSpecs []string) (goclientnew.Clearance, goclientnew.GuardStamp, error) {
+func parseStandingPolicyFlags(clearanceSpecs, guardSpecs []string) (goclientnew.Clearance, *guardEdits, error) {
 	var clearance goclientnew.Clearance
-	var guards goclientnew.GuardStamp
 	if len(clearanceSpecs) > 0 {
-		parsed, err := parseClearanceSpecs(clearanceSpecs)
+		parsed, err := parseStoredClearance(clearanceSpecs)
 		if err != nil {
 			return nil, nil, err
 		}
 		clearance = parsed
 	}
-	if len(guardSpecs) > 0 {
-		parsed, err := parseGuardStampSpecs(guardSpecs)
-		if err != nil {
-			return nil, nil, err
-		}
-		if parsed == nil {
-			parsed = goclientnew.GuardStamp{}
-		}
-		guards = parsed
+	guards, err := parseGuardEdits(guardSpecs)
+	if err != nil {
+		return nil, nil, err
 	}
 	return clearance, guards, nil
 }
