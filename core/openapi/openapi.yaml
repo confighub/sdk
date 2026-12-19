@@ -13163,7 +13163,7 @@ paths:
           and string, UUID and time literals are quoted with single quotes.
           The syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.
 
-          Supported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.
+          Supported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.
 
           The whole string must be query-encoded.
         in: query
@@ -13250,14 +13250,14 @@ paths:
       - description: |-
           Fields to sort Group results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.
 
-          Supported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.
+          Supported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.
 
           Described at https://docs.confighub.com/developer/api-overview/#order_by.
         in: query
         name: order_by
         required: false
         schema:
-          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(CreatedAt|DisplayName|ExternalID|GroupID|Slug|UpdatedAt)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:CreatedAt|DisplayName|ExternalID|GroupID|Slug|UpdatedAt)\s*)*$
+          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(CreatedAt|DisplayName|ExternalID|GroupID|OrganizationID|Slug|UpdatedAt)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:CreatedAt|DisplayName|ExternalID|GroupID|OrganizationID|Slug|UpdatedAt)\s*)*$
           type: string
       - description: |-
           The token from the ConfigHub-Continue header of the previous page, to return the Group entities after it.
@@ -51234,7 +51234,7 @@ paths:
           and string, UUID and time literals are quoted with single quotes.
           The syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.
 
-          Supported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, Slug, UpdatedAt, UserID, Username.
+          Supported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.
 
           The whole string must be query-encoded.
         in: query
@@ -51321,14 +51321,14 @@ paths:
       - description: |-
           Fields to sort User results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.
 
-          Supported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, Slug, UpdatedAt, UserID, Username.
+          Supported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.
 
           Described at https://docs.confighub.com/developer/api-overview/#order_by.
         in: query
         name: order_by
         required: false
         schema:
-          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(CreatedAt|DisplayName|ExternalID|HiddenReason|Slug|UpdatedAt|UserID|Username)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:CreatedAt|DisplayName|ExternalID|HiddenReason|Slug|UpdatedAt|UserID|Username)\s*)*$
+          pattern: ^\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(CreatedAt|DisplayName|ExternalID|HiddenReason|OrganizationID|Slug|UpdatedAt|UserID|Username)\s*(?:,\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\s*:\s*)?(?:CreatedAt|DisplayName|ExternalID|HiddenReason|OrganizationID|Slug|UpdatedAt|UserID|Username)\s*)*$
           type: string
       - description: |-
           The token from the ConfigHub-Continue header of the previous page, to return the User entities after it.
@@ -59505,10 +59505,9 @@ components:
       type: object
     Group:
       description: 'A Group of Users, a subject in an entity''s Permissions. Groups
-        and their membership are managed in the identity provider, and like Users
-        are not scoped to an Organization; a Group is provisioned when a User in it
-        logs in. Bot Users are the exception: they are added to a Group through the
-        API.'
+        and their membership are managed in the identity provider. A Group, like a
+        User, is in one Organization, and is provisioned there when a User in it logs
+        in. Bot Users are the exception: they are added to a Group through the API.'
       properties:
         CreatedAt:
           description: The timestamp when the entity was created in "2023-01-01T12:00:00Z"
@@ -59559,6 +59558,16 @@ components:
           pattern: ^([A-Za-z0-9]([\-_.A-Za-z0-9]*[A-Za-z0-9])?)?$
           type: string
           x-go-type-skip-optional-pointer: true
+        OrganizationID:
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          readOnly: true
+          type: string
+          x-confighub-where:
+            dataType: uuid
+            references: Organization
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
         Slug:
           description: Unique URL-safe identifier for the entity.
           maxLength: 128
@@ -67043,6 +67052,16 @@ components:
           x-confighub-where:
             dataType: string
           x-go-type-skip-optional-pointer: true
+        OrganizationID:
+          example: 248df4b7-aa70-47b8-a036-33ac447e668d
+          format: uuid
+          readOnly: true
+          type: string
+          x-confighub-where:
+            dataType: uuid
+            references: Organization
+          x-go-type-skip-optional-pointer: true
+          x-omitzero: true
         ProfilePictureURL:
           description: The URL to get the profile avatar picture of the User.
           type: string
@@ -67076,7 +67095,7 @@ components:
           x-go-type-skip-optional-pointer: true
           x-omitzero: true
         Username:
-          description: Unique username for a User. Must be unique for all of Confighub.
+          description: Username of a User. Unique in the User's Organization.
           type: string
           x-confighub-where:
             dataType: string

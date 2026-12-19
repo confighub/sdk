@@ -804,6 +804,10 @@
       "GroupID": {
         "dataType": "uuid"
       },
+      "OrganizationID": {
+        "dataType": "uuid",
+        "references": "Organization"
+      },
       "Slug": {
         "dataType": "string"
       },
@@ -2030,6 +2034,10 @@
       },
       "HiddenReason": {
         "dataType": "string"
+      },
+      "OrganizationID": {
+        "dataType": "uuid",
+        "references": "Organization"
       },
       "Slug": {
         "dataType": "string"

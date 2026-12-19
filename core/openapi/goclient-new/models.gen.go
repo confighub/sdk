@@ -5425,7 +5425,7 @@ type FunctionSignature struct {
 	VarArgs bool `json:"VarArgs,omitempty" yaml:"VarArgs,omitempty"`
 }
 
-// Group A Group of Users, a subject in an entity's Permissions. Groups and their membership are managed in the identity provider, and like Users are not scoped to an Organization; a Group is provisioned when a User in it logs in. Bot Users are the exception: they are added to a Group through the API.
+// Group A Group of Users, a subject in an entity's Permissions. Groups and their membership are managed in the identity provider. A Group, like a User, is in one Organization, and is provisioned there when a User in it logs in. Bot Users are the exception: they are added to a Group through the API.
 type Group struct {
 	// CreatedAt The timestamp when the entity was created in "2023-01-01T12:00:00Z" format.
 	//
@@ -5448,6 +5448,9 @@ type Group struct {
 
 	// HiddenReason The reason the entity is hidden, if it is. A hidden entity is left out of List and Search results, and of what bulk operations act on, unless the include_hidden parameter names its reason or is *, or the where parameter names the entity by Slug or ID. ConfigHub/YAML Units are created hidden with the reason BackingUnit unless given another.
 	HiddenReason string `json:"HiddenReason,omitempty" yaml:"HiddenReason,omitempty"`
+
+	// OrganizationID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	OrganizationID openapi_types.UUID `json:"OrganizationID,omitempty,omitzero" yaml:"OrganizationID,omitempty"`
 
 	// Slug Unique URL-safe identifier for the entity.
 	Slug string `json:"Slug" yaml:"Slug"`
@@ -9011,6 +9014,9 @@ type User struct {
 	// HiddenReason The reason the entity is hidden, if it is. A hidden entity is left out of List and Search results, and of what bulk operations act on, unless the include_hidden parameter names its reason or is *, or the where parameter names the entity by Slug or ID. ConfigHub/YAML Units are created hidden with the reason BackingUnit unless given another.
 	HiddenReason string `json:"HiddenReason,omitempty" yaml:"HiddenReason,omitempty"`
 
+	// OrganizationID Example: 248df4b7-aa70-47b8-a036-33ac447e668d
+	OrganizationID openapi_types.UUID `json:"OrganizationID,omitempty,omitzero" yaml:"OrganizationID,omitempty"`
+
 	// ProfilePictureURL The URL to get the profile avatar picture of the User.
 	ProfilePictureURL string `json:"ProfilePictureURL,omitempty" yaml:"ProfilePictureURL,omitempty"`
 
@@ -9027,7 +9033,7 @@ type User struct {
 	// Example: 248df4b7-aa70-47b8-a036-33ac447e668d
 	UserID openapi_types.UUID `json:"UserID,omitempty,omitzero" yaml:"UserID,omitempty"`
 
-	// Username Unique username for a User. Must be unique for all of Confighub.
+	// Username Username of a User. Unique in the User's Organization.
 	Username string `json:"Username,omitempty" yaml:"Username,omitempty"`
 
 	// Version An entity-specific sequence number used for optimistic concurrency control. The value read must be sent in calls to Update.
@@ -12923,7 +12929,7 @@ type ListGroupsParams struct {
 	// and string, UUID and time literals are quoted with single quotes.
 	// The syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.
 	//
-	// Supported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.
+	// Supported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.
 	//
 	// The whole string must be query-encoded.
 	Where *string `form:"where,omitempty" json:"where,omitempty" yaml:"where,omitempty"`
@@ -12969,7 +12975,7 @@ type ListGroupsParams struct {
 
 	// OrderBy Fields to sort Group results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.
 	//
-	// Supported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.
+	// Supported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.
 	//
 	// Described at https://docs.confighub.com/developer/api-overview/#order_by.
 	OrderBy *string `form:"order_by,omitempty" json:"order_by,omitempty" yaml:"order_by,omitempty"`
@@ -20839,7 +20845,7 @@ type ListUsersParams struct {
 	// and string, UUID and time literals are quoted with single quotes.
 	// The syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.
 	//
-	// Supported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, Slug, UpdatedAt, UserID, Username.
+	// Supported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.
 	//
 	// The whole string must be query-encoded.
 	Where *string `form:"where,omitempty" json:"where,omitempty" yaml:"where,omitempty"`
@@ -20885,7 +20891,7 @@ type ListUsersParams struct {
 
 	// OrderBy Fields to sort User results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.
 	//
-	// Supported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, Slug, UpdatedAt, UserID, Username.
+	// Supported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.
 	//
 	// Described at https://docs.confighub.com/developer/api-overview/#order_by.
 	OrderBy *string `form:"order_by,omitempty" json:"order_by,omitempty" yaml:"order_by,omitempty"`

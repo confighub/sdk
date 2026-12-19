@@ -15733,7 +15733,7 @@
           {
             "name": "where",
             "in": "query",
-            "description": "An expression filtering the Groups returned, as in\n`Slug LIKE 'app-%' AND Labels.tier = 'Backend'`: relational expressions over the attributes below,\njoined with `AND`. Attribute names are case-sensitive and PascalCase, as in the JSON encoding,\nand string, UUID and time literals are quoted with single quotes.\nThe syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.\n\nSupported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.\n\nThe whole string must be query-encoded.",
+            "description": "An expression filtering the Groups returned, as in\n`Slug LIKE 'app-%' AND Labels.tier = 'Backend'`: relational expressions over the attributes below,\njoined with `AND`. Attribute names are case-sensitive and PascalCase, as in the JSON encoding,\nand string, UUID and time literals are quoted with single quotes.\nThe syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.\n\nSupported attributes for filtering on Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.\n\nThe whole string must be query-encoded.",
             "required": false,
             "schema": {
               "type": "string"
@@ -15813,10 +15813,10 @@
           {
             "name": "order_by",
             "in": "query",
-            "description": "Fields to sort Group results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.\n\nSupported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, Slug, UpdatedAt.\n\nDescribed at https://docs.confighub.com/developer/api-overview/#order_by.",
+            "description": "Fields to sort Group results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.\n\nSupported attributes for ordering Group: CreatedAt, DisplayName, ExternalID, GroupID, OrganizationID, Slug, UpdatedAt.\n\nDescribed at https://docs.confighub.com/developer/api-overview/#order_by.",
             "required": false,
             "schema": {
-              "pattern": "^\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(CreatedAt|DisplayName|ExternalID|GroupID|Slug|UpdatedAt)\\s*(?:,\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(?:CreatedAt|DisplayName|ExternalID|GroupID|Slug|UpdatedAt)\\s*)*$",
+              "pattern": "^\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(CreatedAt|DisplayName|ExternalID|GroupID|OrganizationID|Slug|UpdatedAt)\\s*(?:,\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(?:CreatedAt|DisplayName|ExternalID|GroupID|OrganizationID|Slug|UpdatedAt)\\s*)*$",
               "type": "string"
             }
           },
@@ -64017,7 +64017,7 @@
           {
             "name": "where",
             "in": "query",
-            "description": "An expression filtering the Users returned, as in\n`Slug LIKE 'app-%' AND Labels.tier = 'Backend'`: relational expressions over the attributes below,\njoined with `AND`. Attribute names are case-sensitive and PascalCase, as in the JSON encoding,\nand string, UUID and time literals are quoted with single quotes.\nThe syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.\n\nSupported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, Slug, UpdatedAt, UserID, Username.\n\nThe whole string must be query-encoded.",
+            "description": "An expression filtering the Users returned, as in\n`Slug LIKE 'app-%' AND Labels.tier = 'Backend'`: relational expressions over the attributes below,\njoined with `AND`. Attribute names are case-sensitive and PascalCase, as in the JSON encoding,\nand string, UUID and time literals are quoted with single quotes.\nThe syntax, with its operators, is described at https://docs.confighub.com/background/concepts/filters/.\n\nSupported attributes for filtering on User: CreatedAt, DisplayName, ExternalID, GroupIDs, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.\n\nThe whole string must be query-encoded.",
             "required": false,
             "schema": {
               "type": "string"
@@ -64097,10 +64097,10 @@
           {
             "name": "order_by",
             "in": "query",
-            "description": "Fields to sort User results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.\n\nSupported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, Slug, UpdatedAt, UserID, Username.\n\nDescribed at https://docs.confighub.com/developer/api-overview/#order_by.",
+            "description": "Fields to sort User results by, comma-separated, each as `ASC:Field`, `DESC:Field` or `Field`, as in `DisplayName,DESC:CreatedAt`; then by ID.\n\nSupported attributes for ordering User: CreatedAt, DisplayName, ExternalID, HiddenReason, OrganizationID, Slug, UpdatedAt, UserID, Username.\n\nDescribed at https://docs.confighub.com/developer/api-overview/#order_by.",
             "required": false,
             "schema": {
-              "pattern": "^\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(CreatedAt|DisplayName|ExternalID|HiddenReason|Slug|UpdatedAt|UserID|Username)\\s*(?:,\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(?:CreatedAt|DisplayName|ExternalID|HiddenReason|Slug|UpdatedAt|UserID|Username)\\s*)*$",
+              "pattern": "^\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(CreatedAt|DisplayName|ExternalID|HiddenReason|OrganizationID|Slug|UpdatedAt|UserID|Username)\\s*(?:,\\s*(?:(?:[Aa][Ss][Cc]|[Dd][Ee][Ss][Cc])\\s*:\\s*)?(?:CreatedAt|DisplayName|ExternalID|HiddenReason|OrganizationID|Slug|UpdatedAt|UserID|Username)\\s*)*$",
               "type": "string"
             }
           },
@@ -73824,6 +73824,18 @@
             "description": "The reason the entity is hidden, if it is. A hidden entity is left out of List and Search results, and of what bulk operations act on, unless the include_hidden parameter names its reason or is *, or the where parameter names the entity by Slug or ID. ConfigHub/YAML Units are created hidden with the reason BackingUnit unless given another.",
             "x-go-type-skip-optional-pointer": true
           },
+          "OrganizationID": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-confighub-where": {
+              "dataType": "uuid",
+              "references": "Organization"
+            },
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
           "Slug": {
             "maxLength": 128,
             "pattern": "^[A-Za-z0-9]([\\-_.A-Za-z0-9]*[A-Za-z0-9])?$",
@@ -73854,7 +73866,7 @@
             "x-go-type-skip-optional-pointer": true
           }
         },
-        "description": "A Group of Users, a subject in an entity's Permissions. Groups and their membership are managed in the identity provider, and like Users are not scoped to an Organization; a Group is provisioned when a User in it logs in. Bot Users are the exception: they are added to a Group through the API."
+        "description": "A Group of Users, a subject in an entity's Permissions. Groups and their membership are managed in the identity provider. A Group, like a User, is in one Organization, and is provisioned there when a User in it logs in. Bot Users are the exception: they are added to a Group through the API."
       },
       "GuardDelta": {
         "type": "object",
@@ -82176,6 +82188,18 @@
             },
             "x-go-type-skip-optional-pointer": true
           },
+          "OrganizationID": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "example": "248df4b7-aa70-47b8-a036-33ac447e668d",
+            "x-confighub-where": {
+              "dataType": "uuid",
+              "references": "Organization"
+            },
+            "x-go-type-skip-optional-pointer": true,
+            "x-omitzero": true
+          },
           "ProfilePictureURL": {
             "type": "string",
             "description": "The URL to get the profile avatar picture of the User.",
@@ -82216,7 +82240,7 @@
           },
           "Username": {
             "type": "string",
-            "description": "Unique username for a User. Must be unique for all of Confighub.",
+            "description": "Username of a User. Unique in the User's Organization.",
             "x-confighub-where": {
               "dataType": "string"
             },
