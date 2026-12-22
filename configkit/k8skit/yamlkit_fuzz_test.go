@@ -41,6 +41,22 @@ type fuzzModel struct {
 	labels map[string]string
 	// limits is the optional resources block; empty means absent.
 	limits string
+	// empty is how labels and args are written when they hold nothing: left out (""), as an
+	// empty map or list ("{}"), or as a null ("null"). Charts render the placeholders whether
+	// or not they set anything, and the other side then fills them.
+	empty string
+}
+
+// fuzzEmptyForms are the ways a fuzzModel writes a map or list that holds nothing.
+var fuzzEmptyForms = []string{"", "{}", "null"}
+
+// emptyValue is how m writes an empty map, or an empty list if list is set, after its key, or
+// "" if it leaves the key out.
+func (m fuzzModel) emptyValue(list bool) string {
+	if m.empty == "{}" && list {
+		return "[]"
+	}
+	return m.empty
 }
 
 type fuzzEnv struct {
@@ -61,6 +77,8 @@ func (m fuzzModel) render() string {
 		for _, key := range keys {
 			fmt.Fprintf(&b, "    %s: %q\n", key, m.labels[key])
 		}
+	} else if empty := m.emptyValue(false); empty != "" {
+		fmt.Fprintf(&b, "  labels: %s\n", empty)
 	}
 	fmt.Fprintf(&b, "spec:\n  replicas: %d\n", m.replicas)
 	b.WriteString("  selector:\n    matchLabels:\n      app: web\n  template:\n    metadata:\n      labels:\n        app: web\n    spec:\n      containers:\n")
@@ -76,6 +94,8 @@ func (m fuzzModel) render() string {
 		for _, arg := range m.args {
 			fmt.Fprintf(&b, "        - %s\n", arg)
 		}
+	} else if empty := m.emptyValue(true); empty != "" {
+		fmt.Fprintf(&b, "        args: %s\n", empty)
 	}
 	if m.limits != "" {
 		fmt.Fprintf(&b, "        resources:\n          limits:\n            cpu: %q\n", m.limits)
@@ -98,7 +118,11 @@ func randomModel(rng *rand.Rand) fuzzModel {
 	m := fuzzModel{
 		replicas: 1 + rng.Intn(4),
 		image:    fmt.Sprintf("app:%d.%d", rng.Intn(3), rng.Intn(9)),
-		labels:   map[string]string{"tier": "web"},
+		labels:   map[string]string{},
+		empty:    fuzzEmptyForms[rng.Intn(len(fuzzEmptyForms))],
+	}
+	if rng.Intn(2) == 0 {
+		m.labels["tier"] = "web"
 	}
 	for i := range 1 + rng.Intn(3) {
 		m.envs = append(m.envs, fuzzEnv{name: fmt.Sprintf("VAR_%d", i), value: fmt.Sprintf("v%d", rng.Intn(5))})
@@ -154,7 +178,7 @@ func applyRandomEdits(rng *rand.Rand, m fuzzModel, count int) (fuzzModel, fuzzEd
 	out := m.clone()
 	edit := fuzzEdit{}
 	for range count {
-		switch rng.Intn(12) {
+		switch rng.Intn(14) {
 		case 0:
 			out.replicas += 1 + rng.Intn(3)
 		case 1:
@@ -213,6 +237,10 @@ func applyRandomEdits(rng *rand.Rand, m fuzzModel, count int) (fuzzModel, fuzzEd
 				i := rng.Intn(len(out.args))
 				out.args[i] = fmt.Sprintf("%s=%d", strings.SplitN(out.args[i], "=", 2)[0], rng.Intn(100))
 			}
+		case 12: // remove every label, leaving the map empty
+			out.labels = map[string]string{}
+		case 13: // write empty labels and args another way: left out, empty, or null
+			out.empty = fuzzEmptyForms[rng.Intn(len(fuzzEmptyForms))]
 		case 10: // move an env var (merge-keyed)
 			if len(out.envs) > 1 {
 				from := rng.Intn(len(out.envs))

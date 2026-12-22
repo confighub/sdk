@@ -14,8 +14,6 @@ github.com/cockroachdb/redact v1.1.5 h1:u1PMllDkdFfPWaNGMyLD1+so+aq3uUItthCFqzwP
 github.com/cockroachdb/redact v1.1.5/go.mod h1:BVNblN9mBWFyMyqK1k3AAiSxhvhfK2oOZZ2lK+dpvRg=
 github.com/confighub/go-yaml/v3 v3.0.6-confighub.2 h1:ycVguPFioh3lems2wAIwL/xteGoobAo7XYFXfn4nPa0=
 github.com/confighub/go-yaml/v3 v3.0.6-confighub.2/go.mod h1:jtHHWL3XQebK5WLm7G1gLMNqoYvVeL+Yt6DdWRd36hY=
-github.com/confighub/sdk/core v0.11.48 h1:ZBgo5c2UUcsvJudVBcdnivGgb/0l0nFuZw3hY2U/j4k=
-github.com/confighub/sdk/core v0.11.48/go.mod h1:5gmvtwXMFsd0p1lIS0FGs2UWF4UjwlZyWZpVCePtURw=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
 github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=

@@ -1458,6 +1458,421 @@ func TestMergeCorpusOptionalBlocks(t *testing.T) {
 	})
 }
 
+// TestMergeCorpusFilledEmptyContainers covers a map or list the upstream fills where the base had
+// it empty or null: the Helm "annotations: {}" and "tolerations: []" placeholders, which a chart
+// renders whether or not it sets anything. The downstream removed the field, kept it, or filled it
+// itself, and each side also made an unrelated change that has to land whatever happens to the
+// field.
+func TestMergeCorpusFilledEmptyContainers(t *testing.T) {
+	const imageBump = "nginx:1.21"
+	withMeta := func(meta string, upstream bool) string {
+		d := baseDep()
+		d.Meta = meta
+		if upstream {
+			d.Containers = strings.Replace(oneContainer, "nginx:1.19", imageBump, 1)
+		}
+		return d.String()
+	}
+	downstreamWithMeta := func(meta string) string {
+		d := baseDep()
+		d.Meta = meta
+		d.Replicas = 5
+		return d.String()
+	}
+	withPod := func(pod string, upstream bool) string {
+		d := baseDep()
+		d.PodExtra = pod
+		if upstream {
+			d.Containers = strings.Replace(oneContainer, "nginx:1.19", imageBump, 1)
+		}
+		return d.String()
+	}
+	downstreamWithPod := func(pod string) string {
+		d := baseDep()
+		d.PodExtra = pod
+		d.Replicas = 5
+		return d.String()
+	}
+	unrelated := map[string]string{
+		"spec.template.spec.containers.0.image": imageBump,
+		"spec.replicas":                         "5",
+	}
+	with := func(values map[string]string) map[string]string {
+		out := maps.Clone(unrelated)
+		maps.Copy(out, values)
+		return out
+	}
+	// With subtraction on, a downstream that removed the field keeps it removed, and the
+	// upstream's change is reported, as it is when the base's map already had keys.
+	removed := []api.ConflictReason{api.ConflictReasonSubtracted}
+	gone := func(paths ...string) map[string]string {
+		out := map[string]string{}
+		for _, path := range paths {
+			out[path] = absent
+		}
+		return out
+	}
+	configMap := func(data string) string {
+		return "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: cfg\n  namespace: ns\n" + data
+	}
+	widget := func(spec string) string {
+		return "apiVersion: example.com/v1\nkind: Widget\nmetadata:\n  name: w\n  namespace: ns\nspec:\n" + spec
+	}
+
+	runMergeCases(t, []mergeCase{
+		{
+			name:                    "empty annotations filled upstream, removed downstream",
+			base:                    withMeta("  annotations: {}\n", false),
+			upstream:                withMeta("  annotations:\n    owner: platform\n", true),
+			downstream:              downstreamWithMeta(""),
+			want:                    with(map[string]string{"metadata.annotations.owner": "platform"}),
+			wantSubtracted:          gone("metadata.annotations", "metadata.annotations.owner"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			// The same as the case above, except that the base's map had a key. Filling an
+			// empty map is adding keys to it, so the two merge alike.
+			name:       "annotations added to upstream, removed downstream",
+			base:       withMeta("  annotations:\n    keep: \"yes\"\n", false),
+			upstream:   withMeta("  annotations:\n    keep: \"yes\"\n    owner: platform\n", true),
+			downstream: downstreamWithMeta(""),
+			want: with(map[string]string{
+				"metadata.annotations.owner": "platform",
+				"metadata.annotations.keep":  absent,
+			}),
+			wantSubtracted:          gone("metadata.annotations", "metadata.annotations.owner", "metadata.annotations.keep"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			// Each side owns the keys it added, as when neither side had the map: recorded as
+			// one change of the whole map, the downstream's filling would subtract the
+			// upstream's.
+			name:       "empty annotations filled on both sides",
+			base:       withMeta("  annotations: {}\n", false),
+			upstream:   withMeta("  annotations:\n    owner: platform\n", true),
+			downstream: downstreamWithMeta("  annotations:\n    cost-center: \"42\"\n"),
+			want: with(map[string]string{
+				"metadata.annotations.owner":       "platform",
+				"metadata.annotations.cost-center": "42",
+			}),
+		},
+		{
+			name:       "empty annotations filled upstream, kept downstream",
+			base:       withMeta("  annotations: {}\n", false),
+			upstream:   withMeta("  annotations:\n    owner: platform\n", true),
+			downstream: downstreamWithMeta("  annotations: {}\n"),
+			want:       with(map[string]string{"metadata.annotations.owner": "platform"}),
+		},
+		{
+			name:                    "null annotations filled upstream, removed downstream",
+			base:                    withMeta("  annotations: null\n", false),
+			upstream:                withMeta("  annotations:\n    owner: platform\n", true),
+			downstream:              downstreamWithMeta(""),
+			want:                    with(map[string]string{"metadata.annotations.owner": "platform"}),
+			wantSubtracted:          gone("metadata.annotations", "metadata.annotations.owner"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:       "null annotations filled upstream, kept downstream",
+			base:       withMeta("  annotations: null\n", false),
+			upstream:   withMeta("  annotations:\n    owner: platform\n", true),
+			downstream: downstreamWithMeta("  annotations: null\n"),
+			want:       with(map[string]string{"metadata.annotations.owner": "platform"}),
+		},
+		{
+			name:       "null annotations filled on both sides",
+			base:       withMeta("  annotations: null\n", false),
+			upstream:   withMeta("  annotations:\n    owner: platform\n", true),
+			downstream: downstreamWithMeta("  annotations:\n    cost-center: \"42\"\n"),
+			want: with(map[string]string{
+				"metadata.annotations.owner":       "platform",
+				"metadata.annotations.cost-center": "42",
+			}),
+		},
+		{
+			// The other direction. A map nulled upstream is emptied of the upstream's keys, as
+			// one emptied to {} or removed is, so a key the downstream added stays.
+			name:       "annotations nulled upstream, one added downstream",
+			base:       withMeta("  annotations:\n    keep: \"yes\"\n", false),
+			upstream:   withMeta("  annotations: null\n", true),
+			downstream: downstreamWithMeta("  annotations:\n    keep: \"yes\"\n    cost-center: \"42\"\n"),
+			want: with(map[string]string{
+				"metadata.annotations.keep":        absent,
+				"metadata.annotations.cost-center": "42",
+			}),
+		},
+		{
+			// Nulling an empty map removes nothing of the downstream's, which filled it: an
+			// empty map removed goes only if the target left it empty.
+			name:       "empty annotations nulled upstream, filled downstream",
+			base:       withMeta("  annotations: {}\n", false),
+			upstream:   withMeta("  annotations: null\n", true),
+			downstream: downstreamWithMeta("  annotations:\n    cost-center: \"42\"\n"),
+			want: with(map[string]string{
+				"metadata.annotations.cost-center": "42",
+			}),
+		},
+		{
+			// A null added beside a map the downstream added holds nothing, so it adds
+			// nothing to it, as an empty map would not. With subtraction on, the null is
+			// reported as not landing.
+			name:       "null annotations added upstream, filled downstream",
+			base:       withMeta("", false),
+			upstream:   withMeta("  annotations: null\n", true),
+			downstream: downstreamWithMeta("  annotations:\n    cost-center: \"42\"\n"),
+			want: with(map[string]string{
+				"metadata.annotations.cost-center": "42",
+			}),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "empty labels filled upstream, removed downstream",
+			base:                    withMeta("  labels: {}\n", false),
+			upstream:                withMeta("  labels:\n    tier: web\n", true),
+			downstream:              downstreamWithMeta(""),
+			want:                    with(map[string]string{"metadata.labels.tier": "web"}),
+			wantSubtracted:          gone("metadata.labels", "metadata.labels.tier"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "empty nodeSelector filled upstream, removed downstream",
+			base:                    withPod("      nodeSelector: {}\n", false),
+			upstream:                withPod("      nodeSelector:\n        kubernetes.io/os: linux\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.nodeSelector.kubernetes~1io/os": "linux"}),
+			wantSubtracted:          gone("spec.template.spec.nodeSelector", "spec.template.spec.nodeSelector.kubernetes~1io/os"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "empty securityContext filled upstream with a nested map, removed downstream",
+			base:                    withPod("      securityContext: {}\n", false),
+			upstream:                withPod("      securityContext:\n        seccompProfile:\n          type: RuntimeDefault\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.securityContext.seccompProfile.type": "RuntimeDefault"}),
+			wantSubtracted:          gone("spec.template.spec.securityContext", "spec.template.spec.securityContext.seccompProfile.type"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name: "empty resources filled upstream, removed downstream",
+			base: func() string {
+				d := baseDep()
+				d.Containers = oneContainer + "        resources: {}\n"
+				return d.String()
+			}(),
+			upstream: func() string {
+				d := baseDep()
+				d.Containers = strings.Replace(oneContainer, "nginx:1.19", imageBump, 1) +
+					"        resources:\n          limits:\n            cpu: \"1\"\n"
+				return d.String()
+			}(),
+			downstream:              func() string { d := baseDep(); d.Replicas = 5; return d.String() }(),
+			want:                    with(map[string]string{"spec.template.spec.containers.0.resources.limits.cpu": "1"}),
+			wantSubtracted:          gone("spec.template.spec.containers.0.resources", "spec.template.spec.containers.0.resources.limits.cpu"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "empty unkeyed list filled upstream, removed downstream",
+			base:                    withPod("      tolerations: []\n", false),
+			upstream:                withPod("      tolerations:\n      - key: dedicated\n        operator: Exists\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.tolerations.0.key": "dedicated"}),
+			wantSubtracted:          gone("spec.template.spec.tolerations", "spec.template.spec.tolerations.0.key"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "null unkeyed list filled upstream, removed downstream",
+			base:                    withPod("      tolerations: null\n", false),
+			upstream:                withPod("      tolerations:\n      - key: dedicated\n        operator: Exists\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.tolerations.0.key": "dedicated"}),
+			wantSubtracted:          gone("spec.template.spec.tolerations", "spec.template.spec.tolerations.0.key"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:       "null unkeyed list filled upstream, kept downstream",
+			base:       withPod("      tolerations: null\n", false),
+			upstream:   withPod("      tolerations:\n      - key: dedicated\n        operator: Exists\n", true),
+			downstream: downstreamWithPod("      tolerations: null\n"),
+			want:       with(map[string]string{"spec.template.spec.tolerations.0.key": "dedicated"}),
+		},
+		{
+			name:                    "empty keyed list filled upstream, removed downstream",
+			base:                    withPod("      volumes: []\n", false),
+			upstream:                withPod("      volumes:\n      - name: cache\n        emptyDir: {}\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.volumes.0.name": "cache"}),
+			wantSubtracted:          gone("spec.template.spec.volumes", "spec.template.spec.volumes.0.name"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:                    "null keyed list filled upstream, removed downstream",
+			base:                    withPod("      imagePullSecrets: null\n", false),
+			upstream:                withPod("      imagePullSecrets:\n      - name: regcred\n", true),
+			downstream:              downstreamWithPod(""),
+			want:                    with(map[string]string{"spec.template.spec.imagePullSecrets.0.name": "regcred"}),
+			wantSubtracted:          gone("spec.template.spec.imagePullSecrets", "spec.template.spec.imagePullSecrets.0.name"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:       "null keyed list filled on both sides",
+			base:       withPod("      imagePullSecrets: null\n", false),
+			upstream:   withPod("      imagePullSecrets:\n      - name: regcred\n", true),
+			downstream: downstreamWithPod("      imagePullSecrets:\n      - name: mirror\n"),
+			want: with(map[string]string{
+				"spec.template.spec.imagePullSecrets.0.name": "regcred",
+				"spec.template.spec.imagePullSecrets.1.name": "mirror",
+				"spec.template.spec.imagePullSecrets.2":      absent,
+			}),
+		},
+		{
+			name:       "empty ConfigMap data filled upstream, removed downstream",
+			base:       configMap("data: {}\n"),
+			upstream:   configMap("data:\n  LOG_LEVEL: info\n"),
+			downstream: strings.Replace(configMap(""), "  namespace: ns\n", "  namespace: ns\n  labels:\n    env: prod\n", 1),
+			want: map[string]string{
+				"data.LOG_LEVEL":      "info",
+				"metadata.labels.env": "prod",
+			},
+			wantSubtracted:          gone("data", "data.LOG_LEVEL"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			// A value whose kind changed is replaced whole, so there is nothing of the target's
+			// to merge it into: it is set where the downstream removed the field.
+			name:       "scalar replaced by a map upstream, removed downstream",
+			base:       widget("  size: 1\n  config: none\n"),
+			upstream:   widget("  size: 1\n  config:\n    mode: fast\n"),
+			downstream: widget("  size: 3\n"),
+			want: map[string]string{
+				"spec.config.mode": "fast",
+				"spec.size":        "3",
+			},
+			wantSubtracted:          gone("spec.config", "spec.config.mode"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:       "scalar replaced by a list upstream, removed downstream",
+			base:       widget("  size: 1\n  config: none\n"),
+			upstream:   widget("  size: 1\n  config:\n  - fast\n"),
+			downstream: widget("  size: 3\n"),
+			want: map[string]string{
+				"spec.config.0": "fast",
+				"spec.size":     "3",
+			},
+			wantSubtracted:          gone("spec.config", "spec.config.0"),
+			wantConflictsSubtracted: removed,
+		},
+		{
+			// With subtraction on, the downstream's change inside the map keeps the map,
+			// and the upstream's scalar, which has nowhere to hold it, is withheld whole.
+			name:       "map replaced by a scalar upstream, changed inside downstream",
+			base:       widget("  size: 1\n  config:\n    mode: slow\n    level: 1\n"),
+			upstream:   widget("  size: 1\n  config: none\n"),
+			downstream: widget("  size: 3\n  config:\n    mode: fast\n    level: 1\n"),
+			want: map[string]string{
+				"spec.config": "none",
+				"spec.size":   "3",
+			},
+			wantSubtracted: map[string]string{
+				"spec.config":       "map[level:1 mode:fast]",
+				"spec.config.mode":  "fast",
+				"spec.config.level": "1",
+			},
+			wantConflictsSubtracted: removed,
+		},
+		{
+			name:       "map replaced by a list upstream, kept downstream",
+			base:       widget("  size: 1\n  config:\n    mode: slow\n"),
+			upstream:   widget("  size: 1\n  config:\n  - fast\n"),
+			downstream: widget("  size: 3\n  config:\n    mode: slow\n"),
+			want: map[string]string{
+				"spec.config.0": "fast",
+				"spec.size":     "3",
+			},
+		},
+	})
+}
+
+// TestMergeFilledEmptyContainerIsRecordedPerKey holds that a map filled where there was an empty
+// map or a null, and a list filled where there was a null, are recorded as if there had been
+// nothing: a key, or a keyed element, at a time, with nothing recorded at the container itself.
+// Recorded at the container, the side that filled it owns every key in it.
+func TestMergeFilledEmptyContainerIsRecordedPerKey(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	withPod := func(meta, pod string) string {
+		d := baseDep()
+		d.Meta = meta
+		d.PodExtra = pod
+		return d.String()
+	}
+	annotations := withPod("  annotations:\n    owner: platform\n    tier: web\n", "")
+	pullSecrets := withPod("", "      imagePullSecrets:\n      - name: regcred\n")
+	for _, c := range []struct {
+		name, previous, modified string
+		container                string
+		added                    []string
+	}{
+		{"empty map", withPod("  annotations: {}\n", ""), annotations, "metadata.annotations",
+			[]string{"metadata.annotations.owner", "metadata.annotations.tier"}},
+		{"null map", withPod("  annotations: null\n", ""), annotations, "metadata.annotations",
+			[]string{"metadata.annotations.owner", "metadata.annotations.tier"}},
+		{"null keyed list", withPod("", "      imagePullSecrets: null\n"), pullSecrets,
+			"spec.template.spec.imagePullSecrets", []string{"spec.template.spec.imagePullSecrets.?name=regcred;@0"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			mutations, err := yamlkit.ComputeMutations(parseCorpus(t, c.previous), parseCorpus(t, c.modified), 1, provider)
+			require.NoError(t, err)
+			require.Len(t, mutations, 1)
+			paths := mutations[0].PathMutationMap
+			assert.NotContains(t, paths, api.ResolvedPath(c.container))
+			for _, path := range c.added {
+				if assert.Contains(t, paths, api.ResolvedPath(path)) {
+					assert.Equal(t, api.MutationTypeAdd, paths[api.ResolvedPath(path)].MutationType, path)
+				}
+			}
+		})
+	}
+}
+
+// TestMergeWholeContainerUpdateWhereTheTargetHasNone applies the Update of a whole map or list,
+// as a diff records one whose kind changed, and as older diffs recorded one filled from empty,
+// to a target that has no map or list of that kind at the path: one that removed the field, holds
+// a null, or holds the other kind. It is set, as a scalar is, and the rest of the patch lands
+// with it.
+func TestMergeWholeContainerUpdateWhereTheTargetHasNone(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	withPod := func(meta, pod string, replicas int) string {
+		d := baseDep()
+		d.Meta = meta
+		d.PodExtra = pod
+		d.Replicas = replicas
+		return d.String()
+	}
+	base := withPod("", "", 2)
+	patch, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, withPod("", "", 7)), 1, provider)
+	require.NoError(t, err)
+	require.Len(t, patch, 1)
+	patch[0].PathMutationMap["metadata.annotations"] = api.MutationInfo{
+		MutationType: api.MutationTypeUpdate, Index: 1, Value: "owner: platform\n"}
+	patch[0].PathMutationMap["spec.template.spec.tolerations"] = api.MutationInfo{
+		MutationType: api.MutationTypeUpdate, Index: 1, Value: "- key: dedicated\n  operator: Exists\n"}
+
+	for _, c := range []struct{ name, target string }{
+		{"removed", withPod("", "", 2)},
+		{"null", withPod("  annotations: null\n", "      tolerations: null\n", 2)},
+		{"other kind", withPod("  annotations:\n  - owner\n", "      tolerations:\n        key: dedicated\n", 2)},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			merged, conflicts, err := yamlkit.PatchMutations(parseCorpus(t, c.target), nil, patch, nil, provider, nil)
+			require.NoError(t, err)
+			assert.Empty(t, conflicts)
+			assert.Equal(t, "platform", merged[0].Path("metadata.annotations.owner").Data())
+			assert.Equal(t, "dedicated", merged[0].Path("spec.template.spec.tolerations.0.key").Data())
+			assert.Equal(t, 7, merged[0].Path("spec.replicas").Data(), "the rest of the patch lands too")
+		})
+	}
+}
+
 func TestMergeCorpusMultiResource(t *testing.T) {
 	const service = `apiVersion: v1
 kind: Service
@@ -2092,8 +2507,9 @@ func TestMergeCorpusExclusiveFields(t *testing.T) {
 	runMergeCases(t, []mergeCase{
 		{
 			// The most recognized case. The downstream sized the emptyDir, so the
-			// upstream's removal of it is withheld — and the volume ends up with two
-			// sources unless the addition of configMap clears it.
+			// removal of the upstream's empty one leaves the downstream's sizeLimit, and
+			// the volume ends up with two sources unless the addition of configMap
+			// clears it.
 			name:       "volume source switched upstream, downstream sized the old source",
 			base:       withPod(volume(emptyDir)),
 			upstream:   withPod(volume(configMap)),
@@ -2103,22 +2519,12 @@ func TestMergeCorpusExclusiveFields(t *testing.T) {
 				"spec.template.spec.volumes.0.emptyDir":           absent,
 				"spec.template.spec.volumes.0.emptyDir.sizeLimit": absent,
 			},
-			// With subtraction off the removal of emptyDir applies on its own — the
-			// corpus supplies no stored protection, so nothing withholds it.
-			//
-			// With subtraction on the downstream owns the emptyDir, so the union is
-			// settled the same way every other overlap is: the downstream's choice
-			// stands and the upstream's configMap is withheld and reported. Applying
-			// that conflict later performs the switch, because replayed on its own
-			// there is no ownership left to withhold it.
-			wantSubtracted: map[string]string{
-				"spec.template.spec.volumes.0.configMap.name":     absent,
-				"spec.template.spec.volumes.0.emptyDir":           "map[sizeLimit:2Gi]",
-				"spec.template.spec.volumes.0.emptyDir.sizeLimit": "2Gi",
-			},
-			wantConflictsSubtracted: []api.ConflictReason{
-				api.ConflictReasonSubtracted, api.ConflictReasonExclusiveWithheld,
-			},
+			// With subtraction on too: the downstream tuned a field of the source it
+			// inherited rather than choosing a source, as in the rollingUpdate case
+			// below, so the switch applies and the cleared emptyDir is reported. Filling
+			// the empty emptyDir is adding sizeLimit to it, as adding a field to one that
+			// had a medium would be.
+			wantConflictsSubtracted: []api.ConflictReason{api.ConflictReasonExclusiveCleared},
 		},
 		{
 			// A switch onto a target that has not touched the volume needs nothing
@@ -2163,6 +2569,36 @@ func TestMergeCorpusExclusiveFields(t *testing.T) {
 			wantConflictsSubtracted: []api.ConflictReason{api.ConflictReasonDeleteShadowed},
 		},
 	})
+}
+
+// TestMergeExclusiveFieldKeepsTheTargetsChoice: with subtraction on, a downstream that switched
+// its volume to a source of its own keeps it, and the upstream's switch to another source is
+// withheld whole and reported, rather than added beside it. Applying the conflict later performs
+// the switch, because replayed on its own there is no ownership left to withhold it.
+func TestMergeExclusiveFieldKeepsTheTargetsChoice(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	volume := func(source string) string {
+		d := baseDep()
+		d.PodExtra = "      volumes:\n      - name: data\n" + source
+		return d.String()
+	}
+	base := volume("        configMap:\n          name: settings\n")
+	upstream := volume("        secret:\n          secretName: app\n")
+	downstream := volume("        emptyDir: {}\n")
+
+	patch, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, upstream), 1, provider)
+	require.NoError(t, err)
+	targetDiff, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, downstream), 2, provider)
+	require.NoError(t, err)
+
+	merged, conflicts, err := yamlkit.PatchMutations(parseCorpus(t, downstream), nil, patch, targetDiff,
+		provider, nil)
+	require.NoError(t, err)
+	assert.NotNil(t, merged[0].Path("spec.template.spec.volumes.0.emptyDir"), "the downstream's source is kept")
+	assert.Nil(t, merged[0].Path("spec.template.spec.volumes.0.secret"),
+		"the upstream's source is not added beside it")
+	assert.Nil(t, merged[0].Path("spec.template.spec.volumes.0.configMap"), "the base's source is gone")
+	assertConflictReasons(t, conflicts, []api.ConflictReason{api.ConflictReasonExclusiveWithheld})
 }
 
 // TestMergeExclusiveFieldKeepsAGuardedMember: a downstream that guarded the volume source it
@@ -2549,6 +2985,162 @@ func guardTable(guards map[api.ResolvedPath]map[string]string) api.PathAnnotatio
 	return api.PathAnnotationList{entry}
 }
 
+// TestMergeExclusiveFieldGuardedSourceSwitch: a downstream that switched a volume to a source of
+// its own keeps it against the upstream's change when it guards the source, whether the guard is
+// on the member or on a field under it, which is where `cub unit update --guard` records one on the
+// fields an edit sets. Clearing the member would remove the guarded value with it, as a Delete of
+// the member would, so the member is held. A guarded field of a source the downstream inherited
+// holds it the same way, and holds it whole: the upstream's removal of the source is part of the
+// switch, and is withheld with it, so the volume is not left with a source missing its name. Without a guard the upstream's change applies: a switch
+// of source clears the downstream's, with subtraction too, since the downstream's record of the
+// fields it set is not a choice of the member; and a field the upstream added to the source the
+// downstream left comes back with the source it belongs to.
+func TestMergeExclusiveFieldGuardedSourceSwitch(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	volume := func(source string) string {
+		d := baseDep()
+		d.PodExtra = "      volumes:\n      - name: data\n" + source
+		return d.String()
+	}
+	const (
+		emptyDir         = "        emptyDir: {}\n"
+		sizedEmptyDir    = "        emptyDir:\n          sizeLimit: 2Gi\n"
+		configMap        = "        configMap:\n          name: settings\n"
+		optionalConfig   = "        configMap:\n          name: settings\n          optional: true\n"
+		secret           = "        secret:\n          secretName: app\n"
+		volumePath       = "spec.template.spec.volumes.0"
+		guardedPathStart = "spec.template.spec.volumes.?name=data."
+	)
+	cases := []struct {
+		name                       string
+		base, upstream, downstream string
+		guard                      string // the path under the volume the downstream guards, or ""
+		subtract                   bool
+		want                       map[string]any // the volume's sources after the merge, by name
+		wantReason                 api.ConflictReason
+		// The paths under the volume reported with wantReason, when the case checks them.
+		wantPaths []string
+	}{
+		{
+			name: "upstream switches source, downstream chose one with fields, unguarded, subtracted",
+			base: emptyDir, upstream: configMap, downstream: secret, subtract: true,
+			want:       map[string]any{"configMap": map[string]any{"name": "settings"}},
+			wantReason: api.ConflictReasonExclusiveCleared,
+		},
+		{
+			name: "upstream sizes the source downstream switched away from, subtracted",
+			base: emptyDir, upstream: sizedEmptyDir, downstream: secret, subtract: true,
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonSubtracted,
+		},
+		{
+			name: "upstream switches source, downstream guards its source",
+			base: emptyDir, upstream: configMap, downstream: secret, guard: "secret",
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+		{
+			name: "upstream switches source, downstream guards its source, subtracted",
+			base: emptyDir, upstream: configMap, downstream: secret, guard: "secret", subtract: true,
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+		{
+			name: "upstream switches source, downstream guards a field of its source",
+			base: emptyDir, upstream: configMap, downstream: secret, guard: "secret.secretName",
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+		{
+			name: "upstream switches source, downstream guards a field of its source, subtracted",
+			base: emptyDir, upstream: configMap, downstream: secret, guard: "secret.secretName", subtract: true,
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+		{
+			name: "upstream switches source, downstream guards a field it tuned in the inherited source",
+			base: configMap, upstream: secret, downstream: optionalConfig, guard: "configMap.optional",
+			want:       map[string]any{"configMap": map[string]any{"name": "settings", "optional": true}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+			wantPaths:  []string{"configMap.name", "secret.secretName"},
+		},
+		{
+			name: "upstream switches source, downstream guards a field it tuned in the inherited source, subtracted",
+			base: configMap, upstream: secret, downstream: optionalConfig, guard: "configMap.optional", subtract: true,
+			want:       map[string]any{"configMap": map[string]any{"name": "settings", "optional": true}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+			wantPaths:  []string{"configMap.name", "secret.secretName"},
+		},
+		{
+			name: "upstream switches source, downstream tuned the inherited source, unguarded",
+			base: configMap, upstream: secret, downstream: optionalConfig,
+			want:       map[string]any{"secret": map[string]any{"secretName": "app"}},
+			wantReason: api.ConflictReasonExclusiveCleared,
+		},
+		{
+			name: "upstream changes the source downstream switched away from, unguarded",
+			base: configMap, upstream: optionalConfig, downstream: emptyDir,
+			want:       map[string]any{"configMap": map[string]any{"optional": true}},
+			wantReason: api.ConflictReasonExclusiveCleared,
+		},
+		{
+			name: "upstream changes the source downstream switched away from, downstream guards its source",
+			base: configMap, upstream: optionalConfig, downstream: emptyDir, guard: "emptyDir",
+			want:       map[string]any{"emptyDir": map[string]any{}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+		{
+			name: "upstream changes the source downstream switched away from, downstream guards its source, subtracted",
+			base: configMap, upstream: optionalConfig, downstream: emptyDir, guard: "emptyDir", subtract: true,
+			want:       map[string]any{"emptyDir": map[string]any{}},
+			wantReason: api.ConflictReasonSubtracted,
+		},
+		{
+			name: "upstream changes the source downstream switched away from, downstream guards a field of its source",
+			base: configMap, upstream: optionalConfig, downstream: sizedEmptyDir, guard: "emptyDir.sizeLimit",
+			want:       map[string]any{"emptyDir": map[string]any{"sizeLimit": "2Gi"}},
+			wantReason: api.ConflictReasonExclusiveWithheld,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			base, upstream, downstream := volume(tc.base), volume(tc.upstream), volume(tc.downstream)
+			patch, err := yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, upstream), 1, provider)
+			require.NoError(t, err)
+			var subtracted api.ResourceMutationList
+			if tc.subtract {
+				subtracted, err = yamlkit.ComputeMutations(parseCorpus(t, base), parseCorpus(t, downstream), 2, provider)
+				require.NoError(t, err)
+			}
+			var guards *yamlkit.GuardFilter
+			if tc.guard != "" {
+				guards = &yamlkit.GuardFilter{Annotations: guardTable(map[api.ResolvedPath]map[string]string{
+					api.ResolvedPath(guardedPathStart + tc.guard): {api.GuardKeyOverride: api.GuardOverrideUpstream},
+				})}
+			}
+			merged, conflicts, err := yamlkit.PatchMutationsGuarded(parseCorpus(t, downstream), nil, patch,
+				subtracted, guards, provider, nil)
+			require.NoError(t, err)
+			got, ok := merged[0].Path(volumePath).Data().(map[string]any)
+			require.True(t, ok, "the volume is a mapping")
+			delete(got, "name")
+			assert.Equal(t, tc.want, got)
+			var reasons []api.ConflictReason
+			var paths []string
+			for _, conflict := range conflicts {
+				reasons = append(reasons, conflict.Reason)
+				if conflict.Reason == tc.wantReason {
+					paths = append(paths, strings.TrimPrefix(string(conflict.Path), guardedPathStart[:len(guardedPathStart)-1]+";@0."))
+				}
+			}
+			assert.Contains(t, reasons, tc.wantReason)
+			if tc.wantPaths != nil {
+				assert.ElementsMatch(t, tc.wantPaths, paths)
+			}
+		})
+	}
+}
+
 // TestGuardedConflictSaysWhatTheTargetKeeps: a change a guard withholds is reported with the
 // target's record of the path, which carries the value it keeps, as a protected path's was. A
 // promotion preview reads it to say what the variant keeps instead of the incoming value.
@@ -2859,6 +3451,284 @@ func TestGuardHoldsALeafUnderACoarsePatch(t *testing.T) {
 	}
 }
 
+// TestHeldKeyUnderAnEmptyMap: a guard or protection on a key the target does not have yet holds
+// that key, and only that key, when the map it would go in is empty or missing. A diff records a
+// map filled where there was an empty one a key at a time; one recorded before that holds a single
+// Update of the whole map, which the merge splits, and each case is run on both.
+func TestHeldKeyUnderAnEmptyMap(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	deployment := func(metadata, spec string) string {
+		return "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: ns\n" +
+			metadata + "spec:\n  replicas: 1\n" + spec
+	}
+	const (
+		annotations    = "  annotations:\n    example.com/key: new\n    example.com/other: new\n"
+		podAnnotations = "  template:\n    metadata:\n      annotations:\n" +
+			"        example.com/key: new\n        example.com/other: new\n"
+	)
+	for _, tc := range []struct {
+		name                       string
+		base, downstream, upstream string
+		parent                     string
+		coarse                     api.ResolvedPath // the whole-map entry an older diff recorded, if any
+	}{
+		{
+			name:       "empty map",
+			base:       deployment("  annotations: {}\n", ""),
+			downstream: deployment("  annotations: {}\n", ""),
+			upstream:   deployment(annotations, ""),
+			parent:     "metadata.annotations",
+			coarse:     "metadata.annotations",
+		},
+		{
+			name:       "null map",
+			base:       deployment("  annotations: null\n", ""),
+			downstream: deployment("  annotations: null\n", ""),
+			upstream:   deployment(annotations, ""),
+			parent:     "metadata.annotations",
+			coarse:     "metadata.annotations",
+		},
+		{
+			name:       "nested map under an empty one",
+			base:       deployment("", "  template: {}\n"),
+			downstream: deployment("", "  template: {}\n"),
+			upstream:   deployment("", podAnnotations),
+			parent:     "spec.template.metadata.annotations",
+			coarse:     "spec.template",
+		},
+		{
+			name:       "empty map inside the target's own",
+			base:       deployment("", "  template: {}\n"),
+			downstream: deployment("", "  template:\n    metadata:\n      annotations: {}\n"),
+			upstream:   deployment("", podAnnotations),
+			parent:     "spec.template.metadata.annotations",
+			coarse:     "spec.template",
+		},
+		{
+			name:       "no map at all",
+			base:       deployment("", ""),
+			downstream: deployment("", ""),
+			upstream:   deployment(annotations, ""),
+			parent:     "metadata.annotations",
+		},
+	} {
+		held := api.ResolvedPath(tc.parent + ".example~1com/key")
+		protection := api.ResourceMutationList{{
+			Resource:             guardTable(nil)[0].Resource,
+			ResourceMutationInfo: api.MutationInfo{MutationType: api.MutationTypeUpdate},
+			PathMutationMap: api.MutationMap{
+				held: api.MutationInfo{MutationType: api.MutationTypeUpdate, Protected: true},
+			},
+		}}
+		guards := &yamlkit.GuardFilter{
+			Annotations: guardTable(map[api.ResolvedPath]map[string]string{
+				held: {"Override": "Upstream"},
+			}),
+		}
+		recordings := []string{"recorded"}
+		if tc.coarse != "" {
+			recordings = append(recordings, "whole map")
+		}
+		for _, hold := range []struct {
+			name       string
+			protection api.ResourceMutationList
+			guards     *yamlkit.GuardFilter
+			reason     api.ConflictReason
+		}{
+			{"guard", nil, guards, api.ConflictReasonGuarded},
+			{"protection", protection, nil, api.ConflictReasonProtectedPath},
+		} {
+			for _, recording := range recordings {
+				t.Run(tc.name+"/"+hold.name+"/"+recording, func(t *testing.T) {
+					patch, err := yamlkit.ComputeMutations(parseCorpus(t, tc.base), parseCorpus(t, tc.upstream), 1, provider)
+					require.NoError(t, err)
+					if recording == "whole map" {
+						paths := patch[0].PathMutationMap
+						for path := range paths {
+							if strings.HasPrefix(string(path), string(tc.coarse)+".") {
+								delete(paths, path)
+							}
+						}
+						paths[tc.coarse] = api.MutationInfo{MutationType: api.MutationTypeUpdate, Index: 1,
+							Value: parseCorpus(t, tc.upstream)[0].Path(string(tc.coarse)).String()}
+					}
+
+					merged, conflicts, err := yamlkit.PatchMutationsGuarded(parseCorpus(t, tc.downstream),
+						hold.protection, patch, nil, hold.guards, provider, nil)
+					require.NoError(t, err)
+					assert.False(t, merged[0].ExistsP(string(held)), "the held key is not added")
+					other := merged[0].Path(tc.parent + ".example~1com/other")
+					require.NotNil(t, other, "its sibling still lands")
+					assert.Equal(t, "new", other.Data())
+					require.Len(t, conflicts, 1)
+					assert.Equal(t, hold.reason, conflicts[0].Reason)
+					assert.Equal(t, held, conflicts[0].Path)
+				})
+			}
+		}
+	}
+}
+
+// TestSplitKeepsTheSourcesOrder: a write split around a guard leaves its merge-keyed lists in the
+// source's order, which is the order init containers run in.
+func TestSplitKeepsTheSourcesOrder(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	deployment := func(template string) string {
+		return "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n  namespace: ns\nspec:\n  template:" + template
+	}
+	upstream := deployment("\n    metadata:\n      annotations:\n        example.com/key: new\n    spec:\n" +
+		"      initContainers:\n      - name: migrate\n        image: m:1\n      - name: check\n        image: c:1\n")
+	patch, err := yamlkit.ComputeMutations(parseCorpus(t, deployment(" {}\n")), parseCorpus(t, upstream), 1, provider)
+	require.NoError(t, err)
+	guards := &yamlkit.GuardFilter{
+		Annotations: guardTable(map[api.ResolvedPath]map[string]string{
+			"spec.template.metadata.annotations.example~1com/key": {"Override": "Upstream"},
+		}),
+	}
+	for name, template := range map[string]string{
+		"empty map":     " {}\n",
+		"map with keys": "\n    metadata:\n      labels:\n        app: web\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			merged, conflicts, err := yamlkit.PatchMutationsGuarded(parseCorpus(t, deployment(template)), nil, patch,
+				nil, guards, provider, nil)
+			require.NoError(t, err)
+			assertConflictReasons(t, conflicts, []api.ConflictReason{api.ConflictReasonGuarded})
+			var got []string
+			for _, container := range merged[0].Path("spec.template.spec.initContainers").Children() {
+				got = append(got, fmt.Sprintf("%v", container.Path("name").Data()))
+			}
+			assert.Equal(t, []string{"migrate", "check"}, got)
+		})
+	}
+}
+
+// TestGuardInsideANewListElement: a guard on a field of an element the target does not have yet
+// withholds the element whole, and nothing else the source changed.
+func TestGuardInsideANewListElement(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	const logger = "spec.template.spec.containers.?name=logger"
+	upstream := baseDep()
+	upstream.Replicas = 7
+	upstream.Containers = oneContainer + sidecarContainer +
+		"        env:\n        - name: TOKEN\n          value: upstream\n"
+	upstream.PodExtra = "      volumes:\n      - name: cache\n        emptyDir: {}\n"
+	patch, err := yamlkit.ComputeMutations(parseCorpus(t, baseDep().String()),
+		parseCorpus(t, upstream.String()), 1, provider)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name                string
+		guarded             api.ResolvedPath
+		clearance           api.Clearance
+		containers, volumes int
+		withheld            string
+	}{
+		{name: "field", guarded: logger + ".image", containers: 1, volumes: 1, withheld: logger},
+		{name: "field of a nested element", guarded: logger + ".env.?name=TOKEN.value",
+			containers: 1, volumes: 1, withheld: logger},
+		{name: "list the target does not have", guarded: "spec.template.spec.volumes.?name=cache.emptyDir",
+			containers: 2, volumes: 0, withheld: "spec.template.spec.volumes.?name=cache"},
+		{name: "field the element does not have", guarded: logger + ".command", containers: 2, volumes: 1},
+		{name: "cleared", guarded: logger + ".image", containers: 2, volumes: 1,
+			clearance: api.Clearance{{
+				Key: "Override", Operator: api.ClearanceOperatorIn, Values: []string{"Upstream"},
+			}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			guards := &yamlkit.GuardFilter{
+				Annotations: guardTable(map[api.ResolvedPath]map[string]string{
+					tc.guarded: {"Override": "Upstream"},
+				}),
+				Clearance: tc.clearance,
+			}
+			merged, conflicts, err := yamlkit.PatchMutationsGuarded(parseCorpus(t, baseDep().String()),
+				nil, patch, nil, guards, provider, nil)
+			require.NoError(t, err)
+			assert.Len(t, merged[0].Path("spec.template.spec.containers").Children(), tc.containers)
+			assert.Len(t, merged[0].Path("spec.template.spec.volumes").Children(), tc.volumes)
+			assert.Equal(t, 7, merged[0].Path("spec.replicas").Data(), "unrelated changes land")
+			if tc.withheld == "" {
+				assert.Empty(t, conflicts)
+				return
+			}
+			require.Len(t, conflicts, 1)
+			assert.Equal(t, api.ConflictReasonGuarded, conflicts[0].Reason)
+			assert.Equal(t, api.ResolvedPath(tc.withheld), yamlkit.CanonicalMutationPath(conflicts[0].Path))
+		})
+	}
+}
+
+// TestGuardInsideAListWithNoMergeKey: a write that adds an element at a guarded position, or
+// replaces a list holding a guarded value, is withheld whole, and nothing else the source changed.
+func TestGuardInsideAListWithNoMergeKey(t *testing.T) {
+	provider := k8skit.NewK8sResourceProvider()
+	route := func(host string) string {
+		return "  - match: Host(`" + host + "`)\n    kind: Rule\n    services:\n    - name: " + host + "\n"
+	}
+	ingress := func(priority int, routes ...string) string {
+		out := fmt.Sprintf("apiVersion: traefik.io/v1alpha1\nkind: IngressRoute\nmetadata:\n  name: web\n"+
+			"  namespace: ns\nspec:\n  priority: %d\n", priority)
+		if len(routes) > 0 {
+			out += "  routes:\n" + strings.Join(routes, "")
+		}
+		return out
+	}
+	a, b := route("a"), route("b")
+	for _, tc := range []struct {
+		name                       string
+		base, downstream, upstream string
+		guarded                    api.ResolvedPath
+		clearance                  api.Clearance
+		want                       []string // the services the routes name, in order
+		withheld                   bool
+	}{
+		{name: "appended element", base: ingress(1, a), downstream: ingress(1, a), upstream: ingress(7, a, b),
+			guarded: "spec.routes.1.match", want: []string{"a"}, withheld: true},
+		{name: "new list", base: ingress(1), downstream: ingress(1), upstream: ingress(7, a),
+			guarded: "spec.routes.0.match", withheld: true},
+		{name: "list over the target's own", base: ingress(1), downstream: ingress(1, a), upstream: ingress(7, b),
+			guarded: "spec.routes.0.match", want: []string{"a"}, withheld: true},
+		{name: "list that keeps the guarded value", base: ingress(1), downstream: ingress(1, a),
+			upstream: ingress(7, a, b), guarded: "spec.routes.0.match", want: []string{"a", "b"}},
+		{name: "element inserted ahead of the guarded one", base: ingress(1, a), downstream: ingress(1, a),
+			upstream: ingress(7, b, a), guarded: "spec.routes.0.match", want: []string{"b", "a"}},
+		{name: "field the element does not have", base: ingress(1, a), downstream: ingress(1, a),
+			upstream: ingress(7, a, b), guarded: "spec.routes.1.middlewares", want: []string{"a", "b"}},
+		{name: "cleared", base: ingress(1, a), downstream: ingress(1, a), upstream: ingress(7, a, b),
+			guarded: "spec.routes.1.match", want: []string{"a", "b"},
+			clearance: api.Clearance{{
+				Key: "Override", Operator: api.ClearanceOperatorIn, Values: []string{"Upstream"},
+			}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			patch, err := yamlkit.ComputeMutations(parseCorpus(t, tc.base), parseCorpus(t, tc.upstream), 1, provider)
+			require.NoError(t, err)
+			table := guardTable(map[api.ResolvedPath]map[string]string{tc.guarded: {"Override": "Upstream"}})
+			table[0].Resource = api.ResourceInfo{
+				ResourceType:             "traefik.io/v1alpha1/IngressRoute",
+				ResourceName:             "ns/web",
+				ResourceNameWithoutScope: "web",
+			}
+			merged, conflicts, err := yamlkit.PatchMutationsGuarded(parseCorpus(t, tc.downstream), nil, patch, nil,
+				&yamlkit.GuardFilter{Annotations: table, Clearance: tc.clearance}, provider, nil)
+			require.NoError(t, err)
+			var got []string
+			for _, element := range merged[0].Path("spec.routes").Children() {
+				got = append(got, fmt.Sprintf("%v", element.Path("services.0.name").Data()))
+			}
+			assert.Equal(t, tc.want, got)
+			assert.Equal(t, 7, merged[0].Path("spec.priority").Data(), "unrelated changes land")
+			if !tc.withheld {
+				assert.Empty(t, conflicts)
+				return
+			}
+			require.Len(t, conflicts, 1)
+			assert.Equal(t, api.ConflictReasonGuarded, conflicts[0].Reason)
+		})
+	}
+}
+
 // TestGuardAtTheResourceLevelWithholdsEveryPathInIt is the guard half of
 // TestProtection_ResourceLevelProtectedSkipsResource: the empty-path entry is the coarsest
 // statement there is, and every path in the resource inherits it.
@@ -3093,6 +3963,16 @@ func runMergeCase(t *testing.T, c mergeCase) {
 		true, false)
 }
 
+// pathsBelow reports whether paths holds any path strictly beneath path.
+func pathsBelow(paths api.MutationMap, path api.ResolvedPath) bool {
+	for candidate := range paths {
+		if strings.HasPrefix(string(candidate), string(path)+".") {
+			return true
+		}
+	}
+	return false
+}
+
 // checkMergeProperties checks the invariants that must hold for every merge, whatever the
 // case asserted.
 //
@@ -3183,6 +4063,11 @@ func checkMergeProperties(t *testing.T, mode string, provider yamlkit.ResourcePr
 				continue
 			}
 			if _, _, touched := api.FindAncestorPath(patchPaths, yamlkit.CanonicalMutationPath(path)); touched {
+				continue
+			}
+			// A null is a removal written another way, and an upstream addition beneath a path
+			// the downstream removed lands, so it is not an override the upstream left alone.
+			if info.Value == "null\n" && pathsBelow(patchPaths, yamlkit.CanonicalMutationPath(path)) {
 				continue
 			}
 			wanted, wantedFound := dataAtPath(t, provider, downstream, resourceMutation.Resource,
@@ -3303,6 +4188,10 @@ func holdsNoneOf(got any, deleted string) bool {
 	if err != nil {
 		return false
 	}
+	// A null holds nothing: it is a removal written another way.
+	if got == nil {
+		return true
+	}
 	return holdsNoneOfData(yamlkit.StripCommentKeys(got), yamlkit.StripCommentKeys(recorded.Data()))
 }
 
@@ -3396,7 +4285,14 @@ func dataAtPath(t *testing.T, provider yamlkit.ResourceProvider, docs gaby.Conta
 // each add an annotation both end up in the merged map, so neither "the patch's value is
 // what is there now" nor "the target's value is what is there now" is true, while "both are
 // still there" is exactly what we mean by conserving a change and preserving an override.
+// A null holds nothing, so a map or list holds everything it does.
 func dataContains(got, want any) bool {
+	if want == nil {
+		switch got.(type) {
+		case map[string]any, []any:
+			return true
+		}
+	}
 	wantMap, wantIsMap := want.(map[string]any)
 	if !wantIsMap {
 		return reflect.DeepEqual(got, want)

@@ -50,10 +50,25 @@ OUTPUT
         "Index": 0,
         "Value": "Array comment\n"
       },
-      "spec.template.spec.containers.?name=nginx;@0.resources": {
-        "MutationType": "Update",
+      "spec.template.spec.containers.?name=nginx;@0.resources.limits.cpu": {
+        "MutationType": "Add",
         "Index": 0,
-        "Value": "requests:\n  cpu: 100m\n  memory: 128Mi\nlimits:\n  cpu: 250m\n  memory: 256Mi\n"
+        "Value": "250m\n"
+      },
+      "spec.template.spec.containers.?name=nginx;@0.resources.limits.memory": {
+        "MutationType": "Add",
+        "Index": 0,
+        "Value": "256Mi\n"
+      },
+      "spec.template.spec.containers.?name=nginx;@0.resources.requests.cpu": {
+        "MutationType": "Add",
+        "Index": 0,
+        "Value": "100m\n"
+      },
+      "spec.template.spec.containers.?name=nginx;@0.resources.requests.memory": {
+        "MutationType": "Add",
+        "Index": 0,
+        "Value": "128Mi\n"
       },
       "spec.template.spec.containers.?name=otel-sidecar;@1.$comment$head$": {
         "MutationType": "Delete",

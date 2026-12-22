@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"reflect"
 	"regexp"
@@ -55,7 +56,10 @@ import (
 //     across renames.
 //
 //  2. Path-level diff (ComputeMutationsForDocs): for matched resources, do a stack-based
-//     deep comparison. Maps are compared by key. Arrays whose path the resource provider
+//     deep comparison. Maps are compared by key. An empty map or a null is nothing to
+//     compare against: a map filled where there was one, or a list filled where there was
+//     a null, is recorded as added where there was nothing, and a map or list replaced by a
+//     null as removed. Arrays whose path the resource provider
 //     declares a merge key for match elements by merge-key value, and their paths use the
 //     ?key=value;@index syntax so the per-element mutation can be applied at the target
 //     element regardless of its current index. The rest are positional: elements match by
@@ -2071,11 +2075,12 @@ func appendPathForAdd(doc *gaby.YamlDoc, path string) (string, string, bool) {
 	parentSegments := segments[:len(segments)-1]
 	parentPath := JoinPathSegments(slices.Clone(parentSegments))
 	parentNode := doc.Path(parentPath)
-	if parentNode == nil {
+	if parentNode == nil || isNullNode(parentNode.YNode()) {
 		// No array there yet: the element is its first, so the array is to be created empty
 		// and the element appended to it. Setting the element's path alone would create a
 		// map keyed "0", since a missing node is created as a map. The way there has to have
-		// resolved, or the array would be created somewhere the patch did not name.
+		// resolved, or the array would be created somewhere the patch did not name. A null
+		// is no array either, and is replaced by the one created.
 		for _, segment := range parentSegments {
 			if strings.HasPrefix(segment, "?") {
 				return "", "", false
@@ -2089,6 +2094,38 @@ func appendPathForAdd(doc *gaby.YamlDoc, path string) (string, string, bool) {
 	}
 	parentSegments = append(parentSegments, strconv.Itoa(len(children)))
 	return JoinPathSegments(parentSegments), "", true
+}
+
+// missingPositionalArray returns the path of the array an Add of an element of a list with no
+// merge key is to create, when the target has none there, or a null: the first element of a list
+// the target removed, or never had. As in appendPathForAdd, setting the element's path alone would
+// create a map keyed by its index.
+func missingPositionalArray(doc *gaby.YamlDoc, resolvedPath string, unresolvedPath api.ResolvedPath) (string, bool) {
+	unresolvedSegments := gaby.DotPathToSlice(string(unresolvedPath))
+	if len(unresolvedSegments) < 2 {
+		return "", false
+	}
+	if last := unresolvedSegments[len(unresolvedSegments)-1]; strings.HasPrefix(last, "?") && !segmentIsAnchor(last) {
+		return "", false
+	}
+	segments := gaby.DotPathToSlice(resolvedPath)
+	if len(segments) < 2 {
+		return "", false
+	}
+	if _, err := strconv.Atoi(segments[len(segments)-1]); err != nil {
+		return "", false
+	}
+	parentSegments := segments[:len(segments)-1]
+	for _, segment := range parentSegments {
+		if strings.HasPrefix(segment, "?") {
+			return "", false
+		}
+	}
+	arrayPath := JoinPathSegments(slices.Clone(parentSegments))
+	if parent := doc.Path(arrayPath); parent != nil && !isNullNode(parent.YNode()) {
+		return "", false
+	}
+	return arrayPath, true
 }
 
 // CanonicalMutationPath drops the positional fallback from every associative segment of a
@@ -2290,16 +2327,23 @@ func arrayIndexBeyondEnd(doc *gaby.YamlDoc, resolvedPath string, allowAppend boo
 			return "", false, false
 		}
 		node := parentNode.YNode()
-		if node == nil || node.Kind != yaml.SequenceNode {
+		// A null holds no elements, as an empty list holds none: a target that emptied a list
+		// by nulling it has nothing at any index, as one that removed it has not.
+		length := 0
+		switch {
+		case isNullNode(node):
+		case node == nil || node.Kind != yaml.SequenceNode:
 			continue
+		default:
+			length = len(node.Content)
 		}
-		if index < len(node.Content) || (canAppendHere && index == len(node.Content)) {
+		if index < length || (canAppendHere && index == length) {
 			continue
 		}
 		if !canAppendHere {
 			return "", false, true
 		}
-		return JoinPathSegments(append(slices.Clone(segments[:i]), strconv.Itoa(len(node.Content)))), true, true
+		return JoinPathSegments(append(slices.Clone(segments[:i]), strconv.Itoa(length))), true, true
 	}
 	return "", false, false
 }
@@ -2600,6 +2644,16 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 
 		if len(modifiedChildren) > 0 {
 			if len(previousChildren) == 0 {
+				// A map filled where there was an empty map or a null is recorded as one
+				// added where there was nothing, a key at a time (see recordAddedSubtree),
+				// so each side owns only the keys it added, and a target without the map
+				// gets it created. Recorded whole, the side that filled it owned every key,
+				// and the change had nowhere to land in a target that had removed it.
+				if path != "" && holdsNothing(previousDoc) {
+					recordAddedSubtree(path, modifiedDoc, functionIndex, pathMutationMap, mergeKeyLookup, arrayOrders)
+					recorder.record(path, location, api.DiffChangeTypeUpdate, previousDoc, modifiedDoc, "")
+					continue // process next stack element
+				}
 				// modifiedDoc is a map, but previousDoc is not a map, though it exists.
 				// The path's contents have completely changed in this case.
 				pathMutationMap[api.ResolvedPath(path)] = api.MutationInfo{
@@ -2714,6 +2768,13 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 			}
 
 			if modifiedDoc.IsArray() && !previousDoc.IsArray() {
+				// A list filled where there was a null is recorded as one added where there
+				// was nothing, as a map is above.
+				if path != "" && isNullNode(previousDoc.YNode()) {
+					recordAddedSubtree(path, modifiedDoc, functionIndex, pathMutationMap, mergeKeyLookup, arrayOrders)
+					recorder.record(path, location, api.DiffChangeTypeUpdate, previousDoc, modifiedDoc, "")
+					continue // process next stack element
+				}
 				// modifiedDoc is an array, but previousDoc is not an array, though it exists.
 				// The path's contents have completely changed in this case.
 				pathMutationMap[api.ResolvedPath(path)] = api.MutationInfo{
@@ -3148,6 +3209,19 @@ func computeMutationsForDocs(rootPath string, rootLocation diffLocation, previou
 				}
 			}
 		} else {
+			// A map or list replaced by a null is recorded as removed, the mirror of one filled
+			// where there was a null: a Delete holding what it held, so what only the target
+			// has stays, as it does when the field is taken out (see removeRecordedEntries).
+			// Recorded as a change of the whole value to null, it took the target's with it.
+			if path != "" && isNullNode(modifiedDoc.YNode()) && isContainerNode(previousDoc.YNode()) {
+				pathMutationMap[api.ResolvedPath(path)] = api.MutationInfo{
+					MutationType: api.MutationTypeDelete,
+					Index:        functionIndex,
+					Value:        previousDoc.WithoutComments(item.element).String(), // deleted data
+				}
+				recorder.record(path, location, api.DiffChangeTypeUpdate, previousDoc, modifiedDoc, "")
+				continue
+			}
 			// modifiedDoc must be a value. Compare the contents, without the comments that are
 			// compared at paths of their own.
 			if sameScalarNode(previousDoc, modifiedDoc, item.element) {
@@ -4583,6 +4657,46 @@ type exclusiveTouch struct {
 	source    api.MutationInfo
 }
 
+// exclusiveRemovals records what a patch removed inside union members: each Delete, and each
+// member as the document held it before the first of them, keyed by the member's resolved path.
+// A target that keeps a member against the patch's switch to another keeps it whole: the
+// removals are part of the switch, so they are undone with the patch's writes into the other
+// member, and reported the same way.
+type exclusiveRemovals struct {
+	touches []exclusiveTouch
+	before  map[string]*gaby.YamlDoc
+}
+
+// note records a Delete the patch is about to apply inside a member.
+func (r *exclusiveRemovals) note(doc *gaby.YamlDoc, touch exclusiveTouch) {
+	r.touches = append(r.touches, touch)
+	memberPath := touch.groupPath + "." + touch.member
+	if _, seen := r.before[memberPath]; seen {
+		return
+	}
+	if r.before == nil {
+		r.before = map[string]*gaby.YamlDoc{}
+	}
+	if current := doc.Path(memberPath); current != nil {
+		r.before[memberPath] = current.DeepCopy()
+	}
+}
+
+// restore puts back a member the target keeps as it was before the patch removed anything from
+// it, and reports each removal as withheld.
+func (r *exclusiveRemovals) restore(group *gaby.YamlDoc, groupPath, member string,
+	resource api.ResourceInfo) api.MutationConflictList {
+	before := r.before[groupPath+"."+member]
+	if before == nil {
+		return nil
+	}
+	if _, err := group.SetDocP(before, member); err != nil {
+		slog.Info("error restoring exclusive field", "path", groupPath, "member", member, "error", err)
+		return nil
+	}
+	return withheldWriteConflicts(r.touches, groupPath, member, resource)
+}
+
 // findExclusiveTouch reports whether a path writes into a union, and which part of it. Every
 // prefix of the path is a candidate for the object holding the union, so a write anywhere
 // under a member — `volumes.0.configMap.name`, not just `volumes.0.configMap` — counts as
@@ -4649,10 +4763,11 @@ type pathOwnership func(canonicalPath, resolvedPath string) bool
 // than overriding them:
 //
 //   - If the target owns another member — it chose that volume source, and the choice is
-//     recorded at the member itself rather than somewhere beneath it — the patch's member is
-//     withheld and reported as ExclusiveWithheld. That is an ordinary conflict: the source
-//     wanted a change and did not get it, and applying it later performs the switch, because
-//     replayed on its own there is no ownership left to withhold it.
+//     recorded at the member itself, or a guard holds something under it (see ownedMember) —
+//     the patch's member is withheld and reported as ExclusiveWithheld, and so is anything the
+//     patch removed from the member the target keeps, which is put back as it was. That is an
+//     ordinary conflict: the source wanted a change and did not get it, and applying it later
+//     performs the switch, because replayed on its own there is no ownership left to withhold it.
 //   - Otherwise the patch's member stands and the others are cleared, reported as
 //     ExclusiveCleared with the removed value.
 //
@@ -4661,8 +4776,8 @@ type pathOwnership func(canonicalPath, resolvedPath string) bool
 // there is no arrangement that keeps both — and ownership of the discriminator itself has
 // already had its say through the ordinary protection filter, which is what decides whether
 // the patch's `type` change applied at all.
-func clearExclusiveSiblings(doc *gaby.YamlDoc, touches []exclusiveTouch, resource api.ResourceInfo,
-	lookup ExclusiveFieldsLookup, targetOwns pathOwnership) api.MutationConflictList {
+func clearExclusiveSiblings(doc *gaby.YamlDoc, touches []exclusiveTouch, removals *exclusiveRemovals,
+	resource api.ResourceInfo, lookup ExclusiveFieldsLookup, targetOwns pathOwnership) api.MutationConflictList {
 	if len(touches) == 0 || lookup == nil {
 		return nil
 	}
@@ -4698,6 +4813,7 @@ func clearExclusiveSiblings(doc *gaby.YamlDoc, touches []exclusiveTouch, resourc
 			// The target chose a different member. Its choice stands, and what the
 			// patch wrote is what goes.
 			keep, withheld = owned, touch.member
+			conflicts = append(conflicts, removals.restore(group, touch.groupPath, keep, resource)...)
 		}
 
 		for _, member := range fields.Members {
@@ -4762,7 +4878,8 @@ func withheldWriteConflicts(touches []exclusiveTouch, groupPath, member string,
 // The claim has to be on the member itself, not on something under it. A target that switched
 // its volume from a configMap to an emptyDir has a record at the emptyDir; a target that only
 // tuned a field inside the member it inherited has one further down, and tuning a knob is not
-// choosing the source.
+// choosing the source. A guard is the exception: one under the member holds it, because clearing
+// the member would remove the guarded value (see targetOwns in applyPathMutations).
 func ownedMember(group *gaby.YamlDoc, fields ExclusiveFields, touch exclusiveTouch,
 	targetOwns pathOwnership) string {
 	if targetOwns == nil {
@@ -4809,10 +4926,14 @@ func ownedMember(group *gaby.YamlDoc, fields ExclusiveFields, touch exclusiveTou
 //
 // It only runs where it can matter: the target has a protected path strictly below the entry
 // and holds a mapping there.
+//
+// The order of each merge-keyed list in what it splits is recorded in splitOrders, since the
+// leaves are applied in path order, which sorts a list's elements by merge key.
 func expandCoarsePatchEntries(doc *gaby.YamlDoc, entries []api.MutationMapEntry,
 	canonicalProtection, storedProtection api.MutationMap,
 	resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
-	mergeKeyLookup MergeKeyLookup, resource api.ResourceInfo, digests elementDigests) ([]api.MutationMapEntry, api.MutationConflictList) {
+	mergeKeyLookup MergeKeyLookup, resource api.ResourceInfo, digests elementDigests,
+	splitOrders api.ArrayOrderMap) ([]api.MutationMapEntry, api.MutationConflictList) {
 	expanded := make([]api.MutationMapEntry, 0, len(entries))
 	var conflicts api.MutationConflictList
 	for _, entry := range entries {
@@ -4824,8 +4945,12 @@ func expandCoarsePatchEntries(doc *gaby.YamlDoc, entries []api.MutationMapEntry,
 			conflicts = append(conflicts, listConflicts...)
 			continue
 		}
+		if conflict := guardedElementAdd(doc, entry, resourceGuards, clearance, resource, digests); conflict != nil {
+			conflicts = append(conflicts, *conflict)
+			continue
+		}
 		leaves := coarseEntryLeaves(doc, entry, canonicalProtection, storedProtection,
-			resourceGuards, clearance, mergeKeyLookup, digests)
+			resourceGuards, clearance, mergeKeyLookup, digests, splitOrders)
 		if leaves == nil {
 			expanded = append(expanded, entry)
 			continue
@@ -4845,7 +4970,8 @@ func expandCoarsePatchEntries(doc *gaby.YamlDoc, entries []api.MutationMapEntry,
 				continue
 			}
 			deeper, deeperConflicts := expandCoarsePatchEntries(doc, []api.MutationMapEntry{leaf},
-				canonicalProtection, storedProtection, resourceGuards, clearance, mergeKeyLookup, resource, digests)
+				canonicalProtection, storedProtection, resourceGuards, clearance, mergeKeyLookup, resource, digests,
+				splitOrders)
 			expanded = append(expanded, deeper...)
 			conflicts = append(conflicts, deeperConflicts...)
 		}
@@ -4961,6 +5087,87 @@ func deleteListWhole(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 		})
 	}
 	return true, conflicts, true
+}
+
+// guardedElementAdd returns the conflict for a write that cannot be split into leaves, when it
+// would change what a guarded path under it holds and the operation is not cleared for the guard:
+// the Add of a list element the target does not have, or a write of a whole list. It is withheld
+// whole, as deleteListWhole keeps a list whole, since an element without the guarded field would
+// be malformed. It returns nil for one guarded at its own path or above, which the patch loop
+// withholds.
+//
+// An element of a list with no merge key is named by position, so a guard on one that does not
+// exist yet holds an element added at that position past the end of the target's list. One
+// inserted ahead of an existing element is not what a guard at its position is about.
+func guardedElementAdd(doc *gaby.YamlDoc, entry api.MutationMapEntry,
+	resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
+	resource api.ResourceInfo, digests elementDigests) *api.MutationConflict {
+	mutationType := entry.MutationInfo.MutationType
+	if resourceGuards == nil || mutationType == api.MutationTypeDelete || mutationType == api.MutationTypeNone {
+		return nil
+	}
+	isAdd := mutationType == api.MutationTypeAdd
+	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), isAdd, nil, digests, nil)
+	canonicalPath := CanonicalMutationPath(entry.Path)
+	positionalPath := api.ResolvedPath(positionalForm(string(canonicalPath), resolvedPath))
+	if !guardsBelow(resourceGuards, clearance, positionalPath) {
+		return nil
+	}
+	if admitted, _ := clearance.Admits(guardsAt(resourceGuards, canonicalPath, positionalPath)); !admitted {
+		return nil
+	}
+	value, err := gaby.ParseYAML([]byte(entry.MutationInfo.Value))
+	if err != nil {
+		return nil
+	}
+	var target *gaby.YamlDoc
+	if resolved {
+		target = doc.Path(resolvedPath)
+	}
+	if isAdd && pathNamesListElement(string(entry.Path)) {
+		// An element the target has splits into its leaves, or is one this goes in ahead of.
+		if target != nil {
+			return nil
+		}
+	} else if !value.IsArray() {
+		return nil
+	}
+
+	at := func(node *gaby.YamlDoc, relative string) *gaby.YamlDoc {
+		if node == nil {
+			return nil
+		}
+		path, found := ResolveAssociativeSegments(node, relative)
+		if !found {
+			return nil
+		}
+		return node.Path(path)
+	}
+	changes := func(guarded api.ResolvedPath) bool {
+		relative := strings.TrimPrefix(string(guarded), string(positionalPath)+".")
+		// The table holds a key that names an element by content in its positional form too.
+		if hasAnchorSegment(relative) {
+			return false
+		}
+		before, after := at(target, relative), at(value, relative)
+		if before == nil || after == nil {
+			return before != after
+		}
+		return !reflect.DeepEqual(before.Data(), after.Data())
+	}
+	guardedPath, withheld, found := withheldGuardBelow(resourceGuards, clearance, positionalPath, changes)
+	if !found {
+		return nil
+	}
+	return &api.MutationConflict{
+		Reason:   api.ConflictReasonGuarded,
+		Resource: resource,
+		Path:     entry.Path,
+		Source:   *entry.MutationInfo,
+		Guard:    &withheld,
+		Guards:   clearance.Withheld(resourceGuards.GuardsForPath(guardedPath)),
+		Details:  api.WithheldGuardDetails(withheld),
+	}
 }
 
 // removeRecordedEntries removes from target, a map or a list a patch deletes, the entries the
@@ -5113,6 +5320,42 @@ func isEmptyContainerNode(node *yaml.Node) bool {
 	return node != nil && (node.Kind == yaml.MappingNode || node.Kind == yaml.SequenceNode) && len(node.Content) == 0
 }
 
+// isNullNode reports whether a node is a null, written or empty.
+func isNullNode(node *yaml.Node) bool {
+	node = unwrapDocumentNode(node)
+	return node != nil && node.Kind == yaml.ScalarNode && node.Tag == yaml.NodeTagNull
+}
+
+// holdsNothing reports whether a document is an empty map or a null: a value something can be
+// added to as if it were absent. A Helm chart renders "annotations: {}" or "tolerations: null"
+// whether or not it sets anything.
+func holdsNothing(doc *gaby.YamlDoc) bool {
+	if doc == nil {
+		return true
+	}
+	node := unwrapDocumentNode(doc.YNode())
+	return isNullNode(node) || (node != nil && node.Kind == yaml.MappingNode && len(node.Content) == 0)
+}
+
+// isContainerNode reports whether a node is a map or a list.
+func isContainerNode(node *yaml.Node) bool {
+	node = unwrapDocumentNode(node)
+	return node != nil && (node.Kind == yaml.MappingNode || node.Kind == yaml.SequenceNode)
+}
+
+// sameContainerKind reports whether two nodes are both maps or both lists, so one can be merged
+// into the other.
+func sameContainerKind(a, b *yaml.Node) bool {
+	return isContainerNode(a) && isContainerNode(b) && unwrapDocumentNode(a).Kind == unwrapDocumentNode(b).Kind
+}
+
+// valueHoldsChildren reports whether a recorded value is a map or a list, which paths beneath it
+// can be in.
+func valueHoldsChildren(value string) bool {
+	doc, err := gaby.ParseYAML([]byte(value))
+	return err == nil && doc != nil && isContainerNode(doc.YNode())
+}
+
 // isListElement reports whether a resolved path names an element of a list in the document.
 func isListElement(doc *gaby.YamlDoc, resolvedPath string) bool {
 	segments := gaby.DotPathToSlice(resolvedPath)
@@ -5127,14 +5370,22 @@ func isListElement(doc *gaby.YamlDoc, resolvedPath string) bool {
 }
 
 // coarseEntryLeaves returns the per-leaf entries an entry breaks into, or nil to leave it
-// whole.
+// whole, and records the order of the merge-keyed lists in it in splitOrders.
 func coarseEntryLeaves(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 	canonicalProtection, storedProtection api.MutationMap,
 	resourceGuards *api.ResourcePathAnnotations, clearance api.Clearance,
-	mergeKeyLookup MergeKeyLookup, digests elementDigests) []api.MutationMapEntry {
+	mergeKeyLookup MergeKeyLookup, digests elementDigests, splitOrders api.ArrayOrderMap) []api.MutationMapEntry {
 	resolvedPath, resolved := resolveAssociativeSegments(doc, string(entry.Path), false, nil, digests, nil)
 	if !resolved {
 		return nil
+	}
+	// The Add of an element named by position goes in ahead of the element there, which is not
+	// the one it writes, so there is nothing to split it against.
+	if segments := gaby.DotPathToSlice(string(entry.Path)); entry.MutationInfo.MutationType == api.MutationTypeAdd &&
+		isListElement(doc, resolvedPath) {
+		if last := segments[len(segments)-1]; !strings.HasPrefix(last, "?") || segmentIsAnchor(last) {
+			return nil
+		}
 	}
 	canonicalPath := CanonicalMutationPath(entry.Path)
 	positionalPath := api.ResolvedPath(positionalForm(string(canonicalPath), resolvedPath))
@@ -5145,8 +5396,10 @@ func coarseEntryLeaves(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 		!guardsBelow(resourceGuards, clearance, positionalPath) {
 		return nil
 	}
+	// A null holds nothing, as an empty map does, and splits the same way: the diff against it
+	// records each key of the value as an addition.
 	target := doc.Path(resolvedPath)
-	if !isMappingDoc(target) {
+	if !isMappingDoc(target) && (target == nil || !isNullNode(target.YNode())) {
 		return nil
 	}
 
@@ -5166,7 +5419,7 @@ func coarseEntryLeaves(doc *gaby.YamlDoc, entry api.MutationMapEntry,
 
 	subMap := api.MutationMap{}
 	ComputeMutationsForDocs(string(entry.Path), target, value, entry.MutationInfo.Index,
-		subMap, mergeKeyLookup, nil, nil)
+		subMap, mergeKeyLookup, splitOrders, nil)
 	if len(subMap) == 0 {
 		return nil
 	}
@@ -5292,6 +5545,7 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 	var conflicts api.MutationConflictList
 	var arrayElementOps []arrayElementOp
 	var exclusiveTouches []exclusiveTouch
+	var exclusiveDeletes exclusiveRemovals
 	comments := newPatchComments(doc)
 
 	// Protection is looked up on canonical paths. The stored MutationSources record a
@@ -5324,7 +5578,10 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 	// subtraction is in play -- a mutation of the target's own at the path. Only the
 	// exclusive-field rules consult it; every other filter is already expressed as protection
 	// or as the guard filter. A guarded member counts because the merge cannot clear it: the
-	// guard filter would withhold its removal, and the union would end with two members.
+	// guard filter would withhold its removal, and the union would end with two members. A
+	// guard anywhere under the member counts too, as it holds an ordinary Delete of the member:
+	// clearing the member removes the guarded value with it. `cub unit update --guard` records
+	// a switch of source that way, on the fields the edit set rather than on the member.
 	var canonicalSubtracted api.MutationMap
 	if len(mutationsSubtracted) > 0 {
 		canonicalSubtracted, _ = canonicalMutationMap(mutationsSubtracted)
@@ -5334,6 +5591,10 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 			guardsHere := guardsAt(resourceGuards, api.ResolvedPath(canonicalPath),
 				api.ResolvedPath(positionalForm(canonicalPath, resolvedPath)))
 			if admitted, _ := clearance.Admits(guardsHere); !admitted {
+				return true
+			}
+			if guardsBelow(resourceGuards, clearance, api.ResolvedPath(canonicalPath)) ||
+				guardsBelow(resourceGuards, clearance, api.ResolvedPath(positionalForm(canonicalPath, resolvedPath))) {
 				return true
 			}
 		}
@@ -5377,10 +5638,16 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 	}
 	if hasProtection || resourceGuards != nil {
 		var expansionConflicts api.MutationConflictList
+		splitOrders := api.ArrayOrderMap{}
 		// The expansion only reads the target, which the patch has not yet changed.
 		sorted, expansionConflicts = expandCoarsePatchEntries(doc, sorted, canonicalProtection,
-			storedProtection, resourceGuards, clearance, mergeKeyLookup, resource, newElementDigests())
+			storedProtection, resourceGuards, clearance, mergeKeyLookup, resource, newElementDigests(), splitOrders)
 		conflicts = append(conflicts, expansionConflicts...)
+		if len(splitOrders) > 0 {
+			// The patch's own order for a list wins over one the split recorded.
+			maps.Copy(splitOrders, arrayOrders)
+			arrayOrders = splitOrders
+		}
 	}
 	patches := make([]api.MutationMapEntry, 0, len(sorted))
 	for _, entry := range sorted {
@@ -5442,6 +5709,10 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 					Source:   *patchMutation,
 				})
 				continue
+			}
+		} else if patchMutation.MutationType == api.MutationTypeAdd {
+			if arrayPath, ok := missingPositionalArray(doc, resolvedPath, patches[i].Path); ok {
+				missingArray = arrayPath
 			}
 		}
 		// Check for patches that conflict with the target's protection. A coarse entry covering a
@@ -5510,12 +5781,15 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 		}
 		// Note what the patch writes into a union, so its siblings can be cleared once
 		// the whole patch has been applied. A Delete removes a member rather than
-		// choosing one, so it is not a touch.
-		if patchMutation.MutationType != api.MutationTypeDelete {
-			if touch, ok := findExclusiveTouch(patches[i].Path, string(patchPath), exclusiveLookup); ok {
-				touch.patchPath = patches[i].Path
-				touch.source = *patchMutation
+		// choosing one, so it is not a touch; it is noted as a removal, which a target
+		// that keeps the member against the patch's switch keeps it from.
+		if touch, ok := findExclusiveTouch(patches[i].Path, string(patchPath), exclusiveLookup); ok {
+			touch.patchPath = patches[i].Path
+			touch.source = *patchMutation
+			if patchMutation.MutationType != api.MutationTypeDelete {
 				exclusiveTouches = append(exclusiveTouches, touch)
+			} else if touch.member != "" {
+				exclusiveDeletes.note(doc, touch)
 			}
 		}
 
@@ -5602,6 +5876,13 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 				errs = append(errs, fmt.Errorf("error parsing value at path %s: %w", patchPath, err))
 			}
 			comments.convertValue(valueString, valueDoc)
+			// A null added where the target has grown a map or list of its own adds nothing
+			// to it, as an empty map would add nothing.
+			if current := doc.Path(string(patchPath)); patchMutation.MutationType == api.MutationTypeAdd &&
+				valueDoc != nil && isNullNode(valueDoc.YNode()) && current != nil &&
+				isContainerNode(current.YNode()) {
+				continue
+			}
 			// An Add says the path did not exist in the configuration the patch was
 			// computed against. It says nothing about the target, which may have grown
 			// a map of its own at the same path — both sides adding annotations, or
@@ -5695,11 +5976,27 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 				} else if updatedField := doc.Path(string(patchPath)); updatedField != nil {
 					updatedField.KeepComments(existing)
 				}
-			} else {
+			} else if current := doc.Path(string(patchPath)); current != nil &&
+				sameContainerKind(current.YNode(), ynode) {
 				// For complex objects (maps/lists), use merge to preserve nested comments
 				err = doc.MergeDocP(valueDoc, string(patchPath))
 				if err != nil {
 					errs = append(errs, fmt.Errorf("error merging value at path %s: %w", patchPath, err))
+				}
+			} else {
+				// The target has no map or list there to merge into: it removed the field,
+				// or holds a null or a value of another kind. The value is set, as a
+				// scalar's is, keeping the comments on the node it replaces.
+				var existing *yaml.Node
+				if current != nil {
+					existingCopy := *current.YNode()
+					existing = &existingCopy
+				}
+				_, err = doc.SetDocExpandP(valueDoc, string(patchPath))
+				if err != nil {
+					errs = append(errs, fmt.Errorf("error setting value at path %s: %w", patchPath, err))
+				} else if updatedField := doc.Path(string(patchPath)); updatedField != nil && existing != nil {
+					updatedField.KeepComments(existing)
 				}
 			}
 		case api.MutationTypeDelete:
@@ -5736,7 +6033,7 @@ func applyPathMutations(doc *gaby.YamlDoc, pathMutationMap api.MutationMap,
 	// Clear the siblings of any union member the patch set. This runs after the element
 	// ops so the paths it works with are the ones the merged document actually has.
 	conflicts = append(conflicts,
-		clearExclusiveSiblings(doc, exclusiveTouches, resource, exclusiveLookup, targetOwns)...)
+		clearExclusiveSiblings(doc, exclusiveTouches, &exclusiveDeletes, resource, exclusiveLookup, targetOwns)...)
 
 	// Rename pass: for each (arrayPath, oldKey -> newKey) in arrayElementAliases,
 	// find the array element whose merge-key value is oldKey at arrayPath in the
@@ -6325,7 +6622,23 @@ func SubtractMutations(identifier api.ResourceIdentifier, mutations, subtractMut
 				// Keep the mutation path and add the subtractMutation paths that override it.
 				// Since PatchMutations processes paths from least specific to most specific,
 				// the subtractMutation's more specific paths will override the mutation's value.
-				newMutation.PathMutationMap[path] = pathMutation
+				//
+				// A value with nowhere to hold them, such as a scalar or a null where the target
+				// changed something inside a map, is left out: the target's changes keep the map
+				// or list, and the source's change is reported, as one the target overrode.
+				// Written first, it replaced the map, and the target's changes had no map to go in.
+				if valueHoldsChildren(pathMutation.Value) {
+					newMutation.PathMutationMap[path] = pathMutation
+				} else {
+					childMutCopy := subtractCanonicalMap[childPaths[0]]
+					conflicts = append(conflicts, api.MutationConflict{
+						Reason:   api.ConflictReasonSubtracted,
+						Resource: mutation.Resource,
+						Path:     path,
+						Source:   pathMutation,
+						Target:   &childMutCopy,
+					})
+				}
 				for _, childPath := range childPaths {
 					newMutation.PathMutationMap[subtractOriginalPaths[childPath]] = subtractCanonicalMap[childPath]
 				}
