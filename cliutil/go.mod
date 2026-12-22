@@ -49,7 +49,6 @@ require (
 )
 
 replace (
-
 	// Fix CVE-2022-28948
 	gopkg.in/yaml.v3 => gopkg.in/yaml.v3 v3.0.1
 

@@ -48,7 +48,6 @@ require (
 	sigs.k8s.io/kustomize/kyaml v0.20.1 // indirect
 )
 
-
 // go.yaml.in/yaml/v3 with two emitter fixes that v3 does not take: a folded block scalar no longer
 // gains a blank line before a more-indented line each time it is written, and the event queue no
 // longer grows to hold the whole stream. See https://github.com/confighub/go-yaml/tree/confighub-v3.
