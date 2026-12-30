@@ -137,10 +137,10 @@ Pass --no-placeholder-gate to skip the Trigger; the target is wired either way.
 By default nothing cub wires into Argo CD deletes anything: a deployment whose
 Application Unit is removed from the apps Space keeps running, so a bad or
 empty Release can never take workloads down. --prune opts the cluster into
-removal: the root Application prunes an Application whose Unit is gone, and
-"cub variant create --target" gives each deployment's Application prune and
-Argo's resources finalizer, so removing the Unit removes what the deployment
-deployed. --prune is recorded on the OCI target, so it covers deployments
+removal: the root Application prunes an Application whose Unit is gone, which
+deletes what the deployment deployed, since each deployment's Application has
+Argo's resources finalizer, and "cub variant create --target" gives each
+Application prune. --prune is recorded on the OCI target, so it covers deployments
 created later; it does not change Applications that already exist.
 
 A cluster is wired to one ConfigHub at a time: attach refuses a cluster whose

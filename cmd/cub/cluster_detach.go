@@ -101,10 +101,11 @@ func clusterDetachRun(out io.Writer, name string, force, deleteConfig bool) erro
 //
 // What came from the apps Space is deleted so the controller orphans what it
 // deployed instead of deleting it. With Argo CD, the Applications' finalizers
-// are stripped: the root Application carries resources-finalizer, and a plain
-// delete of it would CASCADE through every child Application and everything
-// they deployed — stripping it first is the single most consequential step
-// here. With Sveltos, each ClusterProfile is set to LeavePolicies; with Flux,
+// are stripped, the root's too: a cluster attached by an earlier cub has a root
+// with the resources finalizer, and a plain delete of it would CASCADE through
+// every child Application and everything they deployed. The root goes first, so
+// its self-heal cannot put a child's finalizer back.
+// With Sveltos, each ClusterProfile is set to LeavePolicies; with Flux,
 // each Kustomization is suspended, which also keeps a pruning root from
 // deleting the children. k8sbot is the exception: it is cub's own bot, its
 // identity is the cluster's service account, and a bot left behind without a

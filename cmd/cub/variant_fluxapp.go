@@ -6,9 +6,11 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
+	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/google/uuid"
 )
 
@@ -120,52 +122,79 @@ func createVariantFluxApp(out io.Writer, target *goclientnew.Target, variantSpac
 
 // deleteVariantFluxApp is the inverse of createVariantFluxApp, run by `cub
 // variant delete` (see deleteVariantClusterApp) before it deletes the variant
-// Space: the Flux counterpart of deleteVariantArgoApp.
+// Space: the Flux counterpart of deleteVariantArgoApp. Like it, it writes only
+// to ConfigHub.
 //
-// The Unit is removed from the apps Space and the Release republished, so the
-// root Kustomization stops applying the deployment. A root with prune then
-// deletes the deployment's OCIRepository and Kustomization itself, and one
-// without leaves them, to be deleted here. Either way, whether what the
-// deployment applied goes too is up to its Kustomization: it is set to prune
-// (cascade) or suspended (--orphan) before the publish, because a pruning root
-// deletes it as soon as it applies the Release.
+// A root with prune deletes the deployment's OCIRepository and Kustomization
+// when it applies the Release without them, and the Kustomization's own prune
+// then decides whether what it applied goes too. So with --orphan the first run
+// releases the Unit with prune off and stops, for the person to check that the
+// root has applied it, and the next one removes the Unit.
 //
-// Without the cluster's kubeconfig the Unit is still removed and the user is
-// told what is left in the cluster.
+// A root without prune leaves both objects, so the person is told how to delete
+// them, on stderr as for Argo CD.
 func deleteVariantFluxApp(out io.Writer, app *variantClusterApp, cascade bool) error {
+	const kind = "Flux OCIRepository and Kustomization"
 	rootPrunes := app.target.Annotations[clusterAnnotationPrune] == "true"
-	if !app.inCluster && !cascade && rootPrunes {
-		return fmt.Errorf("cluster %q prunes Kustomizations, so without its kubeconfig (%s) the Kustomization %q cannot be kept from deleting what it applied; run this where the cluster was brought up, or drop --orphan",
-			app.clusterName, app.kubeconfigPath, app.name)
-	}
-
-	if app.inCluster {
-		if _, err := clusterFluxSetCascade(ctx, app.kubeconfigPath, app.name, cascade); err != nil {
+	if !cascade && rootPrunes {
+		released, err := app.releaseForDelete(out, kind, "turn prune off", withoutFluxPrune)
+		if err != nil {
 			return err
 		}
+		if released {
+			return fmt.Errorf("variant %[1]s is not deleted yet: Kustomization %[1]q was released with prune off, which has to reach cluster %[2]q before the delete is run again: while prune is on there, the delete also deletes what %[1]q applied. Once root Kustomization %[3]q has applied the Release, check that this prints false:\n"+
+				"  kubectl get kustomization %[1]s -n %[4]s -o jsonpath='{.spec.prune}'\n"+
+				"Then run the delete again.",
+				app.name, app.clusterName, clusterFluxRootName, clusterFluxNamespace)
+		}
 	}
-	if err := app.removeUnit(out, "Flux OCIRepository and Kustomization"); err != nil {
+	if err := app.removeUnit(out, kind); err != nil {
 		return err
 	}
-
-	if !app.inCluster {
-		fmt.Fprintf(out, "No kubeconfig for cluster %q at %s, so Flux Kustomization %q is left to the cluster.\n", app.clusterName, app.kubeconfigPath, app.name)
-		if rootPrunes {
-			fmt.Fprintln(out, "Its root Kustomization prunes it on its next reconciliation, with what it applied if it prunes.")
-		} else {
-			fmt.Fprintf(out, "Its root Kustomization does not prune, so remove it, with what it applied, where the cluster is reachable:\n"+
-				"  kubectl patch kustomization %[1]s -n %[2]s --type merge -p '{\"spec\":{\"prune\":true,\"suspend\":false}}'\n"+
-				"  kubectl delete kustomization %[1]s -n %[2]s\n"+
-				"  kubectl delete ocirepository %[1]s -n %[2]s\n",
-				app.name, clusterFluxNamespace)
+	if rootPrunes {
+		what := "with what it applied if it has prune"
+		if !cascade {
+			what = "leaving what it applied running unless it still has prune on"
 		}
+		fmt.Fprintf(out, "Root Kustomization %q deletes Kustomization %q when it applies the new Release, %s.\n", clusterFluxRootName, app.name, what)
 		return nil
 	}
 
-	fmt.Fprintf(out, "Waiting for root Kustomization %q to release Kustomization %q (timeout %s)...\n", clusterFluxRootName, app.name, variantClusterRootWait)
-	if err := clusterFluxWaitRootReleased(ctx, app.kubeconfigPath, app.name, variantClusterRootWait); err != nil {
-		return fmt.Errorf("%w; run the delete again once it has", err)
+	what := "with what it applied"
+	if !cascade {
+		what = "leaving what it applied running"
 	}
-	_, err := clusterFluxDeleteDeployment(ctx, app.kubeconfigPath, app.name, cascade, out)
-	return err
+	fmt.Fprintf(os.Stderr, "Kustomization %[1]q and what it applied are still running in cluster %[2]q, whose root Kustomization does not prune.\n"+
+		"Once root Kustomization %[3]q has applied the new Release, delete it, %[4]s:\n"+
+		"  kubectl patch kustomization %[1]s -n %[5]s --type merge -p '{\"spec\":{\"prune\":%[6]t,\"suspend\":false}}'\n"+
+		"  kubectl delete kustomization %[1]s -n %[5]s\n"+
+		"  kubectl delete ocirepository %[1]s -n %[5]s\n",
+		app.name, app.clusterName, clusterFluxRootName, what, clusterFluxNamespace, cascade)
+	return nil
+}
+
+// withoutFluxPrune returns data with prune off on its Kustomizations, and
+// whether any had it on.
+func withoutFluxPrune(data string) (string, bool, error) {
+	docs, err := gaby.ParseAll([]byte(data))
+	if err != nil {
+		return "", false, err
+	}
+	changed := false
+	for _, doc := range docs {
+		if kind, _ := doc.Path("kind").Data().(string); kind != "Kustomization" {
+			continue
+		}
+		if prune, _ := doc.Path("spec.prune").Data().(bool); !prune {
+			continue
+		}
+		if _, err := doc.SetP(false, "spec.prune"); err != nil {
+			return "", false, err
+		}
+		changed = true
+	}
+	if !changed {
+		return data, false, nil
+	}
+	return docs.String(), true, nil
 }

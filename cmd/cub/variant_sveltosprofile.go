@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
+	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/google/uuid"
 )
 
@@ -198,41 +199,75 @@ func clusterDeferredAppsSpace(target *goclientnew.Target) (appsSpaceSlug, kind s
 // run by `cub variant delete` (see deleteVariantClusterApp) before it deletes
 // the variant Space: the Sveltos counterpart of deleteVariantArgoApp.
 //
-// Sveltos's root deletes a ClusterProfile as soon as it applies a Release
-// without the profile's Unit, and whether what the profile deployed goes with
-// it is up to the profile's stopMatchingBehavior. So that is set first, then
-// the Unit is removed and the Release republished, and then the profile is
-// deleted here rather than on the root's next poll. Unlike Argo CD's, the root
-// does not re-create a child deleted from under it.
+// Like it, it writes only to ConfigHub.
 //
-// Without the cluster's kubeconfig the profile cannot be set, and the root
-// deletes it as it was created: so a delete that asks for the other outcome is
-// refused before anything changes.
+// Sveltos's root deletes a ClusterProfile as soon as it applies a Release
+// without the profile's Unit, whether or not the cluster was wired with
+// --prune, and whether what the profile deployed goes with it is up to the
+// profile's stopMatchingBehavior. So when the Unit does not have the one this
+// delete needs, the first run releases it with that and stops, for the person
+// to check that the root has applied it, and the next one removes the Unit.
 func deleteVariantSveltosProfile(out io.Writer, app *variantClusterApp, cascade bool) error {
-	clusterPrunes := app.target.Annotations[clusterAnnotationPrune] == "true"
-	if !app.inCluster && cascade && !clusterPrunes {
-		return fmt.Errorf("cluster %q does not prune, so without its kubeconfig (%s) the ClusterProfile %q would be deleted leaving what it deployed running; run this where the cluster was brought up, or pass --orphan",
-			app.clusterName, app.kubeconfigPath, app.name)
+	const kind = "Sveltos ClusterProfile"
+	behavior, what, early := sveltosWithdrawPolicies, "with what it deployed", "leaves what it deployed running"
+	if !cascade {
+		behavior, what, early = sveltosLeavePolicies, "leaving what it deployed running", "also deletes what it deployed"
 	}
-	if !app.inCluster && !cascade && clusterPrunes {
-		return fmt.Errorf("cluster %q prunes ClusterProfiles, so without its kubeconfig (%s) the ClusterProfile %q cannot be kept from withdrawing what it deployed; run this where the cluster was brought up, or drop --orphan",
-			app.clusterName, app.kubeconfigPath, app.name)
-	}
-
-	if app.inCluster {
-		if _, err := clusterSveltosSetCascade(ctx, app.kubeconfigPath, app.name, cascade); err != nil {
-			return err
-		}
-	}
-	if err := app.removeUnit(out, "Sveltos ClusterProfile"); err != nil {
+	released, err := app.releaseForDelete(out, kind, "set stopMatchingBehavior to "+behavior, func(data string) (string, bool, error) {
+		return withSveltosStopMatchingBehavior(data, behavior)
+	})
+	if err != nil {
 		return err
 	}
-	if !app.inCluster {
-		fmt.Fprintf(out, "No kubeconfig for cluster %q at %s, so the root ClusterProfile deletes %q on its next poll.\n", app.clusterName, app.kubeconfigPath, app.name)
-		return nil
+	if released {
+		return fmt.Errorf("variant %[1]s is not deleted yet: ClusterProfile %[1]q was released with stopMatchingBehavior %[4]s, which has to reach cluster %[2]q before the delete is run again: until then, the delete %[5]s. Once root ClusterProfile %[3]q has applied the Release, check that this prints %[4]s:\n"+
+			"  kubectl get clusterprofile %[1]s -o jsonpath='{.spec.stopMatchingBehavior}'\n"+
+			"Then run the delete again.",
+			app.name, app.clusterName, clusterSveltosRootProfile, behavior, early)
 	}
-	_, err := clusterSveltosDeleteProfile(ctx, app.kubeconfigPath, app.name, cascade, out)
-	return err
+	if err := app.removeUnit(out, kind); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Root ClusterProfile %q deletes ClusterProfile %q when it applies the new Release, %s if its stopMatchingBehavior there is %s.\n", clusterSveltosRootProfile, app.name, what, behavior)
+	return nil
+}
+
+// A ClusterProfile's stopMatchingBehavior: whether deleting the profile
+// withdraws what it deployed, the default, or leaves it.
+const (
+	sveltosWithdrawPolicies = "WithdrawPolicies"
+	sveltosLeavePolicies    = "LeavePolicies"
+)
+
+// withSveltosStopMatchingBehavior returns data with stopMatchingBehavior set to
+// behavior on its ClusterProfiles, and whether any had another. A profile
+// without the field has Sveltos's default, WithdrawPolicies.
+func withSveltosStopMatchingBehavior(data, behavior string) (string, bool, error) {
+	docs, err := gaby.ParseAll([]byte(data))
+	if err != nil {
+		return "", false, err
+	}
+	changed := false
+	for _, doc := range docs {
+		if kind, _ := doc.Path("kind").Data().(string); kind != "ClusterProfile" {
+			continue
+		}
+		current, _ := doc.Path("spec.stopMatchingBehavior").Data().(string)
+		if current == "" {
+			current = sveltosWithdrawPolicies
+		}
+		if current == behavior {
+			continue
+		}
+		if _, err := doc.SetP(behavior, "spec.stopMatchingBehavior"); err != nil {
+			return "", false, err
+		}
+		changed = true
+	}
+	if !changed {
+		return data, false, nil
+	}
+	return docs.String(), true, nil
 }
 
 // clusterAppsSpaceSlug returns the apps Space slug the OCI target of a cluster

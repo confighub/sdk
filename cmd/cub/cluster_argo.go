@@ -206,7 +206,9 @@ func clusterArgoExposeNodePort(ctx context.Context, kubeconfigPath string, nodeP
 }
 
 // clusterArgoEnsureIgnoreDifferences applies the argocd-cm ignoreDifferences
-// block for Application resources unless the ConfigMap already carries one. An
+// block for Application resources unless the ConfigMap already carries one. The
+// entry earlier versions of cub wrote is replaced, since it keeps an edit to the
+// resources finalizer in a Unit from reaching the live Application. Any other
 // existing entry is left alone even though it may not cover ConfigHub's
 // annotations: overwriting it would silently discard whatever its author put
 // there, and the symptom of leaving it (the root Application shows OutOfSync)
@@ -224,7 +226,7 @@ func clusterArgoEnsureIgnoreDifferences(ctx context.Context, kubeconfigPath stri
 		if err := json.Unmarshal(raw, &cm); err != nil {
 			return fmt.Errorf("decode argocd-cm: %w", err)
 		}
-		if existing := cm.Data[clusterArgoIgnoreDifferencesKey]; existing != "" {
+		if existing := cm.Data[clusterArgoIgnoreDifferencesKey]; existing != "" && existing != clusterArgoIgnoreAllFinalizersValue {
 			if existing == clusterArgoIgnoreDifferencesValue {
 				return nil
 			}
@@ -314,6 +316,9 @@ stringData:
 // Without prune, an Application Unit removed from the Space leaves its
 // Application running in the cluster, so a bad or empty Release can never
 // delete one. With prune, the root deletes it.
+//
+// The root has no resources finalizer: every child has one, so deleting the
+// root by hand would otherwise delete every workload on the cluster.
 func clusterArgoRootAppManifest(spaceSlug, ociRepoURL string, prune bool) []byte {
 	pruneLine := ""
 	if prune {
@@ -324,8 +329,6 @@ kind: Application
 metadata:
   name: %s
   namespace: %s
-  finalizers:
-    - resources-finalizer.argocd.argoproj.io
 spec:
   project: default
   source:
@@ -371,8 +374,8 @@ func clusterArgoDeleteApplication(ctx context.Context, kubeconfigPath, name stri
 // clusterArgoSetCascade sets an Application's finalizers so that deleting it,
 // by kubectl or by a root Application pruning it, deletes what it deployed
 // (cascade) or leaves it running. It reports whether the Application exists.
-// The finalizers are among the fields argocd-cm tells Argo to ignore, so the
-// root's self-heal does not put the generated ones back.
+// While the root Application still deploys it, the root's self-heal can put the
+// generated finalizers back, so the root is deleted first.
 func clusterArgoSetCascade(ctx context.Context, kubeconfigPath, name string, cascade bool) (bool, error) {
 	existing, err := clusterKubectlOutput(ctx, kubeconfigPath,
 		"get", "application", name, "-n", clusterArgoNamespace, "--ignore-not-found", "-o", "name")
@@ -391,58 +394,6 @@ func clusterArgoSetCascade(ctx context.Context, kubeconfigPath, name string, cas
 		return true, fmt.Errorf("set finalizers on Application %q: %w", name, err)
 	}
 	return true, nil
-}
-
-// clusterArgoWaitRootReleased waits until the root Application no longer wants
-// the child Application name: its tracked resources either drop it (the root
-// has prune and deleted it) or mark it requiresPruning (the root synced a
-// Release without it and, lacking prune, left it). Until then the root's
-// self-heal re-creates a child deleted from under it, so a child is deleted
-// only after this returns. A hard refresh is requested first so the root
-// re-reads its Release now rather than on its next poll.
-func clusterArgoWaitRootReleased(ctx context.Context, kubeconfigPath, rootName, name string, budget time.Duration) error {
-	if _, err := clusterKubectlOutput(ctx, kubeconfigPath,
-		"annotate", "application", rootName, "-n", clusterArgoNamespace, "argocd.argoproj.io/refresh=hard", "--overwrite"); err != nil {
-		return fmt.Errorf("refresh root Application %q: %w", rootName, err)
-	}
-	deadline := time.Now().Add(budget)
-	for {
-		raw, err := clusterKubectlOutput(ctx, kubeconfigPath,
-			"get", "application", rootName, "-n", clusterArgoNamespace, "-o", "json")
-		if err != nil {
-			return fmt.Errorf("read root Application %q: %w", rootName, err)
-		}
-		var root struct {
-			Status struct {
-				Resources []struct {
-					Kind            string `json:"kind"`
-					Name            string `json:"name"`
-					RequiresPruning bool   `json:"requiresPruning"`
-				} `json:"resources"`
-			} `json:"status"`
-		}
-		if err := json.Unmarshal(raw, &root); err != nil {
-			return fmt.Errorf("decode root Application %q: %w", rootName, err)
-		}
-		wanted := false
-		for _, r := range root.Status.Resources {
-			if r.Kind == "Application" && r.Name == name && !r.RequiresPruning {
-				wanted = true
-				break
-			}
-		}
-		if !wanted {
-			return nil
-		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("root Application %q still deploys Application %q after %s; it has not synced the Release without it", rootName, name, budget)
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
-		}
-	}
 }
 
 // clusterArgoAdminPassword reads the argocd-initial-admin-secret from the
@@ -501,9 +452,25 @@ func clusterArgoWaitAdminPassword(ctx context.Context, kubeconfigPath string, bu
 }
 
 // clusterArgoIgnoreDifferencesValue tells Argo to ignore the Argo + ConfigHub
-// bookkeeping annotations on argoproj.io_Application resources. Without it,
-// the self-referencing root Application is perpetually OutOfSync.
+// bookkeeping annotations on argoproj.io_Application resources, and the
+// finalizers Argo adds itself for delete hooks. Without it, the
+// self-referencing root Application is perpetually OutOfSync. The resources
+// finalizer is not ignored, so an edit to it in an Application's Unit reaches
+// the live Application.
 const clusterArgoIgnoreDifferencesValue = `jqPathExpressions:
+- '.metadata.annotations."kubectl.kubernetes.io/last-applied-configuration"'
+- '.metadata.annotations."confighub.com/origin"'
+- '.metadata.annotations."confighub.com/RevisionNum"'
+- '.metadata.annotations."confighub.com/SpaceID"'
+- '.metadata.annotations."confighub.com/UnitSlug"'
+- '.metadata.annotations."confighub.com/ResourceMergeID"'
+- '.metadata.annotations."argocd.argoproj.io/tracking-id"'
+- '.metadata.finalizers[]? | select(startswith("pre-delete-finalizer.") or startswith("post-delete-finalizer."))'
+`
+
+// clusterArgoIgnoreAllFinalizersValue is the entry earlier versions of cub
+// wrote, which ignores every finalizer.
+const clusterArgoIgnoreAllFinalizersValue = `jqPathExpressions:
 - '.metadata.annotations."kubectl.kubernetes.io/last-applied-configuration"'
 - '.metadata.annotations."confighub.com/origin"'
 - '.metadata.annotations."confighub.com/RevisionNum"'

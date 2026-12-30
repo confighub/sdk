@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"net/url"
-	"time"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
 )
@@ -303,62 +302,6 @@ func clusterFluxSetCascade(ctx context.Context, kubeconfigPath, name string, cas
 		return true, fmt.Errorf("set prune and suspend on Kustomization %q: %w", name, err)
 	}
 	return true, nil
-}
-
-// clusterFluxWaitRootReleased waits until the root Kustomization no longer
-// applies the deployment's Kustomization: its inventory, the objects it applied
-// from the current Release, drops it. A root with prune has deleted it by then;
-// one without has let go of it, so a delete is not undone by the root's next
-// apply. A reconciliation of the root's OCIRepository is requested first so the
-// root fetches the new Release now rather than on its next poll.
-func clusterFluxWaitRootReleased(ctx context.Context, kubeconfigPath, name string, budget time.Duration) error {
-	requestedAt := "reconcile.fluxcd.io/requestedAt=" + time.Now().UTC().Format(time.RFC3339Nano)
-	for _, kind := range []string{"ocirepository", "kustomization"} {
-		if _, err := clusterKubectlOutput(ctx, kubeconfigPath,
-			"annotate", kind, clusterFluxRootName, "-n", clusterFluxNamespace, requestedAt, "--overwrite"); err != nil {
-			return fmt.Errorf("request a reconciliation of the root %s: %w", kind, err)
-		}
-	}
-	// Flux identifies an inventory entry as <namespace>_<name>_<group>_<kind>.
-	childID := clusterFluxNamespace + "_" + name + "_kustomize.toolkit.fluxcd.io_Kustomization"
-	deadline := time.Now().Add(budget)
-	for {
-		raw, err := clusterKubectlOutput(ctx, kubeconfigPath,
-			"get", "kustomization", clusterFluxRootName, "-n", clusterFluxNamespace, "-o", "json")
-		if err != nil {
-			return fmt.Errorf("read the root Kustomization: %w", err)
-		}
-		var root struct {
-			Status struct {
-				Inventory struct {
-					Entries []struct {
-						ID string `json:"id"`
-					} `json:"entries"`
-				} `json:"inventory"`
-			} `json:"status"`
-		}
-		if err := json.Unmarshal(raw, &root); err != nil {
-			return fmt.Errorf("decode the root Kustomization: %w", err)
-		}
-		applied := false
-		for _, e := range root.Status.Inventory.Entries {
-			if e.ID == childID {
-				applied = true
-				break
-			}
-		}
-		if !applied {
-			return nil
-		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("root Kustomization %q still applies Kustomization %q after %s; it has not applied the Release without it", clusterFluxRootName, name, budget)
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
-		}
-	}
 }
 
 // clusterFluxDeleteDeployment deletes a deployment's Kustomization and

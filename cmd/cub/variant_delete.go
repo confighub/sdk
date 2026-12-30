@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"os"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/cockroachdb/errors"
 	"github.com/confighub/sdk/core/cubapi"
@@ -38,19 +36,36 @@ pass --detach to delete the base anyway and leave the clones without an upstream
 A deployment on a cluster wired with "cub cluster up" or "cub cluster attach" is taken off the
 cluster first: its Argo CD Application unit, Flux OCIRepository and Kustomization unit, or Sveltos
 ClusterProfile unit, is deleted from the cluster's apps space and the apps space's release
-republished, then, once the cluster's root has applied that release, the Application,
-Kustomization or ClusterProfile is deleted with everything it deployed. --orphan deletes it and
-leaves what it deployed running. The cluster is reached through its kubeconfig, so this has to
-run on the machine that wired the cluster; elsewhere the unit is still deleted, and the command
-prints what is left in the cluster and how to remove it. On a Sveltos cluster, whose root deletes
-the ClusterProfile on its own, a delete the root would not carry out as asked is refused instead.
+republished. --orphan leaves what it deployed running. The command changes only ConfigHub, and the
+cluster does the rest.
+
+On an Argo CD or Flux cluster wired with --prune, the root then deletes the deployment's
+Application or Kustomization, with everything it deployed. On one wired without, the deployment
+keeps running, and the command prints the kubectl commands that remove it. With --orphan on a
+cluster wired with --prune, the first run releases the Application without Argo's resources
+finalizer, or the Kustomization with prune off, and stops, saying what to check in the cluster;
+run it again to delete the variant. In an Argo CD cluster set up by an earlier version of cub,
+Argo CD ignores the change, and the finalizer always has to be removed with the kubectl command
+printed.
+
+On a Sveltos cluster the root always deletes the ClusterProfile, whose stopMatchingBehavior
+decides whether what it deployed goes too. When that is not what was asked, as for a delete
+without --orphan on a cluster wired without --prune, the first run releases the ClusterProfile
+with it changed and stops, saying what to check in the cluster; run it again to delete the
+variant.
+
+When the first run stops, do the check before running it again. Until the change is in the
+cluster, the second run does the opposite of what was asked: with --orphan it deletes what was
+deployed, and without it on a Sveltos cluster it leaves that running. If the apps space's last
+release already has the change, the first run does not stop and deletes the variant, so check the
+cluster before running it.
 
 Examples:
 ` + "```" + `
   # Delete a deployment
   cub variant delete web/dev
 
-  # Delete a deployment, leaving what Argo CD deployed for it running
+  # Delete a deployment, leaving what its cluster deployed for it running
   cub variant delete --orphan web/dev
 
   # Delete the base after its deployments are gone
@@ -141,33 +156,25 @@ func refuseGatedVariantUnits(space *goclientnew.Space) error {
 // releasedDeleteGate is the delete gate a release puts on each unit it bundles with configuration.
 const releasedDeleteGate = "Released"
 
-// variantClusterRootWait bounds how long `cub variant delete` waits for a
-// cluster's root to apply the apps Space's Release without the deleted
-// deployment.
-const variantClusterRootWait = 3 * time.Minute
-
 // variantClusterApp is what deploys a variant on a cub cluster: the Unit in the
-// cluster's apps Space holding its Argo CD Application, or its Flux
-// OCIRepository and Kustomization, and how to reach the cluster.
+// cluster's apps Space holding its Argo CD Application, its Flux OCIRepository
+// and Kustomization, or its Sveltos ClusterProfile.
 type variantClusterApp struct {
 	target        *goclientnew.Target
 	unitID        string // the variant Space's ClusterUnitID
 	appsSpaceSlug string
-	// name is the variant Space slug, which names the Application, or the
-	// OCIRepository and Kustomization, in the cluster.
-	name           string
-	clusterName    string
-	kubeconfigPath string
-	// inCluster is whether this machine has the cluster's kubeconfig: only the
-	// one that attached the cluster does.
-	inCluster bool
+	// name is the variant Space slug, which names the Application, the
+	// OCIRepository and Kustomization, or the ClusterProfile in the cluster.
+	name        string
+	clusterName string
 }
 
 // deleteVariantClusterApp takes a deployment off the cub cluster that deploys
 // it, before `cub variant delete` deletes its Space: through
 // deleteVariantArgoApp on an Argo CD cluster, deleteVariantFluxApp on a Flux
-// one. A Space that no cluster controller deploys is left alone, and so is one
-// on a Sveltos cluster.
+// one, deleteVariantSveltosProfile on a Sveltos one. Each writes only to
+// ConfigHub, so the delete does the same on every machine. A Space that no
+// cluster controller deploys is left alone.
 //
 // Everything is found from the Space itself, its release target and
 // ClusterUnitID, so a delete that stopped after removing the Unit can be run
@@ -211,11 +218,62 @@ func deleteVariantClusterApp(out io.Writer, space *goclientnew.Space, cascade bo
 	if app.clusterName == "" {
 		app.clusterName = clusterSpace.Space.Slug
 	}
-	app.kubeconfigPath = clusterKubeconfigPath(app.clusterName)
-	_, statErr := os.Stat(app.kubeconfigPath)
-	app.inCluster = statErr == nil
-
 	return deleteApp(out, app, cascade)
+}
+
+// releaseForDelete readies a deployment that the cluster's root will delete:
+// edit changes the Unit's configuration so that the root's delete does what was
+// asked with what the deployment deployed, and the apps Space's Release carries
+// that to the cluster. It reports whether it published: the delete then has to
+// wait for the root to apply that Release, which cub cannot see. It publishes
+// nothing when the last Release already has the change, or never had the Unit.
+// kind and change name the Unit's object and the edit, for messages.
+func (app *variantClusterApp) releaseForDelete(out io.Writer, kind, change string, edit func(string) (string, bool, error)) (bool, error) {
+	appsSpace, err := resolveSpace(app.appsSpaceSlug, "SpaceID")
+	if err != nil {
+		return false, fmt.Errorf("resolve apps space %q from target annotation: %w", app.appsSpaceSlug, err)
+	}
+	extended, err := resolveUnit(app.unitID, appsSpace.Space.SpaceID.String(), "UnitID,SpaceID,Slug,HeadRevisionNum,LastReleasedRevisionNum")
+	if cubapi.IsNotFoundError(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("resolve the %s Unit of space %q: %w", kind, app.name, err)
+	}
+	unit := extended.Unit
+	if unit.LastReleasedRevisionNum == 0 {
+		return false, nil
+	}
+	data, etag, err := fetchUnitDataForEdit(unit.SpaceID, unit.UnitID)
+	if err != nil {
+		return false, fmt.Errorf("read Unit %q: %w", unit.Slug, err)
+	}
+	if strings.TrimSpace(data) == "" {
+		return false, nil
+	}
+	edited, changed, err := edit(data)
+	if err != nil {
+		return false, fmt.Errorf("%s in Unit %q: %w", change, unit.Slug, err)
+	}
+	if !changed && unit.LastReleasedRevisionNum >= unit.HeadRevisionNum {
+		return false, nil
+	}
+	if changed {
+		fmt.Fprintf(out, "Editing %s Unit %q in apps space %q: %s...\n", kind, unit.Slug, app.appsSpaceSlug, change)
+		description := fmt.Sprintf("Before deleting %s, %s: cub variant delete", app.name, change)
+		params := &goclientnew.UploadUnitDataParams{LastChangeDescription: &description}
+		if etag != "" {
+			params.IfMatch = &etag
+		}
+		if _, err := putUnitData(unit.SpaceID, unit.UnitID, edited, params); err != nil {
+			return false, fmt.Errorf("%s in Unit %q: %w", change, unit.Slug, err)
+		}
+	}
+	fmt.Fprintf(out, "Publishing apps space %q Release...\n", app.appsSpaceSlug)
+	if err := clusterPublishRelease(unit.SpaceID); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // removeUnit takes the deployment's Unit out of the apps Space's Release, so the

@@ -133,6 +133,22 @@ func TestClusterFluxManifestPrune(t *testing.T) {
 	}
 }
 
+// --orphan turns prune off on the Kustomization, and changes nothing else.
+func TestWithoutFluxPrune(t *testing.T) {
+	const url = "oci://172.18.0.1:9092/space/orders"
+	edited, changed, err := withoutFluxPrune(string(clusterFluxChildManifest("orders", url, "10m0s", true, true)))
+	if err != nil || !changed {
+		t.Fatalf("changed %v, err %v, want a change", changed, err)
+	}
+	without := clusterFluxChildManifest("orders", url, "10m0s", true, false)
+	if got, want := fluxDocs(t, []byte(edited)), fluxDocs(t, without); !reflect.DeepEqual(got, want) {
+		t.Errorf("edited to %v, want %v", got, want)
+	}
+	if again, changed, err := withoutFluxPrune(edited); err != nil || changed || again != edited {
+		t.Errorf("second pass: changed %v, err %v, want no change", changed, err)
+	}
+}
+
 func TestClusterFluxCredsManifest(t *testing.T) {
 	const url = "oci://172.18.0.1:9092"
 	annotations := map[string]string{clusterAnnotationName: "lab", clusterAnnotationOrganization: "org-1"}

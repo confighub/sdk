@@ -6,9 +6,11 @@ package main
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	goclientnew "github.com/confighub/sdk/core/openapi/goclient-new"
+	"github.com/confighub/sdk/core/third_party/gaby"
 	"github.com/google/uuid"
 )
 
@@ -36,16 +38,13 @@ import (
 // large objects would exceed the annotation client-side apply records, and
 // fields another manager owns are taken over rather than failing the sync.
 //
-// Without prune, Argo never deletes what the Application deployed: a resource
-// that leaves the Release stays running, and deleting the Application orphans
-// its resources. With prune, the Application gets prune and Argo's resources
-// finalizer, so a resource that leaves the Release is deleted, and so is
-// everything the Application deployed when the Application itself is deleted.
-// Together with allowEmpty, that means an empty Release deletes the deployment.
+// The Application always has Argo's resources finalizer, so deleting it deletes
+// what it deployed, as `argocd app delete` does by default. prune decides only
+// whether a resource that leaves the Release is deleted. Together with
+// allowEmpty, prune means an empty Release deletes the deployment.
 func variantArgoAppManifest(appName, ociRepoURL string, prune bool) []byte {
-	finalizers, pruneLine := "", ""
+	pruneLine := ""
 	if prune {
-		finalizers = "  finalizers:\n    - resources-finalizer.argocd.argoproj.io\n"
 		pruneLine = "      prune: true\n"
 	}
 	return fmt.Appendf(nil, `apiVersion: argoproj.io/v1alpha1
@@ -53,7 +52,9 @@ kind: Application
 metadata:
   name: %s
   namespace: %s
-%sspec:
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
   project: default
   source:
     repoURL: %s
@@ -70,7 +71,7 @@ metadata:
       - ServerSideApply.ForceConflicts=true
       - RespectIgnoreDifferences=true
       - CreateNamespace=false
-`, appName, clusterArgoNamespace, finalizers, ociRepoURL, pruneLine)
+`, appName, clusterArgoNamespace, ociRepoURL, pruneLine)
 }
 
 // createVariantArgoApp auto-creates the Argo CD Application Unit for a deployment
@@ -85,9 +86,9 @@ metadata:
 // Space's Release is then republished so the root app picks up the new
 // Application on its next reconcile.
 //
-// The Application gets prune and the resources finalizer when prune is set
-// (--prune) or the target carries confighub.com/cluster-prune, which `cub cluster
-// up --prune` stamps so every deployment on that cluster gets them.
+// The Application gets prune when prune is set (--prune) or the target carries
+// confighub.com/cluster-prune, which `cub cluster up --prune` stamps so every
+// deployment on that cluster gets it.
 func createVariantArgoApp(out io.Writer, target *goclientnew.Target, variantSpace *goclientnew.Space, targetID uuid.UUID, prune bool) (bool, error) {
 	appsSpaceSlug := clusterAppsSpaceSlug(target, clusterControllerArgo)
 	if appsSpaceSlug == "" {
@@ -128,7 +129,7 @@ func createVariantArgoApp(out io.Writer, target *goclientnew.Target, variantSpac
 	if !jsonOutput {
 		pruneNote := ""
 		if prune {
-			pruneNote = " (prune, resources finalizer)"
+			pruneNote = " (prune)"
 		}
 		fmt.Fprintf(out, "Creating Argo CD Application Unit %q in apps space %q%s...\n", variantSpace.Slug, appsSpaceSlug, pruneNote)
 	}
@@ -160,58 +161,101 @@ func createVariantArgoApp(out io.Writer, target *goclientnew.Target, variantSpac
 	return true, nil
 }
 
+// argoResourcesFinalizer makes Argo delete what an Application deployed when
+// the Application is deleted. Argo also accepts it with a /background or
+// /foreground suffix.
+const argoResourcesFinalizer = "resources-finalizer.argocd.argoproj.io"
+
 // deleteVariantArgoApp is the inverse of createVariantArgoApp, run by `cub
 // variant delete` (see deleteVariantClusterApp) before it deletes the variant
-// Space.
+// Space. It writes only to ConfigHub: it takes the Application's Unit out of
+// the apps Space's Release, and the cluster does the rest.
 //
-// The order matters. The root app-of-apps self-heals, so an Application deleted
-// while the root's Release still holds its Unit is re-created within seconds.
-// So the Unit is removed from the apps Space and the Release republished first,
-// and the Application is deleted only once the root no longer wants it. Its
-// finalizers are set before the publish, because a root with prune deletes it
-// as soon as it syncs, and the finalizers then decide whether what it deployed
-// goes with it (cascade) or stays running. Setting them here, rather than
-// relying on the generated manifest, covers Applications created before
-// --prune existed.
+// A root with prune deletes the Application when it syncs that Release, and the
+// Application's resources finalizer then decides whether what it deployed goes
+// too. So with --orphan the finalizer has to be off the live Application first,
+// which cub cannot see: the first run releases the Unit without it and stops,
+// for the person to check, and the next one removes the Unit. A cluster set up by
+// an earlier cub has Argo ignore every finalizer, so there the Release never
+// takes it off and the person has to.
 //
-// The Application is reached through the cluster's kubeconfig, which only the
-// machine that attached the cluster has. Without it the Unit is still removed
-// and the user is told what is left in the cluster.
+// A root without prune leaves the Application, so the person is told how to
+// delete it. That goes to stderr, since the workloads are still running and
+// out is discarded with -o json.
 func deleteVariantArgoApp(out io.Writer, app *variantClusterApp, cascade bool) error {
 	rootPrunes := app.target.Annotations[clusterAnnotationPrune] == "true"
-	if !app.inCluster && !cascade && rootPrunes {
-		return fmt.Errorf("cluster %q prunes Applications, so without its kubeconfig (%s) the Application %q cannot be kept from deleting what it deployed; run this where the cluster was attached, or drop --orphan",
-			app.clusterName, app.kubeconfigPath, app.name)
-	}
-
-	if app.inCluster {
-		if _, err := clusterArgoSetCascade(ctx, app.kubeconfigPath, app.name, cascade); err != nil {
+	if !cascade && rootPrunes {
+		if err := app.releaseWithoutArgoFinalizer(out); err != nil {
 			return err
 		}
 	}
 	if err := app.removeUnit(out, "Argo CD Application"); err != nil {
 		return err
 	}
-
-	if !app.inCluster {
-		fmt.Fprintf(out, "No kubeconfig for cluster %q at %s, so Argo CD Application %q is left to the cluster.\n", app.clusterName, app.kubeconfigPath, app.name)
-		if rootPrunes {
-			fmt.Fprintln(out, "Its root Application prunes it on its next sync, with what it deployed if it has Argo's resources finalizer.")
-		} else {
-			fmt.Fprintf(out, "Its root Application does not prune, so remove it, with what it deployed, where the cluster is reachable:\n"+
-				"  kubectl patch application %s -n %s --type merge -p '{\"metadata\":{\"finalizers\":[\"resources-finalizer.argocd.argoproj.io\"]}}'\n"+
-				"  kubectl delete application %s -n %s\n",
-				app.name, clusterArgoNamespace, app.name, clusterArgoNamespace)
+	if rootPrunes {
+		what := "with what it deployed if it has Argo's resources finalizer"
+		if !cascade {
+			what = "leaving what it deployed running unless it still has Argo's resources finalizer"
 		}
+		fmt.Fprintf(out, "Root Application %q deletes Application %q on its next sync, %s.\n", app.appsSpaceSlug, app.name, what)
 		return nil
 	}
 
-	fmt.Fprintf(out, "Waiting for root Application %q to release Application %q (timeout %s)...\n", app.appsSpaceSlug, app.name, variantClusterRootWait)
-	if err := clusterArgoWaitRootReleased(ctx, app.kubeconfigPath, app.appsSpaceSlug, app.name, variantClusterRootWait); err != nil {
-		return fmt.Errorf("%w; run the delete again once it has", err)
+	finalizers, what := `["`+argoResourcesFinalizer+`"]`, "with what it deployed"
+	if !cascade {
+		finalizers, what = "null", "leaving what it deployed running"
 	}
-	if _, err := clusterArgoDeleteApplication(ctx, app.kubeconfigPath, app.name, cascade, out); err != nil {
+	fmt.Fprintf(os.Stderr, "Application %[1]q and what it deployed are still running in cluster %[2]q, whose root Application does not prune.\n"+
+		"Once root Application %[3]q has synced the new Release, delete it, %[4]s:\n"+
+		"  kubectl patch application %[1]s -n %[5]s --type merge -p '{\"metadata\":{\"finalizers\":%[6]s}}'\n"+
+		"  kubectl delete application %[1]s -n %[5]s\n",
+		app.name, app.clusterName, app.appsSpaceSlug, what, clusterArgoNamespace, finalizers)
+	return nil
+}
+
+// releaseWithoutArgoFinalizer returns nil when the last Release of the apps
+// Space has the Application without the resources finalizer. Otherwise it
+// publishes one that does, and returns an error saying what to check before the
+// delete is run again.
+func (app *variantClusterApp) releaseWithoutArgoFinalizer(out io.Writer) error {
+	released, err := app.releaseForDelete(out, "Argo CD Application", "remove the resources finalizer", withoutArgoResourcesFinalizer)
+	if err != nil || !released {
 		return err
 	}
-	return nil
+	return fmt.Errorf("variant %[1]s is not deleted yet: Application %[1]q was released without Argo's resources finalizer, which has to be off it in cluster %[2]q before the delete is run again: while it is there, the delete also deletes what %[1]q deployed. Once root Application %[3]q has synced, check whether this prints %[4]s:\n"+
+		"  kubectl get application %[1]s -n %[5]s -o jsonpath='{.metadata.finalizers}'\n"+
+		"If it does, remove it. That is always needed in a cluster set up by an earlier version of cub, where Argo CD ignores the change to the finalizer:\n"+
+		"  kubectl patch application %[1]s -n %[5]s --type merge -p '{\"metadata\":{\"finalizers\":null}}'\n"+
+		"Then run the delete again.",
+		app.name, app.clusterName, app.appsSpaceSlug, argoResourcesFinalizer, clusterArgoNamespace)
+}
+
+// withoutArgoResourcesFinalizer returns data without the resources finalizer on
+// its Applications, and whether it had one.
+func withoutArgoResourcesFinalizer(data string) (string, bool, error) {
+	docs, err := gaby.ParseAll([]byte(data))
+	if err != nil {
+		return "", false, err
+	}
+	changed := false
+	for _, doc := range docs {
+		if kind, _ := doc.Path("kind").Data().(string); kind != "Application" {
+			continue
+		}
+		finalizers := doc.Path("metadata.finalizers").Children()
+		for i := len(finalizers) - 1; i >= 0; i-- {
+			name, _ := finalizers[i].Data().(string)
+			if name != argoResourcesFinalizer && !strings.HasPrefix(name, argoResourcesFinalizer+"/") {
+				continue
+			}
+			if err := doc.ArrayRemoveP(i, "metadata.finalizers"); err != nil {
+				return "", false, err
+			}
+			changed = true
+		}
+	}
+	if !changed {
+		return data, false, nil
+	}
+	return docs.String(), true, nil
 }

@@ -100,8 +100,8 @@ const (
 	// or attached with --prune: removing a deployment's Unit from the apps Space
 	// removes what it deployed, and `cub variant create --target` makes each
 	// deployment prune what it deployed. With Argo CD the root Application
-	// prunes, and a deployment's Application gets prune and the resources
-	// finalizer; with Flux the root and each deployment's Kustomization prune;
+	// and each deployment's Application prune; with Flux the root and each
+	// deployment's Kustomization prune;
 	// with Sveltos a deployment's ClusterProfile withdraws what it deployed when
 	// it is deleted (Sveltos's root always deletes it, and a profile always
 	// deletes a resource that leaves its Release). The key is the same for every

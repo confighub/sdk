@@ -5,6 +5,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"sigs.k8s.io/yaml"
@@ -39,6 +40,9 @@ func parseArgoAppForTest(t *testing.T, manifest []byte) argoAppForTest {
 // server-side, with the same sync options.
 func TestVariantArgoAppManifestSyncsLikeTheRootApp(t *testing.T) {
 	root := parseArgoAppForTest(t, clusterArgoRootAppManifest("cluster-apps", "oci://registry/space/cluster-apps", false))
+	if len(root.Metadata.Finalizers) != 0 {
+		t.Errorf("root finalizers %v, want none", root.Metadata.Finalizers)
+	}
 	for _, prune := range []bool{false, true} {
 		app := parseArgoAppForTest(t, variantArgoAppManifest("app-dev", "oci://registry/space/app-dev", prune))
 		if !slices.Equal(app.Spec.SyncPolicy.SyncOptions, root.Spec.SyncPolicy.SyncOptions) {
@@ -51,8 +55,28 @@ func TestVariantArgoAppManifestSyncsLikeTheRootApp(t *testing.T) {
 		if !automated.SelfHeal || !automated.AllowEmpty || automated.Prune != prune {
 			t.Errorf("prune=%v: automated %+v, want selfHeal and allowEmpty, and prune %v", prune, automated, prune)
 		}
-		if finalizer := slices.Contains(app.Metadata.Finalizers, "resources-finalizer.argocd.argoproj.io"); finalizer != prune {
-			t.Errorf("prune=%v: resources finalizer present %v, want %v", prune, finalizer, prune)
+		if !slices.Contains(app.Metadata.Finalizers, "resources-finalizer.argocd.argoproj.io") {
+			t.Errorf("prune=%v: finalizers %v lack the resources finalizer", prune, app.Metadata.Finalizers)
 		}
+	}
+}
+
+// --orphan takes only the resources finalizer out of the Application's Unit.
+func TestWithoutArgoResourcesFinalizer(t *testing.T) {
+	manifest := string(variantArgoAppManifest("app-dev", "oci://registry/space/app-dev", true))
+	withOther := strings.Replace(manifest, "  finalizers:\n", "  finalizers:\n    - example.com/keep\n", 1)
+	stripped, changed, err := withoutArgoResourcesFinalizer(withOther)
+	if err != nil || !changed {
+		t.Fatalf("changed %v, err %v, want a change", changed, err)
+	}
+	app := parseArgoAppForTest(t, []byte(stripped))
+	if !slices.Equal(app.Metadata.Finalizers, []string{"example.com/keep"}) {
+		t.Errorf("finalizers %v, want only example.com/keep", app.Metadata.Finalizers)
+	}
+	if !app.Spec.SyncPolicy.Automated.Prune {
+		t.Error("the rest of the Application changed")
+	}
+	if again, changed, err := withoutArgoResourcesFinalizer(stripped); err != nil || changed || again != stripped {
+		t.Errorf("second pass: changed %v, err %v, want no change", changed, err)
 	}
 }
